@@ -39,6 +39,7 @@ def main():
         run(gradle + ['build', 'clientSmokeJar', '-x', 'test'])
         shutil.rmtree(ROOT / '.tmp/smoke/template', ignore_errors=True)
         run([sys.executable, 'scripts/author_template.py'], env={**os.environ, 'CI': 'true'})
+    run(gradle + ['downloadAssets', 'clientSmokeJar', '-x', 'jar'])  # once, or the parallel games fight over the same files
     games = {}
     for ending in args.ending or ENDINGS:
         folder = ROOT / f'.tmp/smoke/client-{ending}'
@@ -46,7 +47,7 @@ def main():
         (folder / 'unallocated').mkdir(parents=True)
         (folder / 'unallocated/contract.properties').write_text(RECEIPT, encoding='utf-8')
         log = open(folder / 'run.log', 'w', encoding='utf-8')
-        games[ending] = subprocess.Popen(gradle + ['runClientSmoke', '-x', 'jar', '-PcontractSmokePhase=route', f'-ProuteEndings={ending}', f'-PsmokeRun={ending}'],
+        games[ending] = subprocess.Popen(gradle + ['runClientSmoke', '-x', 'jar', '-x', 'downloadAssets', '-PcontractSmokePhase=route', f'-ProuteEndings={ending}', f'-PsmokeRun={ending}'],
                                          cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
     failed = False
     for ending, game in games.items():

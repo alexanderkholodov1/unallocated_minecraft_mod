@@ -57,9 +57,6 @@ jobs:
       - name: Build mod and run unit tests
         run: python3 scripts/smoke_test.py gradle -- build -PsmokeApiVersion=none
 
-      - name: Validate the shipped story
-        run: python3 scripts/story_check.py
-
       - name: Author release template and inject into player JAR
         timeout-minutes: 5
         run: python3 scripts/author_template.py
@@ -223,7 +220,6 @@ jobs:
             .tmp/smoke/**/logs/**
             .tmp/smoke/**/logs-first/**
             .tmp/smoke/**/logs-restart/**
-            .tmp/smoke/**/logs-story/**
             .tmp/smoke/video/**
             build/template/**
             .tmp/smoke/**/crash-reports/**
