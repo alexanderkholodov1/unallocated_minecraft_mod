@@ -20,11 +20,12 @@ public final class Way {
     /** Something to go round, in block bounds. A house also has the spot in front of its door. */
     private record Solid(int x0, int z0, int x1, int z1, @Nullable Vec3 step) {
         boolean holds(Vec3 p, double wall) { return p.x > x0 + wall && p.x < x1 + 1 - wall && p.z > z0 + wall && p.z < z1 + 1 - wall; }
-        /** Whether the straight line between two points goes through it. */
-        boolean crosses(Vec3 a, Vec3 b) {
+        boolean crosses(Vec3 a, Vec3 b) { return crosses(a, b, 0); }
+        /** Whether the straight line between two points goes through it, or closer than {@code room} to it. */
+        boolean crosses(Vec3 a, Vec3 b, double room) {
             double from = 0, to = 1;
             for (int k = 0; k < 2; k++) {
-                double p = k == 0 ? a.x : a.z, d = (k == 0 ? b.x : b.z) - p, low = k == 0 ? x0 : z0, high = 1 + (k == 0 ? x1 : z1);
+                double p = k == 0 ? a.x : a.z, d = (k == 0 ? b.x : b.z) - p, low = (k == 0 ? x0 : z0) - room, high = 1 + room + (k == 0 ? x1 : z1);
                 if (Math.abs(d) < 1e-6) { if (p <= low || p >= high) return false; continue; }
                 from = Math.max(from, Math.min((low - p) / d, (high - p) / d)); to = Math.min(to, Math.max((low - p) / d, (high - p) / d));
             }
@@ -46,6 +47,8 @@ public final class Way {
     /** How far along a curve the arrow looks, and how close is close enough to a corner. */
     private static final double AHEAD = 4, REACHED = 0.8;
     private static final Solid FOUNTAIN = new Solid(Town.PLAZA_X - 4, Town.PLAZA_Z - 4, Town.PLAZA_X + 4, Town.PLAZA_Z + 4, null);
+    /** The lamp post beside Noor's door. The check of the finished map tells when it is not there any more. */
+    private static final Solid LAMP = new Solid(32, 810, 32, 810, null);
 
     private final Map<String, BlockPos> places; private final Solid noor; private final List<Vec3> gallery, road;
 
@@ -92,16 +95,19 @@ public final class Way {
     }
     /** Adds the way from one point to another, round whatever stands between them. */
     private Vec3 round(List<Point> path, Vec3 from, Vec3 to, boolean curve, @Nullable Solid home, int turns) {
-        for (Solid s : home == null || home == noor ? List.of(FOUNTAIN, noor) : List.of(FOUNTAIN, noor, home)) {
-            if (turns > 5 || s.holds(from, 0) || s.holds(to, 0) || !s.crosses(from, to)) continue;
+        List<Solid> solids = home == null || home == noor ? List.of(noor, FOUNTAIN, LAMP) : List.of(home, noor, FOUNTAIN, LAMP);
+        for (Solid s : solids) {
+            // Room for the shoulders, unless one of the two points is already closer than that.
+            double room = s.holds(from, -0.6) || s.holds(to, -0.6) ? 0 : 0.6;
+            if (turns > 5 || s.holds(from, 0) || s.holds(to, 0) || !s.crosses(from, to, room)) continue;
             Vec3 best = null; double shortest = 1e9;
             for (int k = 0; k < 4; k++) {
                 Vec3 corner = new Vec3((k & 1) == 0 ? s.x0 - 1.2 : s.x1 + 2.2, to.y, (k & 2) == 0 ? s.z0 - 1.2 : s.z1 + 2.2);
                 double length = flat(from, corner) + flat(corner, to) + (s.crosses(corner, to) ? 4 : 0);
-                if (length < shortest && flat(from, corner) > 0.1 && !s.crosses(from, corner)) { best = corner; shortest = length; }
+                if (length < shortest && flat(from, corner) > 0.1 && !s.crosses(from, corner, room) && solids.stream().noneMatch(other -> other.holds(corner, -0.3))) { best = corner; shortest = length; }
             }
             if (best == null) continue;
-            path.add(new Point(best, false)); return round(path, best, to, curve, home, turns + 1);
+            round(path, from, best, false, home, turns + 1); return round(path, best, to, curve, home, turns + 1);
         }
         path.add(new Point(to, curve)); return to;
     }
