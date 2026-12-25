@@ -74,10 +74,11 @@ def main():
             code = finish(ending, game); folder = ROOT / f'.tmp/smoke/client-{ending}'
             text = (folder / 'run.log').read_text(encoding='utf-8', errors='replace')
             steps = re.findall(r'UNALLOCATED route: .*', text)
-            if code != 0 and not steps and pending[ending] == 0:
-                # Seen on Hearth: Fabric's test harness deadlocks, or the driver crashes, before the first world. Never hidden.
-                print(f'{ending}: the game never started (code {code}); starting it once more', flush=True)
-                again[ending] = 1
+            if code != 0 and not steps and pending[ending] < 5:
+                # Seen on Hearth: with Fabric's test harness the client often dies (0xC0000005) or freezes before the first world. The same
+                # JAR without the harness opened 12 of 12 times in a visible window. Never hidden.
+                print(f'{ending}: the game never started (code {code}); starting it again', flush=True)
+                again[ending] = pending[ending] + 1
                 continue
             ok = code == 0 and f'ending {ending} reached' in text
             failed |= not ok
