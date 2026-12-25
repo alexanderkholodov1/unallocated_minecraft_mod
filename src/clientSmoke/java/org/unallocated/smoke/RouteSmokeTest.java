@@ -42,16 +42,16 @@ final class RouteSmokeTest {
         cmd(context, "tp @p 0 95 400"); context.waitTicks(400); goal(context, "road"); // lost in the woods, brought back
         cmd(context, "tp @p 28.5 93 813"); goal(context, "diary"); reload(context, "diary");
         cmd(context, "tp @p 28.5 93.1 805.9 180 50"); context.waitTicks(10); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT); context.waitTicks(20);
-        shot(context, "diary"); context.getInput().pressKey(InputConstants.KEY_ESCAPE); goal(context, "mine"); reload(context, "mine");
+        shot(context, "diary"); context.getInput().pressKey(InputConstants.KEY_ESCAPE); goal(context, "mine"); reload(context, "mine"); stuck(context, "mine");
         descend(context, true); goal(context, "out"); reload(context, "out");
-        cmd(context, "tp @p 57 102.5 814.5 90 0"); goal(context, "who"); shot(context, "corrupted"); reload(context, "who"); abyss(context, "who"); abyss(context, "who");
+        cmd(context, "tp @p 57 102.5 814.5 90 0"); goal(context, "who"); shot(context, "corrupted"); reload(context, "who"); abyss(context, "who"); abyss(context, "who"); stuck(context, "who");
         approach(context); stay(context, true); goal(context, "pact"); context.waitTicks(40); shot(context, "threads");
         for (String nonsense : new String[] {"hola", "que hago", "kill 7331", "ps", "cat noor.txt", "/help", "cat", "????"}) type(context, nonsense);
         goal(context, "pact"); chatShot(context, "console"); reload(context, "pact"); abyss(context, "pact");
         type(context, "cat contract.txt"); type(context, "cat reclaim.cfg"); goal(context, ""); stay(context, false);
         goal(context, "name"); reload(context, "name"); type(context, "leer noor"); type(context, "cat reclaim.log"); stay(context, false);
         goal(context, "process"); reload(context, "process"); type(context, "ps"); goal(context, "stop"); chatShot(context, "comes");
-        context.waitTicks(100); reload(context, "stop"); abyss(context, "stop"); type(context, "kill 1104"); goal(context, "stop"); context.waitTicks(60);
+        context.waitTicks(100); reload(context, "stop"); abyss(context, "stop"); stuck(context, "stop"); type(context, "kill 1104"); goal(context, "stop"); context.waitTicks(60);
         type(context, "kill 7331"); goal(context, "decide"); shot(context, "held"); type(context, "set success_threshold 9"); goal(context, "decide"); reload(context, "decide");
         type(context, "set success_threshold 0.82"); context.waitTicks(160); shot(context, "kneels"); context.waitTicks(330); shot(context, "dawn");
     }
@@ -119,6 +119,10 @@ final class RouteSmokeTest {
         context.runOnClient(client -> client.disconnect(new TitleScreen(), false)); context.waitForScreen(TitleScreen.class);
         context.waitFor(client -> client.getSingleplayerServer() == null && client.level == null, 1200);
         context.clickScreenButton("menu.unallocated.play"); context.waitForScreen(ConfirmScreen.class); context.clickScreenButton("menu.unallocated.continue.yes"); alive(context); goal(context, goal);
+    }
+    /** The button of the pause menu: open ground, same goal. */
+    private static void stuck(ClientGameTestContext context, String goal) {
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.waitTicks(5); context.clickScreenButton("pause.unallocated.stuck"); context.waitTicks(30); goal(context, goal);
     }
     private static void goal(ClientGameTestContext context, String step) {
         String key = step.isEmpty() ? "" : "route.unallocated." + step;
