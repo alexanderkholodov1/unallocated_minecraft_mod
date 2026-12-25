@@ -23,7 +23,7 @@ prevails. His words: `docs/intent/`. One player first; several players together 
 | 1 | Hub | Follow the lantern road to Noor's house | walks; road, lanterns and signs lead there; someone stands far away, closer each time the spyglass is used | straying: direction and distance |
 | 2 | Noor's house | Read Noor's diary | opens the diary on the lectern: the living world's clues (the mine, the chat after death) | the diary stays on the lectern; a copy goes to the inventory |
 | 3 | Mine | Go down into Noor's mine | walks down a long natural cave | same direction and distance |
-| 4 | Repeating stretch | Reach the end of the mine | walks on, until they notice it is the same stretch and turn back | third pass: "I have been here"; fifth: the objective says to turn back; it opens either way |
+| 4 | Repeating stretch | Reach the end of the mine | walks on, until they notice it is the same stretch and turn back | second candles: "I have been here", and turning back already opens it; after two more passes the objective says to turn back; it opens either way |
 | 5 | The fall | none | the floor breaks under them after the turn; they fall down a real shaft, in the dark | the landing never hurts |
 | 6 | Corrupted copy of the mine | Get out of the mine | walks out by the way they know, into the corrupted world | falling into the void returns them to the last ground |
 | 7 | Its village | Find out who is here | the fallen souls repeat recorded movements; one stands still, turned away, wearing the player's own skin. **Approaching it is the first death:** it turns, and the face is not theirs (a scare, never a chase) | standing still changes nothing: the objective stays |
@@ -32,7 +32,7 @@ prevails. His words: `docs/intent/`. One player first; several players together 
 | 9 | Dead, depth 1 | Use the chat: it is its console now | `help`, then the two files that do not agree (1.37 and 0.82). **Reading both is what it hears:** it comes and takes them deeper | wrong commands answer with what would work |
 | 10 | Dead, depth 2 | Find out why it never ends | the log and Noor's second note: its name, and that it cannot finish. It hears that too | same |
 | 11 | Dead, depth 3 | Find its process number | `ps`. **Typing `ps` or `kill` is what brings it down from the sky**; it is the first time it is seen | `kill` before it lands answers that it is not here yet |
-| 12 | The fight | Stop it: `kill` and its number | runs, climbs, types | falls and captures return them to the fight, and each one makes it slower to come back |
+| 12 | The fight | Stop it: `kill` and its number | runs until it is 13 blocks away, or climbs a tower, and types; it wakes up again after 16 s, then after 32 s | falls and captures return them to the fight, and each one makes it slower to come back |
 | 13 | It is stopped | Decide how it ends | gives it the contract's number, or writes its name in its own list, before the countdown ends | waking up again is not a loss: stop it again; each capture adds time to the countdown |
 | 14 | Ending | none | COMPLETE, POISON or CONSUMED, each with its animation and the whole story told | — |
 
