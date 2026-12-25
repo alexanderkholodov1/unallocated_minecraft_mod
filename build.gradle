@@ -200,7 +200,7 @@ tasks.register('runClientSmoke', net.fabricmc.loom.task.prod.ClientProductionRun
     jvmArgs.addAll('-Dunallocated.interface.debug=true', '-Dunallocated.interface.debug.quiet=true')
     // Windows: LWJGL extracts its native libraries into the temp dir; keep that path free of spaces.
     def smokeTemp = System.getProperty('os.name').toLowerCase().contains('windows')
-        ? new File(System.getenv('LOCALAPPDATA') ?: System.getProperty('java.io.tmpdir'), 'unallocated-smoke-temp').absolutePath
+        ? new File(System.getenv('UNALLOCATED_SMOKE_TEMP') ?: System.getenv('LOCALAPPDATA') ?: System.getProperty('java.io.tmpdir'), 'unallocated-smoke-temp').absolutePath
         : clientSmokeDir.dir('temp').asFile.absolutePath
     jvmArgs.add("-Djava.io.tmpdir=${smokeTemp}")
     jvmArgs.add("-Dorg.lwjgl.system.SharedLibraryExtractPath=${smokeTemp}")
