@@ -138,9 +138,9 @@ final class Showdown {
         double floor = floor(); if (floor > plaza - 14) s.y += Math.clamp(floor - s.y, -0.6, 0.45);
         double speed = Math.min(0.19, 0.15 + s.ticks / 36000.0) * Math.max(0.6, 1 - s.captures * 0.08);
         if (s.fight == Fight.HUNT && s.captures == 0 && s.ticks < CHARGE) speed = 0.25;
-        if (rest > 0) rest--; else if (dist > 3) { s.x += dx / dist * Math.min(speed, dist); s.z += dz / dist * Math.min(speed, dist); }
+        boolean above = p.getY() - s.y >= 5; // under a tower it stops where its face can be seen
+        if (rest > 0) rest--; else if (dist > (above ? 7 : 3)) { s.x += dx / dist * Math.min(speed, dist); s.z += dz / dist * Math.min(speed, dist); }
         body();
-        boolean above = p.getY() - s.y >= 5;
         if (rest == 0 && dist < 4 && !above) { capture(p); return; }
         if (--nextLash <= 0) {
             lashes.add(new Lash(p.position(), clock + 50)); nextLash = above ? 100 : 170; Say.sound(world(), p.blockPosition(), UnallocatedContent.THREAD_VIBRATE, 2, 0.6F);
