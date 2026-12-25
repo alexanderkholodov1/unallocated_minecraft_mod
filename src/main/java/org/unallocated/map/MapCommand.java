@@ -17,6 +17,8 @@ public final class MapCommand {
                         () -> MapVerifier.verify(ctx.getSource().getLevel(), "all")))
                     .then(Commands.literal("rebuild").executes(ctx -> run(ctx.getSource(), "mapcheck rebuild",
                         () -> MapVerifier.verifyRegeneration(ctx.getSource().getLevel())))))
+                .then(Commands.literal("author").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                    .executes(ctx -> run(ctx.getSource(), "author", () -> org.unallocated.map2.Builder.build(ctx.getSource().getServer()))))
                 .then(Commands.literal("build").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                     .then(Commands.argument("section", StringArgumentType.word())
                         .suggests((ctx, builder) -> {
