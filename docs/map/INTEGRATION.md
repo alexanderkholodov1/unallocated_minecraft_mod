@@ -1,3 +1,5 @@
+> **Outdated.** The map described here was removed in 0.7.0. The new one is authored by `org.unallocated.map.Builder` on world seed 131 (dry, wooded, hilly land; the old seed 4114 put the town in a sea). `scripts/author_template.py` runs it.
+
 # Map authoring — v0.1.8
 
 `org.unallocated.map.MapLayout` owns world coordinates, named section boxes, trigger volumes,

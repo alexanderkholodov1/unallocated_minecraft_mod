@@ -1,3 +1,5 @@
+> **Outdated.** The story engine described here was removed in 0.7.0. The story is now `org.unallocated.route.Route`, which follows `docs/design/ROUTE.md`.
+
 # Story runtime v1
 
 Author JSON according to `docs/plan/milestones.md` §6. The shipped neutral chapter has a

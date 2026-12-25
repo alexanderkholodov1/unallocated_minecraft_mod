@@ -30,6 +30,7 @@ class JavaHomeTest(unittest.TestCase):
         java.chmod(0o755)
         return home
 
+    @unittest.skipIf(os.name == 'nt', 'fakes a Unix java launcher')
     def test_requires_java_home_and_java_25_without_starting_java(self):
         import smoke_test
         with patch.dict(os.environ, {}, clear=True):
@@ -52,6 +53,7 @@ class JavaHomeTest(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'cannot read'):
                     smoke_test.java_executable()
 
+    @unittest.skipIf(os.name == 'nt', 'fakes a Unix java launcher')
     def test_server_launches_java_home_java_even_when_path_contains_older_java(self):
         import smoke_test
         from zipfile import ZipFile
@@ -91,6 +93,7 @@ class JavaHomeTest(unittest.TestCase):
             self.assertTrue(called.is_file())
             self.assertFalse(wrong.exists(), 'Smoke must never launch PATH java')
 
+    @unittest.skipIf(os.name == 'nt', 'fakes a Unix java launcher')
     def test_gradle_daemon_uses_the_validated_java_home(self):
         import smoke_test
         with TemporaryDirectory(dir=ROOT / '.tmp') as temp:

@@ -14,6 +14,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +25,30 @@ RECEIPT = 'schemaVersion=1\ncontractVersion=1\nacceptedAt=2026-11-01T18\\:00\\:0
 def run(command, **extra):
     print('>', ' '.join(str(part) for part in command), flush=True)
     subprocess.run(command, cwd=ROOT, check=True, **extra)
+
+
+def start(gradle, ending):
+    folder = ROOT / f'.tmp/smoke/client-{ending}'
+    shutil.rmtree(folder, ignore_errors=True)
+    (folder / 'unallocated').mkdir(parents=True)
+    (folder / 'unallocated/contract.properties').write_text(RECEIPT, encoding='utf-8')
+    log = open(folder / 'run.log', 'w', encoding='utf-8')
+    return subprocess.Popen(gradle + ['runClientSmoke', '-x', 'jar', '-x', 'downloadAssets', '-PcontractSmokePhase=route',
+                                      f'-ProuteEndings={ending}', f'-PsmokeRun={ending}'], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
+
+
+def finish(ending, game, silence=150):
+    """Waits for the game. One that writes nothing for a while is frozen: only that game is ended, by the folder it runs in."""
+    log = ROOT / f'.tmp/smoke/client-{ending}/run.log'
+    while True:
+        try:
+            return game.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            if time.time() - log.stat().st_mtime > silence and os.name == 'nt':
+                query = (f"Get-CimInstance Win32_Process -Filter \"name='java.exe'\" | Where-Object {{$_.CommandLine -match 'client-{ending}\\b'}} | "
+                         "ForEach-Object { Stop-Process -Id $_.ProcessId -Force }")
+                subprocess.run(['powershell.exe', '-NoProfile', '-Command', query], check=False)
+                return game.wait()
 
 
 def main():
@@ -40,26 +65,27 @@ def main():
         shutil.rmtree(ROOT / '.tmp/smoke/template', ignore_errors=True)
         run([sys.executable, 'scripts/author_template.py'], env={**os.environ, 'CI': 'true'})
     run(gradle + ['downloadAssets', 'clientSmokeJar', '-x', 'jar'])  # once, or the parallel games fight over the same files
-    games = {}
-    for ending in args.ending or ENDINGS:
-        folder = ROOT / f'.tmp/smoke/client-{ending}'
-        shutil.rmtree(folder, ignore_errors=True)
-        (folder / 'unallocated').mkdir(parents=True)
-        (folder / 'unallocated/contract.properties').write_text(RECEIPT, encoding='utf-8')
-        log = open(folder / 'run.log', 'w', encoding='utf-8')
-        games[ending] = subprocess.Popen(gradle + ['runClientSmoke', '-x', 'jar', '-x', 'downloadAssets', '-PcontractSmokePhase=route', f'-ProuteEndings={ending}', f'-PsmokeRun={ending}'],
-                                         cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
     failed = False
-    for ending, game in games.items():
-        code = game.wait(); folder = ROOT / f'.tmp/smoke/client-{ending}'
-        text = (folder / 'run.log').read_text(encoding='utf-8', errors='replace')
-        steps = re.findall(r'UNALLOCATED route: .*', text)
-        ok = code == 0 and f'ending {ending} reached' in text
-        failed |= not ok
-        print(f'{ending}: {"PASS" if ok else "FAIL"}  checks={len(steps)}  pictures={folder / "screenshots"}')
-        if not ok:
-            print('\n'.join('  ' + line for line in re.findall(r'.*(?:AssertionError|Exception|FAILED|went wrong).*', text)[:8]))
-            print('  last:', steps[-1] if steps else 'nothing')
+    pending = {ending: 0 for ending in args.ending or ENDINGS}
+    while pending:
+        games = {ending: start(gradle, ending) for ending in pending}
+        again = {}
+        for ending, game in games.items():
+            code = finish(ending, game); folder = ROOT / f'.tmp/smoke/client-{ending}'
+            text = (folder / 'run.log').read_text(encoding='utf-8', errors='replace')
+            steps = re.findall(r'UNALLOCATED route: .*', text)
+            if code != 0 and not steps and pending[ending] == 0:
+                # Seen on Hearth: Fabric's test harness deadlocks, or the driver crashes, before the first world. Never hidden.
+                print(f'{ending}: the game never started (code {code}); starting it once more', flush=True)
+                again[ending] = 1
+                continue
+            ok = code == 0 and f'ending {ending} reached' in text
+            failed |= not ok
+            print(f'{ending}: {"PASS" if ok else "FAIL"}  checks={len(steps)}  pictures={folder / "screenshots"}', flush=True)
+            if not ok:
+                print('\n'.join('  ' + line for line in re.findall(r'.*(?:AssertionError|FAILED|went wrong|unallocated.*Exception).*', text)[:8]))
+                print('  last:', steps[-1] if steps else 'nothing')
+        pending = again
     sys.exit(failed)
 
 

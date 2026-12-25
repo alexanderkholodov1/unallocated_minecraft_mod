@@ -1,0 +1,86 @@
+# Every complaint, and where it stands
+
+Sources: `docs/intent/PLAYTEST-2026-11-01.md` (T1 = 0.3.0, T2 = 0.4.0), `docs/intent/CHAT-2026-11-01-v05.md` (T3, T4 and messages M1–M20), the
+list "To fix next" of the first screenshot tour (`docs/process/HANDOFF-2026-11-02-v050.md`, marked Tour), and his verdict on 0.6.0 (2026-12-24).
+His words are in those files; here each one is only named.
+
+**Solved** = built and seen working in the running game. **Built** = in the code, not yet seen in the running game. **Pending** = not done.
+"Solved" is the builder's check, never his approval.
+
+## Getting lost, soft locks, endings
+| Complaint | Status | Where |
+| --- | --- | --- |
+| Nobody understands it, everybody gets lost, nobody reaches an ending (0.6.0) | Built; needs his walk and people who do not know it | one objective always on screen, `route/Step`, `client/route/RouteClient` |
+| Soft locks: trapped by blocks, holes, red plants (T1) | Solved | the map is walked by a program while it is built: no pit, no jump on the way (`map/Walk`) |
+| The story moves by timers; monster appears and gets stuck (T1, T2) | Solved | every step comes from something the player did; nothing chases before the fight |
+| Dying without explanation (T1) | Solved | each death has a cause on screen: the double, the bed, the mine, the console |
+| "I agree" must bring you back to normal life at the spawn; the corrupted world is only for the dead (T1, T2, T3) | Solved | `Route.respawn`, `Route.revive` |
+| "Not yet" must continue where you fell, no second welcome kit (T2) | Solved | the choice and the return are one step on the server |
+| Does not know how to reach the next trial (T3); sleeping must kill you after the first (T4) | Solved | the objective names both ways: a bed or the mine |
+| Falling in the fight ended the game (T3) | Solved | a fall returns to the square |
+| No way to reach the other endings (T2) | Solved | COMPLETE, POISON and CONSUMED reached in the game |
+| The end looked like an error (T2, T3) | Solved | the ending is played in the world, then typed on black |
+
+## Map
+| Complaint | Status | Where |
+| --- | --- | --- |
+| Cut sea, water wall, terraces, too perfect (T2, T3, 0.6.0) | Solved | new place on dry natural land; the world goes on past the town |
+| Spawn does not look like a server; "hundreds of players" does not match (T1, T2) | Built; his eye decides | square, streets of claims, shops, arena, farms |
+| Signs with the number of players (T1) | Solved | none; the count is in the sidebar and the server list |
+| Mine: artificial, too short, ends in a teleport (T1–T4) | Solved | long natural cave, a stretch that repeats without a seam, a floor that breaks |
+| You must fall into the copy and come out at the same place, rotten (T2, T3) | Solved | the change of world hides inside the fall |
+| The corrupted world was patches of blocks changing before your eyes with their sound (T1) | Solved | a whole separate copy, built beforehand |
+| Purple room as "kernel" (T1, T2) | Solved | removed; the console is the chat |
+| Which hill? The figure through the spyglass is never found (T1, T3) | Built | the figure stands in sight of the road; the objective does not depend on it |
+
+## Story and clues
+| Complaint | Status | Where |
+| --- | --- | --- |
+| Introduction before entering, a hint that it is horror, no verbosity (T1, T2) | Solved | black screen, then the server list |
+| Entering must feel like a real server: title, player list, menu items (T1) | Solved | title, Tab list, sidebar, server selector |
+| Night falls without reason (T1) | Solved | it falls when you read the diary |
+| Diary: "day 1", list of features, colons (T2) | Solved | rewritten |
+| Comments that nobody would say (T2) | Solved | rewritten |
+| "Stay as a Puppet" tells the lore (T2) | Solved | "Not yet" |
+| Commands must be discovered, alive and dead; explain them (T3, M2, M3) | Solved | contract, configuration, log, Noor's and Zuri's notes; the game shows each one before asking for it |
+| COMMAND NOT AVAILABLE / PERMISSION DENIED with an explanation (T4) | Solved | `route/Console` |
+| Too many attempts, no clear next file (T4) | Solved | the objective asks for the first thing still missing |
+| Same book given as new; Noor's notes missing in the second run; a third author (T4, M16) | Solved | Noor I, Noor II, then Zuri |
+| Kai's message at the start (T3) | Solved | removed |
+| The last lines must be signed by the Reclaimer (M14) | Solved | `<Reclaimer>` |
+| Explain the whole story at the end (M3) | Solved | four typed pages per ending |
+| Playing again shows nothing (T2) | Built | first card, player list and welcome line |
+
+## The other side
+| Complaint | Status | Where |
+| --- | --- | --- |
+| Threads look like blocks, only in one place, no sound; must rise to the sky (T1–T3, Tour 2) | Solved | own model, everywhere, sound when crossed |
+| Cutting threads makes no sense (T1, T2) | Solved | a cut warns it, and it takes you deeper |
+| People standing still; where are the hundreds? (T2, T3) | Solved | fourteen souls with skins of others, each repeating its own movement |
+| The Reclaimer seen before the climax (T1, T2, M2) | Solved | at most a face for less than a second |
+| Heap screamer too close to read (Tour 1) | Solved | that scene no longer exists; the first death is the double, seen from ahead |
+| Objective or hint over the chat (Tour 4) | Solved | panel at the top left |
+
+## The fight
+| Complaint | Status | Where |
+| --- | --- | --- |
+| Must be much bigger and come from the sky when you type (T2, M9) | Solved | giant, lands when `ps` or `kill` is typed |
+| Must feel like a boss fight (M6, M7) | Solved | hunt, lashes marked on the ground, souls in the way, console shut mid-line |
+| Places to climb (M7) | Solved | two towers it cannot reach |
+| World falling apart, red sky (M7, T3) | Solved | |
+| Visible countdown with enough time (T3, M3) | Solved | 150 s bar, longer after each capture, paused while it is awake |
+| Kill stops it for too long (T4) | Solved | wakes up after 32 s; stop it again |
+| Once stopped, the final commands and what they do must be clear (M7) | Solved | on screen while it is stopped |
+| Starts indoors, hides the giant (Tour 3) | Solved | the square, outdoors |
+
+## Sound and small things
+| Complaint | Status | Where |
+| --- | --- | --- |
+| Vanilla music (T2) | Solved | silenced in a session |
+| Ugly silence; tension while typing (T1–T4) | Built; needs ears | ambience on both sides, each command raises it |
+| Repeated "beeps" (T1) | Built; needs ears | sounds belong to places and acts |
+| Victory sounds and music (T4) | Solved | COMPLETE |
+| Lagged death menu, "I agree" slips away (T2) | Solved | |
+| Texts that vanish before they are read (T2) | Built | the objective stays; lines remain in the chat |
+| Pause menu taken over, rarely (T2) | Built | once per game at most |
+| The map must be inside the JAR (M10) | Solved | |
