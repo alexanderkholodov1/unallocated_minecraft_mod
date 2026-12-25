@@ -72,7 +72,7 @@ public final class Route {
     }
     /** One line for tests and for the log. */
     public static String report(MinecraftServer server) {
-        Route r = of(server); if (r == null) return "no story here"; var out = new StringBuilder("fight=" + r.state.fight + " ticks=" + r.state.ticks + " countdown=" + r.state.countdown + " captures=" + r.state.captures + " known=" + r.state.known);
+        Route r = of(server); if (r == null) return "no story here"; var out = new StringBuilder("fight=" + r.state.fight + " ticks=" + r.state.ticks + " countdown=" + r.state.countdown + " captures=" + r.state.captures + " stops=" + r.state.stops + " known=" + r.state.known);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) { Traveler t = r.traveler(p); out.append(" | ").append(r.step(p, t)).append(" deaths=").append(t.deaths).append(" dead=").append(t.dead).append(" wraps=").append(t.wraps); }
         return out.toString();
     }
@@ -107,8 +107,8 @@ public final class Route {
     private void show(ServerPlayer p, Traveler t, Step step, boolean force) {
         boolean fighting = step == Step.STOP || step == Step.PROCESS && state.fight != Fight.NONE;
         int help = t.stepTicks > (fighting ? 500 : 1800) ? 2 : t.stepTicks > (fighting ? 160 : 600) ? 1 : 0;
-        if (step == Step.DECIDE || step == Step.DEEPER || step == Step.RETURN) help = 2;
-        String key = step == Step.END && t.wraps >= 3 ? step.key() + ".back" : step.key();
+        if (step == Step.DECIDE || step == Step.DEEPER || step == Step.RETURN) help = 2; if (step == Step.STOP) help = Math.max(1, help);
+        String key = step == Step.END && t.wraps >= 2 ? step.key() + ".back" : step.key();
         BlockPos at = switch (step) {
             case ROAD -> state.place("noor.house"); case DIARY -> state.place("noor.diary"); case MINE -> state.place("mine.mouth");
             case OUT -> help > 0 ? state.place("mine.mouth") : null; case WHO -> state.place("self"); case RETURN -> bed(p); default -> null; };
@@ -199,7 +199,7 @@ public final class Route {
         if (state.hole != null && p.getY() < MineShape.START_Y - 1.5) { t.falling = 1; return; }
         if (p.getX() >= MineShape.WRAP_X) {
             t.wraps++; state.setDirty(); p.teleportRelative(-MineShape.PERIOD, 0, 0);
-            if (t.wraps == 1 && t.deaths == 0) Say.bar(p, "route.unallocated.loop.again"); if (t.wraps == 2 && t.deaths == 0) Say.bar(p, "route.unallocated.loop.same");
+            if (t.wraps == 1 && t.deaths == 0) Say.bar(p, "route.unallocated.loop.same");
             UnallocatedMod.LOGGER.info("UNALLOCATED mine wrap={}", t.wraps); return;
         }
         // Whoever runs clear of it the first time does not get away: the floor keeps going under them.
@@ -209,9 +209,11 @@ public final class Route {
             p.level().playSound(null, p.blockPosition(), SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 1.6F, 0.5F); return;
         }
         // Turning back is what opens it. Someone who only ever walks on gets there too, later.
-        double along = p.getX() + t.wraps * MineShape.PERIOD; t.best = Math.max(t.best, along);
-        boolean seen = t.wraps > 0 || t.best > MineShape.START_X + 1.6 * MineShape.PERIOD;
-        if (state.hole == null && t.crack < 0 && seen && p.onGround() && (t.best - along > 7 || t.wraps >= 5)) t.crack = 0;
+        double along = p.getX() + t.wraps * MineShape.PERIOD, before = t.best; t.best = Math.max(t.best, along);
+        // The second time the same candles are at hand.
+        double candles = MineShape.START_X + 1.5 * MineShape.PERIOD; if (t.deaths == 0 && state.hole == null && before < candles && along >= candles && before > 0) Say.bar(p, "route.unallocated.loop.again");
+        boolean seen = t.wraps > 0 || t.best > MineShape.START_X + 1.3 * MineShape.PERIOD;
+        if (state.hole == null && t.crack < 0 && seen && p.onGround() && (t.best - along > 5 || t.wraps >= 5)) t.crack = 0;
         if (t.crack >= 0 && state.hole == null) {
             BlockPos under = p.blockPosition().below();
             if (t.crack % 4 == 0) { p.level().playSound(null, under, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 1.4F, 0.5F + t.crack * 0.02F); p.level().sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()), p.getX(), p.getY(), p.getZ(), 16, 0.8, 0.1, 0.8, 0.05); }

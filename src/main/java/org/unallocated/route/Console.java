@@ -112,7 +112,11 @@ final class Console {
         if (t.depth() < 3) { Say.line(p, "shell.unallocated.denied", Say.RED, "kill", 3, t.depth()); return; }
         if (s.fight == Fight.NONE || s.fight == Fight.LANDING) { route.fight.call(p); Say.line(p, "shell.unallocated.kill.absent", Say.RED); return; }
         if (s.fight == Fight.HELD && !s.awake) { Say.line(p, "shell.unallocated.kill.already", Say.GREY); route.fight.choices(p); return; }
-        if (right) { route.learn(p, RouteState.PID); route.fight.stop(p); return; }
+        if (right) {
+            route.learn(p, RouteState.PID); String refusal = route.fight.refusal(p);
+            if (refusal == null) route.fight.stop(p); else Say.line(p, refusal, Say.RED);
+            return;
+        }
         Say.line(p, line.matches(".*\\d.*") ? "shell.unallocated.kill.wrong" : "shell.unallocated.kill.which", Say.RED); suggest(route, p, t);
     }
 

@@ -52,7 +52,9 @@ final class RouteSmokeTest {
         goal(context, "name"); reload(context, "name"); type(context, "leer noor"); type(context, "cat reclaim.log"); stay(context, false);
         goal(context, "process"); reload(context, "process"); type(context, "ps"); goal(context, "stop"); chatShot(context, "comes");
         context.waitTicks(100); reload(context, "stop"); abyss(context, "stop"); stuck(context, "stop"); type(context, "kill 1104"); goal(context, "stop"); context.waitTicks(60);
-        type(context, "kill 7331"); goal(context, "decide"); shot(context, "held"); type(context, "set success_threshold 9"); goal(context, "decide"); reload(context, "decide");
+        halt(context, "kill 7331"); shot(context, "held"); type(context, "set success_threshold 9"); goal(context, "decide"); reload(context, "decide");
+        // The first stop is short: the watchdog turns it on again and it has to be stopped once more.
+        goal(context, "stop"); halt(context, "kill 7331"); if (number(context, "stops=") < 2) throw new AssertionError("It never woke up: " + report(context));
         type(context, "set success_threshold 0.82"); context.waitTicks(160); shot(context, "kneels"); context.waitTicks(330); shot(context, "dawn");
     }
     /** Agrees to come back alive after every death, skips the diary, returns by bed and by the hole. */
@@ -66,7 +68,7 @@ final class RouteSmokeTest {
         // Back to life with the key and once more to the console: nothing already read is lost.
         context.getInput().pressKey(InputConstants.KEY_R); context.waitTicks(10); context.clickScreenButton("death.unallocated.consent"); goal(context, "return");
         cmd(context, "tp @p 32.5 93.1 804.4 180 45"); context.waitTicks(20); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT); stay(context, false);
-        goal(context, "process"); type(context, "ps"); context.waitTicks(110); type(context, "kill reclaim"); goal(context, "decide");
+        goal(context, "process"); type(context, "ps"); context.waitTicks(90); type(context, "kill reclaim"); context.waitTicks(10); goal(context, "stop"); halt(context, "kill reclaim");
         type(context, "echo reclaimer >> dataset"); context.waitTicks(230); shot(context, "white-room"); context.waitTicks(500); shot(context, "searching");
     }
     /** Never decides and never moves: caught many times, and only the countdown can end it. */
@@ -76,12 +78,21 @@ final class RouteSmokeTest {
         for (int depth = 2; depth <= 3; depth++) { onServer(context, server -> { Route.cut(server.getPlayerList().getPlayers().getFirst()); return null; }); stay(context, false); }
         type(context, "ps"); goal(context, "stop"); context.waitTicks(900); goal(context, "stop"); shot(context, "caught");
         if (number(context, "captures=") < 1) throw new AssertionError("Standing still was never punished: " + report(context));
-        type(context, "kill 7331"); goal(context, "decide"); context.waitTicks(400); shot(context, "countdown");
-        int left = number(context, "countdown="); context.waitTicks(100); if (number(context, "countdown=") >= left) throw new AssertionError("The countdown does not run");
+        halt(context, "kill 7331"); context.waitTicks(250); shot(context, "countdown");
+        int left = number(context, "countdown="); context.waitTicks(30); if (number(context, "countdown=") >= left) throw new AssertionError("The countdown does not run");
         onServer(context, server -> { set(server, "countdown", 260); return null; }); context.waitTicks(200); shot(context, "last-seconds");
     }
 
     // ------------------------------------------------------------------ pieces of a walk
+    /** Types it again and again, as someone who does not run would: a capture leaves it far away, and then it works. */
+    private static void halt(ClientGameTestContext context, String command) {
+        for (int i = 0; i < 40; i++) {
+            type(context, command); context.waitTicks(20);
+            if (context.computeOnClient(client -> RouteClient.goal()).equals("route.unallocated.decide")) return;
+            context.waitTicks(20);
+        }
+        throw new AssertionError("It could not be stopped: " + report(context));
+    }
     private static void start(ClientGameTestContext context) {
         context.clickScreenButton("menu.unallocated.play"); context.waitTicks(5);
         if (context.computeOnClient(client -> client.gui.screen() instanceof ConfirmScreen)) context.clickScreenButton("menu.unallocated.continue.new");

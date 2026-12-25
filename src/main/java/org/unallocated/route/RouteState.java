@@ -30,8 +30,8 @@ public final class RouteState extends SavedData {
     final Set<String> known = new LinkedHashSet<>();
     final Map<UUID, Traveler> travelers = new HashMap<>();
     Fight fight = Fight.NONE;
-    /** Ticks in the present fight state; captures so far; ticks left before it wakes for good; ticks since it last stopped. */
-    int ticks, captures, countdown, held;
+    /** Ticks in the present fight state; captures so far; ticks left before it wakes for good; ticks since it last stopped; times stopped. */
+    int ticks, captures, countdown, held, stops;
     boolean awake;
     double x, y, z;
     /** Where the mine floor gave way, or null while it holds. */
@@ -64,7 +64,7 @@ public final class RouteState extends SavedData {
         CompoundTag tag = new CompoundTag(), where = new CompoundTag(), people = new CompoundTag();
         places.forEach((name, p) -> put(where, name, p)); tag.put("places", where);
         tag.putString("known", String.join(",", known)); tag.putString("fight", fight.name());
-        tag.putInt("ticks", ticks); tag.putInt("captures", captures); tag.putInt("countdown", countdown); tag.putInt("held", held); tag.putBoolean("awake", awake);
+        tag.putInt("ticks", ticks); tag.putInt("captures", captures); tag.putInt("countdown", countdown); tag.putInt("held", held); tag.putInt("stops", stops); tag.putBoolean("awake", awake);
         tag.putDouble("x", x); tag.putDouble("y", y); tag.putDouble("z", z); put(tag, "hole", hole);
         travelers.forEach((id, t) -> {
             CompoundTag p = new CompoundTag();
@@ -80,7 +80,7 @@ public final class RouteState extends SavedData {
         for (String name : where.keySet()) s.places.put(name, pos(where, name));
         for (String fact : tag.getStringOr("known", "").split(",")) if (!fact.isEmpty()) s.known.add(fact);
         s.fight = Fight.valueOf(tag.getStringOr("fight", "NONE")); s.ticks = tag.getIntOr("ticks", 0); s.captures = tag.getIntOr("captures", 0);
-        s.countdown = tag.getIntOr("countdown", 0); s.held = tag.getIntOr("held", 0); s.awake = tag.getBooleanOr("awake", false);
+        s.countdown = tag.getIntOr("countdown", 0); s.held = tag.getIntOr("held", 0); s.stops = tag.getIntOr("stops", 0); s.awake = tag.getBooleanOr("awake", false);
         s.x = tag.getDoubleOr("x", 0); s.y = tag.getDoubleOr("y", 0); s.z = tag.getDoubleOr("z", 0); s.hole = pos(tag, "hole");
         for (String id : people.keySet()) {
             CompoundTag p = people.getCompoundOrEmpty(id); Traveler t = new Traveler();
