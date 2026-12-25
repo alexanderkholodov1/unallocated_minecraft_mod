@@ -316,10 +316,11 @@ final class Town {
             site.set(x + i, y + height + 1, z + j, Blocks.SPRUCE_FENCE);
         }
         for (int k = 1; k <= height; k++) site.set(x + 1, y + k, z, Blocks.LADDER.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
-        for (int k = 1; k <= 2; k++) site.set(x, y + k, z + 2, Blocks.AIR);
+        int door = z > PLAZA_Z ? -1 : 1; // towards the square: whoever comes running from it must see the way in
+        for (int k = 1; k <= 2; k++) site.set(x, y + k, z + 2 * door, Blocks.AIR);
         for (int k : new int[] {height / 2, height - 3}) for (int s = -2; s <= 2; s += 4) { site.set(x, y + k, z + s, Blocks.AIR); site.set(x + s, y + k, z, s == 2 ? Blocks.STONE_BRICKS : Blocks.AIR); }
         site.set(x - 1, y + height + 1, z - 1, Blocks.LANTERN);
-        places.put(name, new BlockPos(x - 1, y + height + 1, z)); places.put(name + ".door", new BlockPos(x, y + 1, z + 4));
+        places.put(name, new BlockPos(x - 1, y + height + 1, z)); places.put(name + ".door", new BlockPos(x, y + 1, z + 4 * door));
     }
 
     private void arena(int cx, int cz) {
