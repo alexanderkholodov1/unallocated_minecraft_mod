@@ -34,6 +34,10 @@ final class Welcome {
         Say.line(p, "welcome.unallocated.offline", Say.GREY, Component.translatable("map.unallocated.plots")); Say.raw(p, "UNALLOCATED", Say.RED);
     }
     /** The board on the right, which in the corrupted copy no longer agrees with itself. */
+    /** Everyone has left: the count says so. */
+    static void alone(MinecraftServer server) {
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "scoreboard players display name row1 vc {translate:\"score.unallocated.online_alone\"}");
+    }
     static void sidebar(MinecraftServer server, ServerPlayer p, boolean corrupted) {
         String[] rows = corrupted ? new String[] {"score.unallocated.mode", "score.unallocated.online_heap", "score.unallocated.rank_subject", "score.unallocated.address"}
             : new String[] {"score.unallocated.mode", "score.unallocated.online", "score.unallocated.rank", "score.unallocated.address"};

@@ -232,6 +232,7 @@ final class Showdown {
             p.level().playSound(null, p.blockPosition(), SoundEvents.MUSIC_DISC_CAT.value(), net.minecraft.sounds.SoundSource.RECORDS, 4, 1);
             Say.title(p, Component.literal("ValleCraft Network"), Component.translatable("scene.unallocated.dawn"), 70);
             for (String name : List.of("Kai", "Zuri", "Noor")) { org.unallocated.route.FakeRoster.remove(p, name); p.sendSystemMessage(Component.translatable("multiplayer.player.left", name).withColor(Say.YELLOW)); }
+            Welcome.alone(p.level().getServer());
         }
         if (t == 760) route.finish(players, "COMPLETE");
     }

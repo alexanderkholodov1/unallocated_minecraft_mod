@@ -61,13 +61,13 @@ final class RouteSmokeTest {
     private static void poisoned(ClientGameTestContext context) {
         goal(context, "road"); descend(context, false); cmd(context, "tp @p 57 102.5 814.5 90 0"); approach(context); agree(context); goal(context, "return"); shot(context, "alive-again"); reload(context, "return");
         type(context, "cat reclaim.cfg"); goal(context, "return");
-        cmd(context, "tp @p 32.5 93.1 804.4 180 45"); context.waitTicks(20); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        sleep(context);
         dies(context); agree(context); goal(context, "return");
         cmd(context, "tp @p 116.5 70 866.5"); context.waitTicks(20); cmd(context, "execute as @p at @s run tp @s 170.5 70 859"); context.waitTicks(5); fallAgain(context);
         stay(context, false); goal(context, "pact"); type(context, "cat reclaim"); type(context, "cat contract"); type(context, "cat log"); type(context, "cat noor"); goal(context, "process");
         // Back to life with the key and once more to the console: nothing already read is lost.
         context.getInput().pressKey(InputConstants.KEY_R); context.waitTicks(10); context.clickScreenButton("death.unallocated.consent"); goal(context, "return");
-        cmd(context, "tp @p 32.5 93.1 804.4 180 45"); context.waitTicks(20); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT); stay(context, false);
+        sleep(context); stay(context, false);
         goal(context, "process"); type(context, "ps"); context.waitTicks(90); type(context, "kill reclaim"); context.waitTicks(10); goal(context, "stop"); halt(context, "kill reclaim");
         type(context, "echo reclaimer >> dataset"); context.waitTicks(230); shot(context, "white-room"); context.waitTicks(500); shot(context, "searching");
     }
@@ -120,6 +120,12 @@ final class RouteSmokeTest {
     private static void dies(ClientGameTestContext context) { context.waitFor(client -> client.gui.screen() instanceof DeathScreen, 700); context.waitTicks(50); }
     private static void stay(ClientGameTestContext context, boolean capture) { dies(context); if (capture) shot(context, "death"); context.clickScreenButton("death.unallocated.not_yet"); alive(context); }
     private static void agree(ClientGameTestContext context) { dies(context); context.clickScreenButton("death.unallocated.consent"); alive(context); }
+    /** A slow machine shows the house late: click only once the bed is really in front. */
+    private static void sleep(ClientGameTestContext context) {
+        cmd(context, "tp @p 32.5 93.1 804.4 180 45"); context.waitTicks(20);
+        context.waitFor(client -> client.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && client.level.getBlockState(hit.getBlockPos()).getBlock() instanceof net.minecraft.world.level.block.BedBlock, 400);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+    }
     /** Falling out of the world gives the player back with the same goal. */
     private static void abyss(ClientGameTestContext context, String goal) {
         cmd(context, "execute as @p at @s run tp @s ~ 30 600"); context.waitTicks(60);
