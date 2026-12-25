@@ -32,7 +32,7 @@ prevails. His words: `docs/intent/`. One player first; several players together 
 | 9 | Dead, depth 1 | Use the chat: it is its console now | `help`, then the two files that do not agree (1.37 and 0.82). **Reading both is what it hears:** it comes and takes them deeper | wrong commands answer with what would work |
 | 10 | Dead, depth 2 | Find out why it never ends | the log and Noor's second note: its name, and that it cannot finish. It hears that too | same |
 | 11 | Dead, depth 3 | Find its process number | `ps`. **Typing `ps` or `kill` is what brings it down from the sky**; it is the first time it is seen | `kill` before it lands answers that it is not here yet |
-| 12 | The fight | Stop it: `kill` and its number | runs until it is 13 blocks away, or climbs a tower, and types; it wakes up again after 16 s, then after 32 s | falls and captures return them to the fight, and each one makes it slower to come back |
+| 12 | The fight | Stop it: `kill` and its number | runs until it is far (`kill` works from 8 blocks, and typing takes the time it needs to cover about 9 more), or climbs a tower, and types; it wakes up again after 16 s, then after 32 s | falls and captures return them to the fight, and each one makes it slower to come back |
 | 13 | It is stopped | Decide how it ends | gives it the contract's number, or writes its name in its own list, before the countdown ends | waking up again is not a loss: stop it again; each capture adds time to the countdown |
 | 14 | Ending | none | COMPLETE, POISON or CONSUMED, each with its animation and the whole story told | — |
 
