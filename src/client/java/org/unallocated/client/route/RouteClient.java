@@ -27,7 +27,7 @@ import org.unallocated.core.network.CorePayloads.EffectPayload;
 public final class RouteClient {
     private static CompoundTag objective = new CompoundTag();
     private static long shownAt, coverAt; private static int coverColor, coverIn, coverHold, coverOut;
-    private static boolean dead, reviveDown;
+    private static boolean dead, reviveAsked;
     private RouteClient() {}
 
     public static boolean dead() { return dead; }
@@ -41,11 +41,11 @@ public final class RouteClient {
         ClientSession.onEffect(RouteClient::effect);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { objective = new CompoundTag(); coverAt = 0; setDead(false); });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            boolean down = dead && client.player != null && client.gui.screen() == null && !objective.getBooleanOr("locked", false) && InputConstants.isKeyDown(InputConstants.KEY_R);
-            if (down && !reviveDown) client.gui.setScreen(new ReviveScreen());
-            reviveDown = down;
+            boolean asked = reviveAsked; reviveAsked = false;
+            if (asked && dead && client.player != null && client.gui.screen() == null && !objective.getBooleanOr("locked", false)) client.gui.setScreen(new ReviveScreen());
         });
     }
+    public static void key(int key) { if (key == InputConstants.KEY_R && Minecraft.getInstance().gui.screen() == null) reviveAsked = true; }
     private static void setDead(boolean on) {
         dead = on; ThreadEntity.clientPuppet = on; Minecraft client = Minecraft.getInstance();
         if (!on && client.gui.screen() instanceof ReviveScreen) client.gui.setScreen(null);
