@@ -82,13 +82,12 @@ His words are in those files; here each one is only named.
 | Victory sounds and music (T4) | Solved | COMPLETE |
 | Lagged death menu, "I agree" slips away (T2) | Solved | |
 | Texts that vanish before they are read (T2) | Built | the objective stays; lines remain in the chat |
-| Pause menu taken over, rarely (T2) | Solved | once per game at most, 3 in 10 pauses |
+| Pause menu taken over, rarely (T2) | Solved | once per game at most, 3 in 10 pauses; seen with the chance forced |
 | The map must be inside the JAR (M10) | Solved | |
 
 ## What is still wrong or unknown
 - Nobody who does not know the game has played it. Only the builder has, and he knows the answers.
 - Sound was only checked as "it plays"; nobody has listened to it.
-- Between the last scene and the typed ending, "Saving world" is seen for about a second over the title's background.
 - Under the test harness only, the client sometimes dies at the title screen on Hearth (0xC0000005, no Java report) or freezes in the harness's
   own threads. Neither happened in the normal starts through the play tool. Cause unknown. `scripts/local_play.py` starts that game again and says so.
 - The dedicated server and other Fabric API versions have not been tried with 0.7.0 (CI, on demand).
