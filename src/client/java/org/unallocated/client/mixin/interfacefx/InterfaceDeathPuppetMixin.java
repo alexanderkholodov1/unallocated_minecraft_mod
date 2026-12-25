@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Inside a session the Reclaimer writes the death screen. It lags: "I agree" slips away from the cursor a few times,
+ * Inside a session the Reclaimer writes the death screen. It lags: "I agree" slips away from the cursor twice,
  * and a button nobody asked for, "Not yet", flickers in late. "Not yet" keeps you playing dead (LORE 1.10).
  */
 @Mixin(DeathScreen.class)
@@ -57,17 +57,16 @@ abstract class InterfaceDeathPuppetMixin extends Screen {
         else if (unallocated$age < 40) unallocated$stay.visible = unallocated$random.nextInt(3) != 0;
         else unallocated$stay.visible = true;
         unallocated$stay.active = unallocated$age >= 25;
-        // "I agree" slips away from the cursor, a few times.
-        if (exitButtons.isEmpty() || unallocated$escapes >= 3 || unallocated$age < 20) return;
+        // "I agree" slips away from the cursor, twice.
+        if (exitButtons.isEmpty() || unallocated$escapes >= 2 || unallocated$age < 20) return;
         Button agree = exitButtons.getFirst();
         Minecraft mc = Minecraft.getInstance();
         double mx = mc.mouseHandler.xpos() * width / Math.max(1, mc.getWindow().getScreenWidth());
         double my = mc.mouseHandler.ypos() * height / Math.max(1, mc.getWindow().getScreenHeight());
         if (agree.isMouseOver(mx, my)) {
             unallocated$escapes++;
-            int nx = Math.max(4, Math.min(width - agree.getWidth() - 4, (int) (width / 2 - 100 + (unallocated$random.nextBoolean() ? 1 : -1) * (60 + unallocated$random.nextInt(80)))));
-            int ny = Math.max(height / 4, Math.min(height - 30, height / 4 + 40 + unallocated$random.nextInt(90)));
-            agree.setPosition(nx, ny);
+            // Only between the two rows nothing else uses, so nobody presses "Title screen" by accident.
+            agree.setPosition(width / 2 - 100, unallocated$escapes % 2 == 1 ? height / 4 + 146 : height / 4 + 72);
         }
     }
 }
