@@ -54,6 +54,26 @@ public final class SpyglassBait {
                 spec.distances(), spec.scare(), ahead);
     }
 
+    /**
+     * Puts the figure where the player can see it whole from here, standing towards {@code toward}: the farthest such
+     * place that is still easy to make out. False when there is none from here; ask again a few steps later.
+     */
+    public static boolean inSight(ServerPlayer player, BlockPos toward) {
+        Vec3 eye = player.getEyePosition(); double bearing = SpyglassBaitFigure.yawToward(eye, Vec3.atBottomCenterOf(toward));
+        double far = Math.min(50, Active.reachable(player, 50));
+        for (double distance = far; distance >= 32; distance -= 2) for (double offset : new double[] {0, 3, -3, 6, -6, 10, -10, 15, -15, 20, -20}) {
+            double yaw = Math.toRadians(bearing + offset);
+            Vec3 spot = SpyglassBaitFigure.groundAt(player.level(), eye.x - Math.sin(yaw) * distance, eye.z + Math.cos(yaw) * distance, eye.y);
+            if (spot == null || !SpyglassBaitFigure.clear(player.level(), eye, spot.add(0, 1.7, 0)) || !SpyglassBaitFigure.clear(player.level(), eye, spot.add(0, 0.5, 0))) continue;
+            clear(player, "replaced"); SpyglassBaitSpec base = SpyglassBaitSpec.defaults();
+            Active active = new Active(player.level().getServer(), new SpyglassBaitSpec(SpyglassBaitSpec.geometric(5, distance, 13), true, base.dwellTicks(), base.scareDelayTicks(),
+                    base.scareJitterTicks(), base.fallbackAfterTicks(), 0, base.maxLifetimeTicks(), base.seed()), null, false);
+            active.post = spot; ACTIVE.put(player.getUUID(), active);
+            UnallocatedMod.LOGGER.info("UNALLOCATED bait in sight at {} distance={}", BlockPos.containing(spot).toShortString(), Math.round(distance)); return true;
+        }
+        return false;
+    }
+
     /** Removes the bait and its figure at once. Returns whether there was one. */
     public static boolean clear(ServerPlayer player, String cause) {
         Active active = ACTIVE.remove(player.getUUID());
@@ -142,6 +162,7 @@ public final class SpyglassBait {
         final @Nullable Vec3 lure;
         final SplittableRandom random;
         boolean ahead;
+        @Nullable Vec3 post;
         @Nullable UUID figureId;
         int lastStep;
         int ticks;
@@ -201,14 +222,14 @@ public final class SpyglassBait {
 
         private boolean place(ServerPlayer player, ServerLevel level, Decision decision) {
             discard(level);
-            Vec3 spot = ahead ? SpyglassBaitFigure.findSpot(player, reachable(player, decision.distance()),
+            Vec3 spot = post != null ? post : ahead ? SpyglassBaitFigure.findSpot(player, reachable(player, decision.distance()),
                     new double[] {player.getYRot()}, false, true, null, random) : spotFor(player, decision, null);
             if (spot == null) return false;
             Mannequin figure = SpyglassBaitFigure.create(level, ResolvableProfile.createResolved(player.getGameProfile()),
                     player.getMainArm().getOpposite());
             if (figure == null || !SpyglassBaitFigure.spawn(level, figure, spot, player.getEyePosition())) return false;
             figureId = figure.getUUID();
-            ahead = false;
+            ahead = false; post = null;
             UnallocatedMod.LOGGER.info(String.format(Locale.ROOT, "UNALLOCATED bait place distance=%.1f cause=%s",
                     spot.distanceTo(player.getEyePosition()), decision.cause()));
             return true;

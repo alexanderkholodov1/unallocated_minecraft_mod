@@ -33,7 +33,6 @@ import org.jetbrains.annotations.Nullable;
 import org.unallocated.UnallocatedMod;
 import org.unallocated.audio.AudioSounds;
 import org.unallocated.bait.SpyglassBait;
-import org.unallocated.bait.SpyglassBaitSpec;
 import org.unallocated.content.UnallocatedContent;
 import org.unallocated.core.Act;
 import org.unallocated.core.CoreRuntime;
@@ -180,8 +179,10 @@ public final class Route {
     private void above(ServerPlayer p, Traveler t) {
         if (!t.away && t.deaths == 0 && !state.place("plaza").closerToCenterThan(p.position(), 27)) {
             t.away = true; state.setDirty(); Say.line(p, "route.unallocated.leave", Say.CYAN);
-            SpyglassBait.place(p, SpyglassBaitSpec.defaults(), null, false); Say.bar(p, "route.unallocated.someone");
         }
+        // Up the road, whole and in sight, where the line says it is. From behind or among houses nobody ever found it.
+        if (!t.watched && t.away && t.deaths == 0 && !t.diary && time % 10 == 0 && p.getX() > state.place("plaza").getX() + 24 && p.getX() < state.place("noor.house").getX() - 14
+                && SpyglassBait.inSight(p, state.place("mine.mouth"))) { t.watched = true; state.setDirty(); Say.bar(p, "route.unallocated.someone"); }
         if (time % 20 == 0) {
             // Far from everything, or down some hole that is not the mine: the story quietly brings them back to the road.
             boolean lost = (p.getX() < -155 || p.getX() > 135 || p.getZ() < 685 || p.getZ() > 915) && !inStretch(p, MineShape.START_X) || p.getY() < 66 && !inStretch(p, MineShape.START_X - 30);
