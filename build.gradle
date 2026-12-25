@@ -164,6 +164,8 @@ tasks.register('clientSmokeJar', Jar) {
 }
 
 def clientSmokeName = smokeApiVersion == 'none' ? 'client' : "client-api-${smokeApiVersion}"
+// Several runs at once, each in its own game folder (see scripts/local_play.py).
+if (providers.gradleProperty('smokeRun').isPresent()) clientSmokeName += '-' + providers.gradleProperty('smokeRun').get()
 def clientSmokeDir = layout.projectDirectory.dir(".tmp/smoke/${clientSmokeName}")
 tasks.register('runClientSmoke', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
     // Explicit binary inputs prevent development class directories from masking packaging errors.
@@ -174,20 +176,8 @@ tasks.register('runClientSmoke', net.fabricmc.loom.task.prod.ClientProductionRun
     jvmArgs.addAll(System.getProperty('os.name').toLowerCase().contains('windows') ? '-Xmx3G' : '-Xmx1G', '-Dfabric.client.gametest')
     jvmArgs.add("-XX:ErrorFile=${clientSmokeDir.asFile.absolutePath}${File.separator}hs_err_pid%p.log")
     jvmArgs.add("-Dunallocated.smoke.contractPhase=${providers.gradleProperty('contractSmokePhase').getOrElse('first')}")
-    if (providers.gradleProperty('contractSmokePhase').getOrElse('first') in ['first', 'restart']) {
-        // Keep package regression worlds stable when tomorrow's shipped content changes.
-        jvmArgs.add('-Dunallocated.story.dir=' + layout.projectDirectory.dir('src/clientSmoke/resources/story-regression').asFile.absolutePath)
-    }
-    if (providers.gradleProperty('contractSmokePhase').getOrElse('first') == 'story') {
-        jvmArgs.add('-Dunallocated.story.dir=' + layout.projectDirectory.dir('src/test/resources/story-fixtures/valid/example').asFile.absolutePath)
-        jvmArgs.add('-Dunallocated.story.autoplay=true')
-    }
-    if (providers.gradleProperty('contractSmokePhase').getOrElse('first') == 'tour') {
-        jvmArgs.add("-Dunallocated.tour.ending=${providers.gradleProperty('tourEnding').getOrElse('COMPLETE')}")
-        jvmArgs.add('-Dunallocated.pause.watcher.force=true')
-    }
-    if (providers.gradleProperty('contractSmokePhase').getOrElse('first') == 'play') {
-        jvmArgs.add('-Dunallocated.story.autoplay=true')
+    if (providers.gradleProperty('contractSmokePhase').getOrElse('first') == 'route') {
+        jvmArgs.add("-Dunallocated.route.endings=${providers.gradleProperty('routeEndings').getOrElse('COMPLETE,POISON,CONSUMED')}")
     }
     if (providers.gradleProperty('smokeExpectRejection').getOrElse('false').toBoolean()) {
         // CI verifies Loader's error text; do not leave its Swing error dialog waiting for a click.
@@ -200,7 +190,7 @@ tasks.register('runClientSmoke', net.fabricmc.loom.task.prod.ClientProductionRun
     jvmArgs.addAll('-Dunallocated.interface.debug=true', '-Dunallocated.interface.debug.quiet=true')
     // Windows: LWJGL extracts its native libraries into the temp dir; keep that path free of spaces.
     def smokeTemp = System.getProperty('os.name').toLowerCase().contains('windows')
-        ? new File(System.getenv('UNALLOCATED_SMOKE_TEMP') ?: System.getenv('LOCALAPPDATA') ?: System.getProperty('java.io.tmpdir'), 'unallocated-smoke-temp').absolutePath
+        ? new File(System.getenv('UNALLOCATED_SMOKE_TEMP') ?: System.getenv('LOCALAPPDATA') ?: System.getProperty('java.io.tmpdir'), 'unallocated-smoke-temp').toPath().resolve(clientSmokeName).toString()
         : clientSmokeDir.dir('temp').asFile.absolutePath
     jvmArgs.add("-Djava.io.tmpdir=${smokeTemp}")
     jvmArgs.add("-Dorg.lwjgl.system.SharedLibraryExtractPath=${smokeTemp}")

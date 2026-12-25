@@ -203,7 +203,7 @@ public final class Route {
         }
         // Turning back is what opens it. Someone who only ever walks on gets there too, later.
         double along = p.getX() + t.wraps * MineShape.PERIOD; t.best = Math.max(t.best, along);
-        boolean seen = t.wraps > 0 || along > MineShape.START_X + 1.6 * MineShape.PERIOD;
+        boolean seen = t.wraps > 0 || t.best > MineShape.START_X + 1.6 * MineShape.PERIOD;
         if (state.hole == null && t.crack < 0 && seen && p.onGround() && (t.best - along > 7 || t.wraps >= 5)) t.crack = 0;
         if (t.crack >= 0 && state.hole == null) {
             BlockPos under = p.blockPosition().below();

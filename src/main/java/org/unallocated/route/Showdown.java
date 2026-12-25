@@ -235,7 +235,7 @@ final class Showdown {
                 world().setBlock(new BlockPos(x, y, z), (!rim ? Blocks.AIR : y == 215 ? Blocks.SEA_LANTERN : Blocks.CONCRETE.pick(DyeColor.WHITE)).defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             }
             s.x = 0.5; s.y = 200; s.z = -1.5;
-            for (ServerPlayer p : players) { p.removeEffect(MobEffects.DARKNESS); Say.move(p, world(), 0.5, 200, 8.5, 180, 0); }
+            for (ServerPlayer p : players) { route.wake(p); p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 2400, 0, true, false)); Say.move(p, world(), 0.5, 200, 8.5, 180, 0); }
         }
         if (t >= 70) {
             // Lucid enough to look for itself, too broken to find anything.

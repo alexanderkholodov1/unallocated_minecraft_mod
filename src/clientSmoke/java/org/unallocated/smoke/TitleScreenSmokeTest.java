@@ -113,7 +113,7 @@ public final class TitleScreenSmokeTest implements FabricClientGameTest {
             }
             LoggerFactory.getLogger("unallocated-smoke").info(
                     "UNALLOCATED smoke: contract first start, data list, typed and clicked acceptance verified.");
-        } else if ((phase.equals("restart") || phase.equals("story") || phase.equals("play") || phase.equals("idle") || phase.equals("tour"))) {
+        } else if (phase.equals("restart") || phase.equals("route")) {
             context.waitForScreen(TitleScreen.class);
             if (ContractSmokeObserver.contractInitializations != 0 || !Files.isRegularFile(receipt)
                     || context.computeOnClient(client -> ContractClient.receipt().isEmpty())) {
@@ -129,16 +129,10 @@ public final class TitleScreenSmokeTest implements FabricClientGameTest {
         context.takeScreenshot("unallocated-title-" + phase);
         LoggerFactory.getLogger("unallocated-smoke").info(
                 "UNALLOCATED smoke: title screen reached from player JAR.");
-        if (phase.equals("story")) StorySmokeTest.run(context);
-        if (phase.equals("play")) PlaySmokeTest.run(context);
-        if (phase.equals("idle")) IdleSmokeTest.run(context);
-        if (phase.equals("tour")) TourSmokeTest.run(context);
+        if (phase.equals("route")) RouteSmokeTest.run(context);
         if (phase.equals("first")) {
-            CoreSessionSmokeTest.run(context);
             InterfaceEffectsSmokeTest.run(context);
             new SpyglassBaitSmokeTest().runTest(context);
-            MapTourSmokeTest.run(context);
-            EndingSmokeTest.run(context);
             AudioSmokeTest.run(context);
             LauncherSmokeTest.run(context);
         }
