@@ -39,7 +39,7 @@ public final class RouteState extends SavedData {
 
     /** One player's own way through the story. */
     static final class Traveler {
-        boolean diary, mine, fell, out, dead, staying, away;
+        boolean diary, mine, fell, out, dead, staying, away, watched;
         int deaths, wraps, notes, stepTicks;
         String step = "";
         BlockPos grave, safe;
@@ -69,7 +69,7 @@ public final class RouteState extends SavedData {
         travelers.forEach((id, t) -> {
             CompoundTag p = new CompoundTag();
             p.putBoolean("diary", t.diary); p.putBoolean("mine", t.mine); p.putBoolean("fell", t.fell); p.putBoolean("out", t.out); p.putBoolean("dead", t.dead);
-            p.putBoolean("staying", t.staying); p.putBoolean("away", t.away); p.putInt("deaths", t.deaths); p.putInt("wraps", t.wraps); p.putInt("notes", t.notes);
+            p.putBoolean("staying", t.staying); p.putBoolean("away", t.away); p.putBoolean("watched", t.watched); p.putInt("deaths", t.deaths); p.putInt("wraps", t.wraps); p.putInt("notes", t.notes);
             p.putInt("stepTicks", t.stepTicks); p.putString("step", t.step); put(p, "grave", t.grave); put(p, "safe", t.safe);
             people.put(id.toString(), p);
         });
@@ -85,7 +85,7 @@ public final class RouteState extends SavedData {
         for (String id : people.keySet()) {
             CompoundTag p = people.getCompoundOrEmpty(id); Traveler t = new Traveler();
             t.diary = p.getBooleanOr("diary", false); t.mine = p.getBooleanOr("mine", false); t.fell = p.getBooleanOr("fell", false); t.out = p.getBooleanOr("out", false);
-            t.dead = p.getBooleanOr("dead", false); t.staying = p.getBooleanOr("staying", false); t.away = p.getBooleanOr("away", false);
+            t.dead = p.getBooleanOr("dead", false); t.staying = p.getBooleanOr("staying", false); t.away = p.getBooleanOr("away", false); t.watched = p.getBooleanOr("watched", false);
             t.deaths = p.getIntOr("deaths", 0); t.wraps = p.getIntOr("wraps", 0); t.notes = p.getIntOr("notes", 0);
             t.stepTicks = p.getIntOr("stepTicks", 0); t.step = p.getStringOr("step", ""); t.grave = pos(p, "grave"); t.safe = pos(p, "safe");
             s.travelers.put(UUID.fromString(id), t);

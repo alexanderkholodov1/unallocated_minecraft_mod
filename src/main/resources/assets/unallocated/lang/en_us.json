@@ -356,7 +356,7 @@
   "fact.unallocated.pid": "Its process is 7331",
   "fact.unallocated.stop": "kill 7331 stops it for a while",
   "route.unallocated.leave": "[ValleCraft] Survival world. The houses have owners, respect them.",
-  "route.unallocated.someone": "Someone is standing far away, among the trees. You have a spyglass.",
+  "route.unallocated.someone": "Someone is standing up ahead, beside the road. Look with the spyglass.",
   "route.unallocated.loop.again": "That dead campfire… I have been here.",
   "route.unallocated.loop.same": "The same campfire. The same barrel.",
   "route.unallocated.same": "It is the same place. But it is rotten.",

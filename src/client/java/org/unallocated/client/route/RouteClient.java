@@ -71,12 +71,16 @@ public final class RouteClient {
     public static void overlay(GuiGraphicsExtractor g) {
         Minecraft client = Minecraft.getInstance(); if (client.level == null) return;
         if (dead) vignette(g);
-        if (inSession() && client.player != null && !(client.gui.screen() instanceof net.minecraft.client.gui.screens.DeathScreen)) panel(g, client);
+        if (inSession() && client.player != null && !(client.gui.screen() instanceof net.minecraft.client.gui.screens.DeathScreen) && !(client.gui.screen() instanceof ChatScreen)) panel(g, client, 0x90000000);
         if (coverAt == 0) return;
         double t = (System.nanoTime() - coverAt) / 50_000_000.0;
         if (t >= coverIn + coverHold + coverOut) { coverAt = 0; return; }
         double alpha = t < coverIn ? t / coverIn : t < coverIn + coverHold ? 1 : 1 - (t - coverIn - coverHold) / Math.max(1, coverOut);
         g.fill(0, 0, g.guiWidth(), g.guiHeight(), (int) (Mth.clamp(alpha, 0, 1) * 255) << 24 | coverColor);
+    }
+    public static void overChat(GuiGraphicsExtractor g) {
+        Minecraft client = Minecraft.getInstance(); if (client.level == null || client.player == null || !inSession()) return;
+        g.nextStratum(); panel(g, client, 0xF0100406);
     }
     private static void vignette(GuiGraphicsExtractor g) {
         int w = g.guiWidth(), h = g.guiHeight();
@@ -86,7 +90,7 @@ public final class RouteClient {
         }
     }
     /** Top left, where no chat, boss bar or board is drawn. The text comes from the language file, the way from here. */
-    private static void panel(GuiGraphicsExtractor g, Minecraft client) {
+    private static void panel(GuiGraphicsExtractor g, Minecraft client, int back) {
         String goal = goal(); if (goal.isEmpty()) return;
         Font font = client.font; int help = objective.getIntOr("help", 0), width = Math.min(210, g.guiWidth() / 3 + 20);
         record Row(FormattedCharSequence text, int color) {}
@@ -106,7 +110,7 @@ public final class RouteClient {
         var facts = objective.getListOrEmpty("facts");
         for (int i = 0; i < facts.size(); i++) add.accept(Component.translatable("fact.unallocated." + facts.getStringOr(i, "")), 0xFF9BE39B);
         if (dead) add.accept(Component.translatable(objective.getBooleanOr("locked", false) ? "puppet.unallocated.no_return" : "puppet.unallocated.revive_hint"), 0xFFE07070);
-        int top = objective.getBooleanOr("locked", false) ? 24 : 4, h = rows.size() * 10 + 6; g.fill(4, top, 4 + width, top + h, 0x90000000); g.fill(4, top, 6, top + h, dead ? 0xFFB01020 : 0xFFFFE27A);
+        int top = objective.getBooleanOr("locked", false) ? 24 : 4, h = rows.size() * 10 + 6; g.fill(4, top, 4 + width, top + h, back); g.fill(4, top, 6, top + h, dead ? 0xFFB01020 : 0xFFFFE27A);
         for (int i = 0; i < rows.size(); i++) g.text(font, rows.get(i).text, 11, top + 4 + i * 10, rows.get(i).color, true);
     }
 }
