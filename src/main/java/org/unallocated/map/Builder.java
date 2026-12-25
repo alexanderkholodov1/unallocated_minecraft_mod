@@ -13,6 +13,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.phys.Vec3;
 import org.unallocated.UnallocatedMod;
 import org.unallocated.content.UnallocatedContent;
 
@@ -56,7 +57,7 @@ public final class Builder {
     private static Walk town(ServerLevel level, Map<String, BlockPos> places) { return new Walk(level, -145, 128, 695, 905).from(places.get("spawn")); }
     /** The map does not ship unless a player can walk the whole story in it. */
     private static void check(ServerLevel level, ServerLevel pocket, Map<String, BlockPos> places) {
-        var above = new LinkedHashMap<>(places); above.keySet().removeIf(name -> name.startsWith("soul.") || name.equals("self"));
+        var above = new LinkedHashMap<>(places); above.keySet().removeIf(name -> name.startsWith("soul.") || name.endsWith(".low") || name.endsWith(".high") || name.equals("self"));
         above.put("mine.loop", new BlockPos(MineShape.START_X + 14, MineShape.START_Y, (int) (MineShape.START_Z + MineShape.offset(14))));
         Walk town = town(level, places);
         Walk below = under(pocket);
@@ -64,8 +65,29 @@ public final class Builder {
         var missing = new java.util.ArrayList<String>(); town.unreachable(above).forEach(n -> missing.add("above " + n)); below.unreachable(under).forEach(n -> missing.add("below " + n));
         var easy = new LinkedHashMap<String, BlockPos>(); for (String name : java.util.List.of("noor.house", "noor.diary", "mine.mouth", "mine.inside", "mine.end")) easy.put(name, places.get(name));
         new Walk(level, -145, 128, 695, 905).noJump().from(places.get("spawn")).unreachable(easy).forEach(n -> missing.add("without jumping " + n));
+        arrow(town, below, places, missing);
         UnallocatedMod.LOGGER.info("UNALLOCATED walk above={} below={}", town.size(), below.size());
         if (!missing.isEmpty()) throw new IllegalStateException("Cannot be reached on foot: " + missing);
+    }
+    /** The arrow on screen can be followed from anywhere it is likely to be read. */
+    private static void arrow(Walk town, Walk below, Map<String, BlockPos> places, java.util.List<String> missing) {
+        Way way = new Way(places); BlockPos house = places.get("noor.house"), diary = places.get("noor.diary"), inside = places.get("mine.inside"), mouth = places.get("mine.mouth");
+        java.util.function.BiConsumer<String, String> tell = (name, stop) -> { if (stop != null && !missing.contains("arrow to " + name + " " + stop)) missing.add("arrow to " + name + " " + stop); };
+        Vec3 spawn = Vec3.atBottomCenterOf(places.get("spawn"));
+        for (double z = -6; z <= 6; z += 2) tell.accept("house", town.follow(way, spawn.add(0, 0, z), house, true));
+        // In front of Noor's house and inside it. Only a lamp post by the wall may stand in the way.
+        for (int x = -10; x <= 10; x += 2) for (int z = -10; z <= 6; z += 2) if (z >= 0 && x < 4 || z > 0 || Math.abs(x) < 5 && z < 0) { Vec3 near = Vec3.atBottomCenterOf(house.offset(x, 0, z)); tell.accept("diary", town.follow(way, near, diary, true)); tell.accept("mine", town.follow(way, near, inside, true)); }
+        BlockPos nearest = null;
+        for (int n = 0; places.containsKey("bed." + n); n++) {
+            BlockPos bed = places.get("bed." + n), step = places.get("home." + n + ".step"); if (nearest == null || bed.distToCenterSqr(spawn) < nearest.distToCenterSqr(spawn)) nearest = bed;
+            tell.accept("bed " + n, town.follow(way, Vec3.atBottomCenterOf(step), bed, false));
+        }
+        tell.accept("the nearest bed", town.follow(way, spawn, nearest, false));
+        for (var s : new MineShape(mouth.getY()).samples()) {
+            tell.accept("way out", below.follow(way, new Vec3(s.x(), s.y(), s.z()), mouth, false));
+            if (s.x() < inside.getX()) tell.accept("mine", town.follow(way, new Vec3(s.x(), s.y(), s.z()), inside, true));
+        }
+        tell.accept("self", below.follow(way, Vec3.atBottomCenterOf(mouth), places.get("self"), true));
     }
     private static void log(String part, long start) { UnallocatedMod.LOGGER.info("UNALLOCATED map {} t={}s", part, (System.currentTimeMillis() - start) / 1000); }
 

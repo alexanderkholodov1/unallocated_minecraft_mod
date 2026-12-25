@@ -91,10 +91,10 @@ final class Cave {
         var samples = shape.samples(); double walked = 0;
         for (int i = 1; i < samples.size() && samples.get(i).x() < MineShape.START_X; i++) {
             var a = samples.get(i - 1); var b = samples.get(i); double before = walked; walked += Math.hypot(b.x() - a.x(), b.z() - a.z());
-            if ((int) (before / 11) != (int) (walked / 11) && walked > 8) wall(b, a, (int) (walked / 11) % 2 == 0, Blocks.LANTERN);
+            if ((int) (before / 11) != (int) (walked / 11) && walked > 8) lantern(samples, i, (int) (walked / 11) % 2 == 0);
             // Never a stretch of plain black: the rock glows a little where no lantern reaches.
             if ((int) (before / 4) != (int) (walked / 4)) lichen((int) Math.floor(b.x()), (int) Math.round(b.y()), (int) Math.floor(b.z()));
-            if ((int) (before / 17) != (int) (walked / 17) && walked > 40) wall(b, a, (int) (walked / 17) % 2 == 1, Blocks.COBWEB);
+            if ((int) (before / 17) != (int) (walked / 17) && walked > 40) wall(b, a, (int) (walked / 17) % 2 == 1, 0.9, Blocks.COBWEB);
         }
         for (int copy = 0; copy < MineShape.COPIES; copy++) {
             int x0 = MineShape.START_X + copy * MineShape.PERIOD, y = MineShape.START_Y;
@@ -115,10 +115,21 @@ final class Cave {
     private void lichen(int x, int y, int z) {
         for (int k = 2; k >= -2; k--) if (site.get(x, y + k, z).isAir() && site.get(x, y + k - 1, z).isSolidRender()) { site.set(x, y + k, z, Blocks.GLOW_LICHEN.defaultBlockState().setValue(BlockStateProperties.DOWN, true)); return; }
     }
-    private void wall(MineShape.Sample at, MineShape.Sample before, boolean left, Block block) {
+    /** One lantern beside the way, as near to the wished spot as there is flat rock to stand on. */
+    private void lantern(java.util.List<MineShape.Sample> samples, int i, boolean left) {
+        // The repeating stretch has only its own light, or its first copy would look different from the others.
+        if (samples.get(i).x() > MineShape.START_X - 15) return;
+        for (int near = 0; near < 16; near++) {
+            int at = i + (near % 2 == 0 ? -near / 2 : (near + 1) / 2); // half a block further on, half a block back, and so on
+            for (int side = 0; side < 2; side++) for (double in = 0.9; samples.get(at).r() - in > 1.2; in += 0.5) if (wall(samples.get(at), samples.get(at - 1), left == (side == 0), in, Blocks.LANTERN)) return;
+        }
+        throw new IllegalStateException("No place for a lantern at " + samples.get(i));
+    }
+    private boolean wall(MineShape.Sample at, MineShape.Sample before, boolean left, double in, Block block) {
         double dx = at.x() - before.x(), dz = at.z() - before.z(), len = Math.max(0.01, Math.hypot(dx, dz)); int side = left ? 1 : -1;
-        int x = (int) Math.floor(at.x() - dz / len * side * (at.r() - 0.9)), z = (int) Math.floor(at.z() + dx / len * side * (at.r() - 0.9));
+        int x = (int) Math.floor(at.x() - dz / len * side * (at.r() - in)), z = (int) Math.floor(at.z() + dx / len * side * (at.r() - in));
         int y = (int) Math.floor(at.y() + 0.25);
-        for (int k = 3; k >= -2; k--) if (site.get(x, y + k, z).isAir() && site.get(x, y + k - 1, z).isSolidRender()) { site.set(x, y + k, z, block); return; }
+        for (int k = 3; k >= -2; k--) if (site.get(x, y + k, z).isAir() && site.get(x, y + k - 1, z).isSolidRender()) { site.set(x, y + k, z, block); return true; }
+        return false;
     }
 }

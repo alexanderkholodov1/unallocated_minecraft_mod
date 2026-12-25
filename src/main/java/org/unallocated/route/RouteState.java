@@ -44,7 +44,7 @@ public final class RouteState extends SavedData {
         String step = "";
         BlockPos grave, safe;
         // Not saved: what is happening to this player right now.
-        double best = -1e9; int crack = -1, falling, heard = -1, taken = -1, settle, landed, lost, fallen = -9999; boolean fresh = true;
+        double best = -1e9; int crack = -1, falling, heard = -1, taken = -1, settle, landed, lost, fallen = -9999; boolean fresh = true; org.unallocated.map.Way.Next arrow;
         int depth() { return Math.min(3, deaths); }
     }
 

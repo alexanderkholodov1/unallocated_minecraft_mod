@@ -38,6 +38,7 @@ import org.unallocated.core.Act;
 import org.unallocated.core.CoreRuntime;
 import org.unallocated.map.Builder;
 import org.unallocated.map.MineShape;
+import org.unallocated.map.Way;
 import org.unallocated.route.RouteState.Fight;
 import org.unallocated.route.RouteState.Traveler;
 
@@ -49,7 +50,7 @@ public final class Route {
     private static final Map<MinecraftServer, Route> SERVERS = new IdentityHashMap<>();
     private static final double STRETCH_TOP = MineShape.START_Y + 9;
     final MinecraftServer server; final RouteState state; final Bodies bodies = new Bodies(); final Showdown fight;
-    private final List<BlockPos> souls = new ArrayList<>(); private int time;
+    private final List<BlockPos> souls = new ArrayList<>(); private int time; private @Nullable Way way;
 
     private Route(MinecraftServer server) {
         this.server = server; state = RouteState.get(server); fight = new Showdown(this);
@@ -110,12 +111,16 @@ public final class Route {
         if (step == Step.DECIDE || step == Step.DEEPER || step == Step.RETURN) help = 2; if (step == Step.STOP) help = Math.max(1, help);
         String key = step == Step.END && t.wraps >= 2 ? step.key() + ".back" : step.key();
         BlockPos at = switch (step) {
-            case ROAD -> state.place("noor.house"); case DIARY -> state.place("noor.diary"); case MINE -> state.place("mine.mouth");
+            case ROAD -> state.place("noor.house"); case DIARY -> state.place("noor.diary"); case MINE -> state.place("mine.inside");
             case OUT -> help > 0 ? state.place("mine.mouth") : null; case WHO -> state.place("self"); case RETURN -> bed(p); default -> null; };
-        if (t.stepTicks % 100 != 0 && !force) return;
+        // The arrow leads to the next stretch that can be walked, so it is worked out again as the player moves.
+        Way.Next next = null;
+        if (at != null && (force || t.stepTicks % 5 == 0)) { if (way == null) way = new Way(state.places); next = way.next(p.position(), at, step != Step.OUT && step != Step.RETURN); }
+        if (t.stepTicks % 100 != 0 && !force && (next == null || next.equals(t.arrow))) return;
+        t.arrow = next;
         CompoundTag tag = new CompoundTag(); tag.putString("goal", step == Step.NONE ? "" : key); tag.putInt("help", help);
         String command = t.dead ? Console.next(state, t) : ""; tag.putString("command", command);
-        if (at != null) tag.putIntArray("at", new int[] {at.getX(), at.getY(), at.getZ()});
+        if (next != null) { tag.putIntArray("at", new int[] {next.at().getX(), next.at().getY(), next.at().getZ()}); tag.putInt("rest", next.rest()); }
         ListTag facts = new ListTag(); if (t.dead && state.fight == Fight.NONE) for (String fact : state.known) facts.add(StringTag.valueOf(fact)); tag.put("facts", facts);
         tag.putInt("depth", t.dead ? t.depth() : 0); tag.putBoolean("dead", t.dead); tag.putBoolean("locked", state.fight != Fight.NONE);
         Say.effect(p, "objective", tag, 0);
