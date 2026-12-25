@@ -19,7 +19,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
-import org.unallocated.story.StoryRuntime;
+import org.unallocated.route.Route;
 
 /**
  * One of the Reclaimer's threads (LORE 1.9): a listener stretched through the world where its scripts run. Only a
@@ -44,6 +44,7 @@ public final class ThreadEntity extends Mob {
     }
 
     public Vector3fc span() { return entityData.get(SPAN); }
+    public void stretch(float dx, float dy, float dz) { entityData.set(SPAN, new Vector3f(dx, dy, dz)); }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
@@ -80,7 +81,7 @@ public final class ThreadEntity extends Mob {
         var half = new net.minecraft.world.phys.Vec3(span.x() / 2, span.y() / 2, span.z() / 2);
         var a = position().subtract(half); var b = position().add(half);
         for (ServerPlayer player : server.players()) {
-            if (player.distanceToSqr(this) > 40 * 40 || !StoryRuntime.get(server.getServer()).puppet()) continue;
+            if (player.distanceToSqr(this) > 40 * 40 || !Route.dead(player) || player.isShiftKeyDown()) continue;
             var body = player.position().add(0, 0.9, 0);
             var ab = b.subtract(a); double t = Math.clamp(body.subtract(a).dot(ab) / Math.max(1e-6, ab.lengthSqr()), 0, 1);
             if (a.add(ab.scale(t)).distanceTo(body) > 0.9) continue;
@@ -88,7 +89,6 @@ public final class ThreadEntity extends Mob {
             server.playSound(null, blockPosition(), UnallocatedContent.THREAD_VIBRATE, SoundSource.HOSTILE, 1.6F, 0.6F);
             server.playSound(null, player.blockPosition().above(12), UnallocatedContent.THREAD_VIBRATE, SoundSource.HOSTILE, 1.2F, 1.5F);
             for (int y = 0; y < 30; y += 2) server.sendParticles(new DustParticleOptions(0x8A1020, 0.9F), getX(), getY() + y, getZ(), 1, 0.05, 0.4, 0.05, 0.0);
-            org.unallocated.story.KernelShell.brush(StoryRuntime.get(server.getServer()), player);
             return;
         }
     }
@@ -110,7 +110,7 @@ public final class ThreadEntity extends Mob {
 
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
-        if (source.getEntity() instanceof ServerPlayer player && StoryRuntime.get(level.getServer()).puppet()) {
+        if (source.getEntity() instanceof ServerPlayer player && Route.dead(player)) {
             if (player.getMainHandItem().is(Items.SHEARS)) cut(level, player);
             else level.playSound(null, blockPosition(), UnallocatedContent.THREAD_VIBRATE, SoundSource.BLOCKS, 1.0F, 0.8F);
         }
@@ -120,8 +120,7 @@ public final class ThreadEntity extends Mob {
     private void cut(ServerLevel level, ServerPlayer player) {
         level.playSound(null, blockPosition(), UnallocatedContent.THREAD_SNAP, SoundSource.BLOCKS, 1.2F, 0.9F + random.nextFloat() * 0.2F);
         level.sendParticles(new DustParticleOptions(0x8A1020, 1.0F), getX(), getY() + 0.3, getZ(), 24, 0.4, 0.2, 0.4, 0.0);
-        StoryRuntime.signal(player, "break", "unallocated:thread", blockPosition());
-        org.unallocated.story.KernelShell.noise(StoryRuntime.get(level.getServer()), player, 2);
+        Route.cut(player);
         discard();
     }
 }

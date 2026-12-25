@@ -3,7 +3,7 @@
   "id": "unallocated",
   "version": "${version}",
   "name": "UNALLOCATED",
-  "description": "Mod de terror: contrato, sesión persistente, mapa, cebo de catalejo, efectos de interfaz, audio y epílogo.",
+  "description": "Terror en primera persona dentro de un servidor de Minecraft que nadie apagó.",
   "authors": [
     "NULL_Threshold Interactive"
   ],
@@ -31,7 +31,11 @@
       "config": "unallocated-audio.client.mixins.json",
       "environment": "client"
     },
-    "unallocated.story.mixins.json",
+    "unallocated.route.mixins.json",
+    {
+      "config": "unallocated.route.client.mixins.json",
+      "environment": "client"
+    },
     "unallocated-creature.mixins.json",
     {
       "config": "unallocated-creature.client.mixins.json",

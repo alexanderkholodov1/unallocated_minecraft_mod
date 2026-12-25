@@ -1,0 +1,338 @@
+package org.unallocated.route;
+
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.unallocated.UnallocatedMod;
+import org.unallocated.audio.AudioSounds;
+import org.unallocated.bait.SpyglassBait;
+import org.unallocated.bait.SpyglassBaitSpec;
+import org.unallocated.content.UnallocatedContent;
+import org.unallocated.core.Act;
+import org.unallocated.core.CoreRuntime;
+import org.unallocated.map.Builder;
+import org.unallocated.map.MineShape;
+import org.unallocated.route.RouteState.Fight;
+import org.unallocated.route.RouteState.Traveler;
+
+/**
+ * The story, as docs/design/ROUTE.md tells it. A step is never stored as "where the script is": it is worked out every
+ * tick from what the player has done, so dying, leaving, falling or skipping ahead can only ever land on a valid one.
+ */
+public final class Route {
+    private static final Map<MinecraftServer, Route> SERVERS = new IdentityHashMap<>();
+    private static final double STRETCH_TOP = MineShape.START_Y + 9;
+    final MinecraftServer server; final RouteState state; final Bodies bodies = new Bodies(); final Showdown fight;
+    private final List<BlockPos> souls = new ArrayList<>(); private int time;
+
+    private Route(MinecraftServer server) {
+        this.server = server; state = RouteState.get(server); fight = new Showdown(this);
+        for (int i = 0; state.places.containsKey("soul." + i); i++) souls.add(state.places.get("soul." + i));
+    }
+    public static void initialize() {
+        ServerLifecycleEvents.SERVER_STOPPED.register(SERVERS::remove);
+        ServerTickEvents.END_SERVER_TICK.register(server -> { Route r = of(server); if (r != null) r.tick(); });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> { Route r = SERVERS.get(server); if (r != null) { r.traveler(handler.getPlayer()).fresh = true; r.fight.leave(handler.getPlayer()); } });
+    }
+    /** The running story of an UNALLOCATED world, or null in any other world. */
+    public static @Nullable Route of(MinecraftServer server) {
+        if (server == null || !server.isSameThread() || !CoreRuntime.get(server).state().active()) return null;
+        return SERVERS.computeIfAbsent(server, Route::new);
+    }
+    /** Authoring: builds the world and remembers where everything ended up. */
+    public static void author(MinecraftServer server) {
+        var places = Builder.build(server); RouteState s = RouteState.get(server); s.places.clear(); s.places.putAll(places); s.setDirty();
+        CoreRuntime.arm(server); UnallocatedMod.LOGGER.info("UNALLOCATED map authored places={}", places.size());
+    }
+    /** One line for tests and for the log. */
+    public static String report(MinecraftServer server) {
+        Route r = of(server); if (r == null) return "no story here"; var out = new StringBuilder("fight=" + r.state.fight + " ticks=" + r.state.ticks + " countdown=" + r.state.countdown + " captures=" + r.state.captures + " known=" + r.state.known);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) { Traveler t = r.traveler(p); out.append(" | ").append(r.step(p, t)).append(" deaths=").append(t.deaths).append(" dead=").append(t.dead).append(" wraps=").append(t.wraps); }
+        return out.toString();
+    }
+    ServerLevel pocket() { return server.getLevel(Builder.POCKET); }
+    Traveler traveler(ServerPlayer p) { return state.traveler(p.getUUID()); }
+    List<ServerPlayer> dead() { return server.getPlayerList().getPlayers().stream().filter(p -> traveler(p).dead).toList(); }
+    public static boolean dead(ServerPlayer p) { Route r = of(p.level().getServer()); return r != null && r.traveler(p).dead; }
+
+    // ------------------------------------------------------------------ the step
+    Step step(ServerPlayer p, Traveler t) {
+        if (state.fight.ordinal() >= Fight.COMPLETE.ordinal() || t.falling > 0 || t.heard >= 0 || t.taken >= 0 || !p.isAlive()) return Step.NONE;
+        if (t.dead) {
+            if (state.fight == Fight.HELD) return state.awake ? Step.STOP : Step.DECIDE;
+            if (state.fight != Fight.NONE) return state.knows(RouteState.PID) ? Step.STOP : Step.PROCESS;
+            Step next = missing(); return next.depth() > t.depth() ? Step.DEEPER : next;
+        }
+        if (t.deaths > 0) return Step.RETURN;
+        if (t.fell) return t.out ? Step.WHO : Step.OUT;
+        if (inStretch(p, MineShape.START_X - 4)) return Step.END;
+        if (t.diary || t.mine) return Step.MINE;
+        return p.level() == server.overworld() && state.place("noor.house").closerToCenterThan(p.position(), 14) ? Step.DIARY : Step.ROAD;
+    }
+    private Step missing() {
+        return !state.knows(RouteState.LIMIT, RouteState.CONTRACT) ? Step.PACT : !state.knows(RouteState.LOG, RouteState.NAME) ? Step.NAME : Step.PROCESS;
+    }
+    private boolean inStretch(ServerPlayer p, double from) {
+        return p.level() == server.overworld() && p.getX() >= from && p.getX() < MineShape.START_X + MineShape.PERIOD * MineShape.COPIES + 8
+            && Math.abs(p.getZ() - MineShape.START_Z) < 14 && p.getY() < STRETCH_TOP && p.getY() > MineShape.START_Y - MineShape.SHAFT_DEPTH - 4;
+    }
+
+    /** The objective panel: goal, as much help as the time spent on it asks for, where it is, and what is known. */
+    private void show(ServerPlayer p, Traveler t, Step step, boolean force) {
+        boolean fighting = step == Step.STOP || step == Step.PROCESS && state.fight != Fight.NONE;
+        int help = t.stepTicks > (fighting ? 500 : 1800) ? 2 : t.stepTicks > (fighting ? 160 : 600) ? 1 : 0;
+        if (step == Step.DECIDE || step == Step.DEEPER || step == Step.RETURN) help = 2;
+        String key = step == Step.END && t.wraps >= 3 ? step.key() + ".back" : step.key();
+        BlockPos at = switch (step) {
+            case ROAD -> state.place("noor.house"); case DIARY -> state.place("noor.diary"); case MINE -> state.place("mine.mouth");
+            case OUT -> help > 0 ? state.place("mine.mouth") : null; case WHO -> state.place("self"); case RETURN -> bed(p); default -> null; };
+        if (t.stepTicks % 100 != 0 && !force) return;
+        CompoundTag tag = new CompoundTag(); tag.putString("goal", step == Step.NONE ? "" : key); tag.putInt("help", help);
+        String command = t.dead ? Console.next(state, t) : ""; tag.putString("command", command);
+        if (at != null) tag.putIntArray("at", new int[] {at.getX(), at.getY(), at.getZ()});
+        ListTag facts = new ListTag(); if (t.dead) for (String fact : state.known) facts.add(StringTag.valueOf(fact)); tag.put("facts", facts);
+        tag.putInt("depth", t.dead ? t.depth() : 0); tag.putBoolean("dead", t.dead); tag.putBoolean("locked", state.fight != Fight.NONE);
+        Say.effect(p, "objective", tag, 0);
+    }
+    private BlockPos bed(ServerPlayer p) {
+        BlockPos best = state.place("noor.bed");
+        for (var e : state.places.entrySet()) if (e.getKey().startsWith("bed.") && e.getValue().distToCenterSqr(p.position()) < best.distToCenterSqr(p.position())) best = e.getValue();
+        return best;
+    }
+
+    // ------------------------------------------------------------------ every tick
+    private void tick() {
+        var players = List.copyOf(server.getPlayerList().getPlayers()); if (players.isEmpty()) return;
+        time++;
+        for (ServerPlayer p : players) {
+            Traveler t = traveler(p); if (!p.isAlive()) continue;
+            if (t.fresh) { t.fresh = false; arrive(p, t); }
+            p.setPermanentlyInvulnerable(true); if (time % 40 == 0) { p.getFoodData().setFoodLevel(20); p.getFoodData().setSaturation(5); }
+            boolean ending = state.fight.ordinal() >= Fight.COMPLETE.ordinal();
+            if (!ending) {
+                if (p.level() == server.overworld()) above(p, t); else if (p.level() == pocket()) below(p, t);
+                hear(p, t);
+            }
+            Step step = step(p, t); boolean changed = !step.name().equals(t.step);
+            if (changed) { t.step = step.name(); t.stepTicks = 0; state.setDirty(); UnallocatedMod.LOGGER.info("UNALLOCATED step={} deaths={} dead={}", step, t.deaths, t.dead); } else t.stepTicks++;
+            show(p, t, step, changed);
+        }
+        ServerLevel pocket = pocket();
+        if (state.fight != Fight.POISON) bodies.souls(pocket, souls, time, state.fight == Fight.HELD && !state.awake || state.fight == Fight.COMPLETE, state.fight == Fight.COMPLETE && state.ticks > 260);
+        fight.tick(players);
+        CoreRuntime.get(server).act(state.fight != Fight.NONE ? Act.CLIMAX : players.stream().anyMatch(p -> traveler(p).fell) ? Act.POCKET : Act.LOBBY);
+    }
+
+    /** First tick in this body: after joining, after dying, after waking up. */
+    private void arrive(ServerPlayer p, Traveler t) {
+        CompoundTag tag = new CompoundTag(); tag.putBoolean("on", t.dead); Say.effect(p, "dead", tag, 0); AudioSounds.play(p, "ambient", p.position()); t.heard = t.taken = t.crack = -1; t.settle = 0;
+        org.unallocated.route.FakeRoster.frame(p); for (String name : List.of("Kai", "Zuri", "Noor")) if (state.fight != Fight.COMPLETE) org.unallocated.route.FakeRoster.add(p, name, 40 + name.length() * 23);
+        Welcome.sidebar(server, p, t.dead || t.fell && t.deaths == 0);
+        if (!t.away && t.deaths == 0 && !t.fell && !t.diary) Welcome.first(server, p);
+        if (t.dead) {
+            shears(p); if (state.fight == Fight.NONE) { Say.line(p, "route.unallocated.console.0", Say.WHITE); p.sendSystemMessage(Component.translatable("route.unallocated.console.1", Component.keybind("key.chat"), Component.literal("help").withColor(Say.YELLOW)).withColor(Say.GREY)); }
+            else fight.toSquare(p);
+        } else if (t.deaths > 0) {
+            ItemStack note = t.deaths == 1 ? Books.book("Noor I", "Noor", "book.unallocated.note1.", 2) : t.deaths == 2 ? Books.book("Noor II", "Noor", "book.unallocated.note2.", 2) : Books.book("Zuri", "Zuri", "book.unallocated.zuri.", 3);
+            if (Books.give(p, note)) { t.notes++; Say.bar(p, t.deaths >= 3 ? "route.unallocated.note.zuri" : "route.unallocated.note.noor"); }
+            command("time set 14500");
+        }
+        state.setDirty();
+    }
+    private void shears(ServerPlayer p) {
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(Items.SHEARS)) return;
+        ItemStack stack = new ItemStack(Items.SHEARS); stack.set(DataComponents.ITEM_NAME, Component.translatable("item.unallocated.shears")); stack.set(DataComponents.UNBREAKABLE, net.minecraft.util.Unit.INSTANCE); p.getInventory().add(stack);
+    }
+    void command(String text) { server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), text); }
+
+    // ------------------------------------------------------------------ the living world and the mine
+    private void above(ServerPlayer p, Traveler t) {
+        if (!t.away && t.deaths == 0 && !state.place("plaza").closerToCenterThan(p.position(), 27)) {
+            t.away = true; state.setDirty(); Say.line(p, "route.unallocated.leave", Say.CYAN);
+            SpyglassBait.place(p, SpyglassBaitSpec.defaults(), null, false); Say.bar(p, "route.unallocated.someone");
+        }
+        if (!t.mine && p.getY() < state.place("mine.mouth").getY() - 2 && state.place("mine.inside").closerToCenterThan(p.position(), 9)) {
+            t.mine = true; read(p, t); SpyglassBait.clear(p, "mine"); Say.sound(p.level(), p.blockPosition().below(12), UnallocatedContent.RECLAIMER_WHISPER, 0.8F, 0.6F); state.setDirty();
+        }
+        if (t.deaths > 0 && !t.dead && t.taken < 0 && p.isSleeping()) { t.taken = 0; }
+        if (t.falling > 0) { falling(p, t); return; }
+        if (!inStretch(p, MineShape.START_X)) { t.best = -1e9; if (t.crack >= 0) t.crack = -1; return; }
+        if (state.hole != null && p.getY() < MineShape.START_Y - 1.5) { t.falling = 1; return; }
+        if (p.getX() >= MineShape.WRAP_X) {
+            t.wraps++; state.setDirty(); p.teleportRelative(-MineShape.PERIOD, 0, 0);
+            if (t.wraps == 1 && t.deaths == 0) Say.bar(p, "route.unallocated.loop.again"); if (t.wraps == 2 && t.deaths == 0) Say.bar(p, "route.unallocated.loop.same");
+            UnallocatedMod.LOGGER.info("UNALLOCATED mine wrap={}", t.wraps); return;
+        }
+        // Turning back is what opens it. Someone who only ever walks on gets there too, later.
+        double along = p.getX() + t.wraps * MineShape.PERIOD; t.best = Math.max(t.best, along);
+        boolean seen = t.wraps > 0 || along > MineShape.START_X + 1.6 * MineShape.PERIOD;
+        if (state.hole == null && t.crack < 0 && seen && p.onGround() && (t.best - along > 7 || t.wraps >= 5)) t.crack = 0;
+        if (t.crack >= 0 && state.hole == null) {
+            BlockPos under = p.blockPosition().below();
+            if (t.crack % 4 == 0) { p.level().playSound(null, under, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 1.4F, 0.5F + t.crack * 0.02F); p.level().sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()), p.getX(), p.getY(), p.getZ(), 16, 0.8, 0.1, 0.8, 0.05); }
+            if (++t.crack > 14) { breakFloor(p); t.crack = -1; }
+        }
+    }
+    /** Opens the same shaft in every copy of the stretch, so it is still there whichever way anyone comes back. */
+    private void breakFloor(ServerPlayer p) {
+        Vec3 ahead = p.position().add(p.getDeltaMovement().multiply(4, 0, 4)); ServerLevel level = server.overworld();
+        double u = Math.floorMod((int) Math.floor(ahead.x) - MineShape.START_X, MineShape.PERIOD) + 0.5; int z = (int) Math.floor(ahead.z);
+        state.hole = new BlockPos(MineShape.START_X + (int) u, MineShape.START_Y, z); state.setDirty();
+        for (int copy = 0; copy < MineShape.COPIES; copy++) dig(level, state.hole.offset(copy * MineShape.PERIOD, 0, 0), -MineShape.SHAFT_DEPTH, 1);
+        // The same shaft continues above the corrupted gallery, ready before anyone gets there.
+        ServerLevel pocket = pocket(); for (int x = -2; x <= 2; x++) for (int c = -2; c <= 2; c++) pocket.getChunk((state.hole.getX() >> 4) + x, (z >> 4) + c);
+        for (int y = 3; y < 34; y++) for (int x = -4; x <= 4; x++) for (int c = -4; c <= 4; c++) if (Math.hypot(x, c) < 4.2 && (y > 5 || pocket.isEmptyBlock(state.hole.offset(x, y, c)) && Math.hypot(x, c) > 3)) pocket.setBlock(state.hole.offset(x, y, c), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        dig(pocket, state.hole, 1, 32);
+        level.playSound(null, p.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1, 0.5F); AudioSounds.play(p, "muffle", p.position());
+        UnallocatedMod.LOGGER.info("UNALLOCATED mine floor breaks at {}", state.hole.toShortString());
+    }
+    private static void dig(ServerLevel level, BlockPos hole, int from, int to) {
+        for (int y = from; y <= to; y++) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) if (Math.hypot(x, z) < 2.3) level.setBlock(hole.offset(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+    }
+    /** The two worlds meet in the dark of the shaft: same place, same speed, same look. */
+    private void falling(ServerPlayer p, Traveler t) {
+        t.falling++; p.fallDistance = 0;
+        if (p.level() == server.overworld()) {
+            if (p.getY() > MineShape.START_Y - 17 && t.falling < 100) { if (p.onGround() && p.getY() > MineShape.START_Y - 2) t.falling = 0; return; }
+            double x = MineShape.START_X + (((p.getX() - MineShape.START_X) % MineShape.PERIOD) + MineShape.PERIOD) % MineShape.PERIOD;
+            x = Math.clamp(x, state.hole.getX() - 1.2, state.hole.getX() + 2.2); double z = Math.clamp(p.getZ(), state.hole.getZ() - 1.2, state.hole.getZ() + 2.2);
+            Vec3 speed = new Vec3(0, Math.min(-1.1, p.getDeltaMovement().y), 0); t.settle = 0;
+            p.teleport(new TeleportTransition(pocket(), new Vec3(x, MineShape.START_Y + 27, z), speed, p.getYRot(), p.getXRot(), Set.of(), TeleportTransition.DO_NOTHING));
+            return;
+        }
+        t.settle = p.onGround() ? t.settle + 1 : 0;
+        if (t.settle < 3 && t.falling < 400) return;
+        t.falling = 0; boolean first = !t.fell; t.fell = true; state.setDirty();
+        p.level().playSound(null, p.blockPosition(), SoundEvents.GENERIC_BIG_FALL, SoundSource.PLAYERS, 1, 0.7F); Say.cover(p, 0, 1, 4, 24);
+        if (!first || t.deaths > 0) t.taken = 0; else { AudioSounds.play(p, "ambient", p.position()); Welcome.sidebar(server, p, true); }
+    }
+
+    // ------------------------------------------------------------------ the corrupted world
+    private void below(ServerPlayer p, Traveler t) {
+        if (t.falling > 0) { falling(p, t); return; }
+        BlockPos mouth = state.place("mine.mouth");
+        if (!t.out && p.getX() < mouth.getX() + 3 && p.getY() > mouth.getY() - 5) { t.out = true; state.setDirty(); Say.bar(p, "route.unallocated.same"); }
+        if (p.getY() < 44 && state.fight == Fight.NONE) {
+            BlockPos back = t.safe != null ? t.safe : t.out ? state.place("self.road") : state.place("mine.end");
+            Say.cover(p, 0, 2, 8, 14); Say.move(p, pocket(), back.getX() + 0.5, back.getY(), back.getZ() + 0.5, p.getYRot(), 0); Say.bar(p, "route.unallocated.void");
+        }
+        if (time % 10 == 0 && p.onGround() && firm(p)) t.safe = p.blockPosition();
+        if (t.dead) { if (time % 30 == 0 && state.fight.ordinal() < Fight.COMPLETE.ordinal()) Bodies.threads(pocket(), p, t.depth()); return; }
+        if (t.deaths == 0 && t.fell && t.taken < 0) {
+            // It stands in the road with your skin, turned away. Coming close is the first death.
+            BlockPos at = state.place("self"); if (!at.closerToCenterThan(p.position(), 90)) return;
+            var self = bodies.self(pocket(), p, at, 90); double near = self.distanceTo(p);
+            if (near < 14 && time % 50 == 0) Say.sound(pocket(), at, UnallocatedContent.RECLAIMER_BREATH, 0.7F, 1.2F);
+            if (near < 4.2) { bodies.turnSelf(p); Say.scare(p); t.taken = 34; }
+        }
+    }
+    private boolean firm(ServerPlayer p) {
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) if (!pocket().getBlockState(p.blockPosition().offset(x, -1, z)).isSolidRender()) return false;
+        return true;
+    }
+
+    // ------------------------------------------------------------------ going deeper
+    /** Something new was read. When nothing is left to read this deep, that is what it hears. */
+    void learn(ServerPlayer p, String fact) {
+        if (state.known.add(fact)) { state.setDirty(); p.level().playSound(null, p.blockPosition(), UnallocatedContent.TERMINAL, SoundSource.MASTER, 0.8F, 1.2F); Traveler t = traveler(p); t.stepTicks = 0; show(p, t, step(p, t), true); }
+        Traveler t = traveler(p); if (t.dead && t.depth() < 3 && state.fight == Fight.NONE && t.heard < 0 && t.taken < 0 && missing().depth() > t.depth()) { t.heard = 200; Say.line(p, "route.unallocated.heard", Say.RED); }
+    }
+    private void hear(ServerPlayer p, Traveler t) {
+        if (t.heard >= 0) {
+            if (t.heard % 40 == 0) Say.sound(p.level(), p.blockPosition().above(6 + t.heard / 8), UnallocatedContent.THREAD_VIBRATE, 2, 1.4F - t.heard / 250F);
+            if (t.heard == 80) { p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 160, 0, true, false)); Say.sound(p.level(), p.blockPosition().above(24), UnallocatedContent.RECLAIMER_ROAR, 3, 0.45F); }
+            if (--t.heard < 0) t.taken = 24;
+        }
+        if (t.taken < 0) return;
+        if (t.taken == 34 - 10) Say.scare(p);
+        if (++t.taken == 56) { t.taken = -1; die(p, t); }
+    }
+    /** Cutting a thread is the way down that is always open. */
+    public static void cut(ServerPlayer p) {
+        Route r = of(p.level().getServer()); if (r == null) return; Traveler t = r.traveler(p);
+        if (!t.dead || t.heard >= 0 || t.taken >= 0 || r.state.fight != Fight.NONE) return;
+        if (t.depth() >= 3) { Say.bar(p, "route.unallocated.cut.bottom"); return; }
+        t.heard = 90; Say.line(p, "route.unallocated.cut", Say.RED);
+    }
+    private void die(ServerPlayer p, Traveler t) {
+        t.deaths++; t.out = t.fell = true; t.staying = false;
+        t.grave = p.level() == pocket() && p.onGround() ? p.blockPosition() : t.safe != null ? t.safe : state.place("self.road");
+        if (p.isSleeping()) p.stopSleeping();
+        bodies.clearSelf(); state.setDirty(); UnallocatedMod.LOGGER.info("UNALLOCATED death={} depth={}", t.deaths, t.depth()); p.setPermanentlyInvulnerable(false); p.kill(p.level());
+    }
+
+    // ------------------------------------------------------------------ what the screen and the keys ask for
+    /** "Not yet" on the death screen: stay dead, where you fell. */
+    public static void stay(ServerPlayer p) { Route r = of(p.level().getServer()); if (r != null && !p.isAlive() && r.traveler(p).deaths > 0) { r.traveler(p).staying = true; r.state.setDirty(); } }
+    /** Where the next body appears. Decided before it exists, so nobody ever sees the wrong place first. */
+    public static @Nullable TeleportTransition respawn(ServerPlayer p) {
+        Route r = of(p.level().getServer()); if (r == null) return null; Traveler t = r.traveler(p); if (p.isAlive()) return null;
+        t.dead = t.staying || r.state.fight != Fight.NONE && t.deaths > 0; t.staying = false; t.fresh = true; r.state.setDirty();
+        BlockPos at = t.dead ? t.grave : r.state.place("spawn"); ServerLevel level = t.dead ? r.pocket() : r.server.overworld();
+        return new TeleportTransition(level, Vec3.atBottomCenterOf(at), Vec3.ZERO, t.dead ? p.getYRot() : -90, 0, TeleportTransition.DO_NOTHING);
+    }
+    /** A dead player agrees again and is alive at the hub. */
+    public static boolean revive(ServerPlayer p) {
+        Route r = of(p.level().getServer()); if (r == null) return false; Traveler t = r.traveler(p);
+        if (!t.dead || r.state.fight != Fight.NONE || t.taken >= 0) return false;
+        t.dead = false; t.heard = -1; t.fresh = true; BlockPos at = r.state.place("spawn"); Say.cover(p, 0, 1, 10, 16); p.removeEffect(MobEffects.DARKNESS);
+        Say.move(p, r.server.overworld(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, -90, 0); r.state.setDirty(); return true;
+    }
+    void wake(ServerPlayer p) { Traveler t = traveler(p); t.dead = false; CompoundTag tag = new CompoundTag(); tag.putBoolean("on", false); Say.effect(p, "dead", tag, 0); p.removeAllEffects(); state.setDirty(); }
+
+    /** Returns true when the line belongs to the console and nobody else should see it. */
+    public static boolean chat(ServerPlayer p, String text) {
+        Route r = of(p.level().getServer()); if (r == null) return false; Traveler t = r.traveler(p);
+        if (r.state.fight.ordinal() >= Fight.COMPLETE.ordinal()) return true;
+        if (t.dead) {
+            Say.sound(p.level(), p.blockPosition().above(8), UnallocatedContent.THREAD_VIBRATE, 0.4F + 0.25F * t.depth(), 0.6F + 0.15F * t.depth());
+            Console.read(r, p, t, text); return true;
+        }
+        if (!Console.known(text)) return false;
+        Say.raw(p, "> " + text.strip(), Say.WHITE); Say.line(p, "shell.unallocated.alive", Say.RED); return true;
+    }
+    /** Right click on a block. */
+    public static void used(ServerPlayer p, BlockPos pos) {
+        Route r = of(p.level().getServer()); if (r == null) return; Traveler t = r.traveler(p);
+        if (p.level() == r.server.overworld() && pos.equals(r.state.place("noor.diary"))) r.read(p, t);
+        if (t.deaths > 0 && !t.dead && t.taken < 0 && p.level() == r.server.overworld() && p.level().getBlockState(pos).is(net.minecraft.tags.BlockTags.BEDS)) t.taken = 0;
+    }
+    private void read(ServerPlayer p, Traveler t) {
+        if (t.diary) return;
+        t.diary = true; Books.give(p, Books.diary()); state.setDirty(); if (t.deaths == 0) command("time set 13400");
+    }
+    public static boolean compass(ServerPlayer p, ItemStack stack) { Route r = of(p.level().getServer()); if (r == null || !stack.is(Items.COMPASS)) return false; Welcome.selector(p); return true; }
+
+    // ------------------------------------------------------------------ the end
+    void finish(List<ServerPlayer> players, String ending) {
+        for (ServerPlayer p : players) { CompoundTag tag = new CompoundTag(); tag.putString("id", ending); Say.effect(p, "ending", tag, 0); }
+        bodies.clear(); fight.closeBar(); SERVERS.remove(server); org.unallocated.ending.EndingController.close(server, ending);
+    }
+}

@@ -1,0 +1,1 @@
+{"required": true, "package": "org.unallocated.client.mixin.route", "compatibilityLevel": "JAVA_25", "client": ["RouteHudMixin", "RouteLoadingMixin", "TitleSplashAccessor"], "injectors": {"defaultRequire": 1}}

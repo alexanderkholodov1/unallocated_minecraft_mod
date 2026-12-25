@@ -1,0 +1,144 @@
+package org.unallocated.route;
+
+import com.mojang.serialization.JsonOps;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.item.component.ResolvableProfile;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import org.unallocated.content.ReclaimerEntity;
+import org.unallocated.content.UnallocatedContent;
+import org.unallocated.mixin.bait.BaitMannequinInvoker;
+
+/**
+ * The bodies the story moves by hand: the fallen souls, the one that wears your skin, and the Reclaimer. They are
+ * never saved and never think; where they stand always follows from {@link RouteState}, so a reload cannot lose one.
+ */
+public final class Bodies {
+    public static final String TAG = "unallocated.body";
+    private static final int LOOP = 180;
+    private static final String[] NAMES = {"walk", "dig", "build", "dance", "door", "jump"};
+    private final Map<Integer, Mannequin> souls = new HashMap<>();
+    private Mannequin self; private ReclaimerEntity giant;
+
+    // ------------------------------------------------------------------ souls
+    /** Each soul repeats what was recorded of it, cut and all: at the end it is back at the start with no way between. */
+    void souls(ServerLevel level, List<BlockPos> anchors, int time, boolean frozen, boolean gone) {
+        for (int i = 0; i < anchors.size(); i++) {
+            Mannequin soul = souls.get(i); BlockPos at = anchors.get(i);
+            boolean near = !gone && level.hasNearbyAlivePlayer(at.getX(), at.getY(), at.getZ(), 90);
+            if (!near) { if (soul != null) { soul.discard(); souls.remove(i); } continue; }
+            if (soul == null || soul.isRemoved()) { soul = figure(level, null, "soul_" + (1 + i % 5), at.getX() + 0.5, at.getY(), at.getZ() + 0.5); souls.put(i, soul); }
+            if (frozen) continue;
+            int t = Math.floorMod(time + i * 37, LOOP); String act = NAMES[i % NAMES.length]; double turn = i * 2.4;
+            double x = at.getX() + 0.5, z = at.getZ() + 0.5; float yaw = (float) Math.toDegrees(turn), pitch = 0; double lift = 0;
+            boolean crouch = false, swing = false;
+            switch (act) {
+                case "walk" -> { double a = t / (double) LOOP * Math.PI * 1.7 + turn; x += Math.cos(a) * 3.4; z += Math.sin(a) * 3.4; yaw = (float) Math.toDegrees(a); }
+                case "dig" -> { pitch = 55; swing = t % 7 == 0 && t < 120; yaw += t > 120 ? 40 : 0; }
+                case "build" -> { double step = (t / 24) * 0.8; x += Math.cos(turn) * step; z += Math.sin(turn) * step; pitch = 60; crouch = true; swing = t % 24 == 10; yaw += 90; }
+                case "dance" -> { yaw += t * 14; crouch = t / 5 % 2 == 0; }
+                case "door" -> { double walk = t < 50 ? t * 0.07 : t < 110 ? 3.5 : Math.max(0, 3.5 - (t - 110) * 0.07); x -= Math.sin(turn) * walk; z += Math.cos(turn) * walk; swing = t > 55 && t < 105 && t % 9 == 0; yaw += t >= 110 ? 180 : t > 60 ? Math.sin(t * 0.2) * 40 : 0; }
+                default -> { lift = Math.max(0, Math.sin(t % 14 / 14.0 * Math.PI)) * 1.1; yaw += (t / 28) * 30; }
+            }
+            double y = ground(level, x, z, at.getY()) + lift;
+            place(soul, x, y, z, yaw, pitch); soul.setPose(crouch ? Pose.CROUCHING : Pose.STANDING);
+            if (swing) soul.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
+        }
+    }
+    /** Walking height near {@code y}: the floor of that place, not a roof above it. */
+    static double ground(ServerLevel level, double x, double z, double y) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos((int) Math.floor(x), (int) Math.floor(y) + 2, (int) Math.floor(z));
+        for (int i = 0; i < 6; i++, p.move(0, -1, 0)) {
+            var shape = level.getBlockState(p).getCollisionShape(level, p);
+            if (!shape.isEmpty()) return p.getY() + shape.max(net.minecraft.core.Direction.Axis.Y);
+        }
+        return y;
+    }
+
+    // ------------------------------------------------------------------ the one that looks like you
+    Mannequin self(ServerLevel level, ServerPlayer player, BlockPos at, float yaw) {
+        if (self != null && !self.isRemoved() && self.level() == level) return self;
+        return self = figure(level, player, null, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw);
+    }
+    /** It turns around, and it is not your face. */
+    void turnSelf(ServerPlayer player) {
+        if (self == null) return;
+        dress(self, null, "soul_5"); face(self, player);
+    }
+    void clearSelf() { if (self != null) self.discard(); self = null; }
+
+    private static Mannequin figure(ServerLevel level, ServerPlayer owner, String soul, double x, double y, double z) { return figure(level, owner, soul, x, y, z, 0); }
+    private static Mannequin figure(ServerLevel level, ServerPlayer owner, String soul, double x, double y, double z, float yaw) {
+        Mannequin body = EntityTypes.MANNEQUIN.create(level, EntitySpawnReason.TRIGGERED);
+        dress(body, owner, soul); prepare(body); place(body, x, y, z, yaw, 0); level.addFreshEntity(body); return body;
+    }
+    private static void dress(Mannequin body, ServerPlayer owner, String soul) {
+        ResolvableProfile profile = owner != null ? ResolvableProfile.createResolved(owner.getGameProfile()) : ResolvableProfile.createUnresolved("subject");
+        if (soul != null) {
+            var json = ResolvableProfile.CODEC.encodeStart(JsonOps.INSTANCE, profile).getOrThrow().getAsJsonObject();
+            json.addProperty("texture", "unallocated:entity/soul/" + soul);
+            profile = ResolvableProfile.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        }
+        var wardrobe = (BaitMannequinInvoker) (Object) body;
+        wardrobe.unallocated$setProfile(profile); wardrobe.unallocated$setImmovable(true); wardrobe.unallocated$setHideDescription(true);
+    }
+    private static void prepare(Entity body) {
+        body.addTag(TAG); body.setNoGravity(true); body.setPermanentlyInvulnerable(true); body.setSilent(true);
+        if (body instanceof Mob mob) mob.setNoAi(true);
+    }
+    private static void place(Entity body, double x, double y, double z, float yaw, float pitch) {
+        body.snapTo(x, y, z, yaw, pitch);
+        if (body instanceof LivingEntity living) { living.setYHeadRot(yaw); living.setYBodyRot(yaw); }
+    }
+    static void face(Entity body, Entity who) {
+        double dx = who.getX() - body.getX(), dz = who.getZ() - body.getZ(), dy = who.getEyeY() - body.getEyeY();
+        place(body, body.getX(), body.getY(), body.getZ(), (float) Math.toDegrees(Math.atan2(-dx, dz)), (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))));
+    }
+
+    // ------------------------------------------------------------------ the Reclaimer
+    ReclaimerEntity giant(ServerLevel level, double x, double y, double z, double scale) {
+        if (giant == null || giant.isRemoved() || giant.level() != level) {
+            if (giant != null) giant.discard();
+            giant = UnallocatedContent.RECLAIMER.create(level, EntitySpawnReason.TRIGGERED); prepare(giant); giant.setSilent(false);
+            giant.getAttribute(Attributes.SCALE).setBaseValue(scale); place(giant, x, y, z, 0, 0); level.addFreshEntity(giant);
+        }
+        float yaw = giant.getYRot(), pitch = giant.getXRot(); place(giant, x, y, z, yaw, pitch); return giant;
+    }
+    void turnGiant(float yaw, float pitch) { if (giant != null) place(giant, giant.getX(), giant.getY(), giant.getZ(), yaw, pitch); }
+    ReclaimerEntity giant() { return giant; }
+    void clearGiant() { if (giant != null) giant.discard(); giant = null; }
+    void clear() { souls.values().forEach(Entity::discard); souls.clear(); clearSelf(); clearGiant(); }
+
+    // ------------------------------------------------------------------ threads
+    /** Keeps threads standing around a dead player. A cut thread is gone; others are always within reach. */
+    static void threads(ServerLevel level, ServerPlayer player, int depth) {
+        int want = 12 + depth * 6;
+        var near = level.getEntities(UnallocatedContent.THREAD_ENTITY, AABB.ofSize(player.position(), 120, 120, 120), e -> true);
+        for (var old : near) if (old.position().distanceTo(player.position()) > 58) old.discard();
+        for (int i = 0, have = near.size(); i < 10 && have < want; i++) {
+            double angle = level.getRandom().nextDouble() * Math.PI * 2, far = 5 + level.getRandom().nextDouble() * 38;
+            int x = (int) Math.floor(player.getX() + Math.cos(angle) * far), z = (int) Math.floor(player.getZ() + Math.sin(angle) * far);
+            BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z));
+            if (top.getY() < 40 || Math.abs(top.getY() - player.getY()) > 22) continue;
+            var thread = UnallocatedContent.THREAD_ENTITY.create(level, EntitySpawnReason.TRIGGERED); if (thread == null) return;
+            thread.addTag(TAG); thread.stretch((float) (level.getRandom().nextGaussian() * 0.5), 2.4F, (float) (level.getRandom().nextGaussian() * 0.5));
+            thread.snapTo(x + 0.5, top.getY() + 0.9, z + 0.5, 0, 0); level.addFreshEntity(thread); have++;
+        }
+    }
+    static void clearThreads(ServerLevel level) { for (var t : new ArrayList<>(level.getEntities(UnallocatedContent.THREAD_ENTITY, e -> true))) t.discard(); }
+}
