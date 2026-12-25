@@ -53,10 +53,10 @@ abstract class InterfaceDeathPuppetMixin extends Screen {
         if (unallocated$stay == null || !unallocated$session()) return;
         unallocated$age++;
         // "Not yet" arrives late, stuttering in like a frame that did not load.
-        if (unallocated$age < 45) unallocated$stay.visible = false;
-        else if (unallocated$age < 70) unallocated$stay.visible = unallocated$random.nextInt(3) != 0;
+        if (unallocated$age < 25) unallocated$stay.visible = false;
+        else if (unallocated$age < 40) unallocated$stay.visible = unallocated$random.nextInt(3) != 0;
         else unallocated$stay.visible = true;
-        unallocated$stay.active = unallocated$age >= 70;
+        unallocated$stay.active = unallocated$age >= 25;
         // "I agree" slips away from the cursor, a few times.
         if (exitButtons.isEmpty() || unallocated$escapes >= 3 || unallocated$age < 20) return;
         Button agree = exitButtons.getFirst();

@@ -62,7 +62,7 @@ final class Console {
         if (name.contains("cfg") || name.contains("config")) return "reclaim.cfg";
         if (name.contains("log")) return "reclaim.log";
         for (String f : FILES) if (distance(f, name) <= 2) return f;
-        return null;
+        return name.startsWith("reclaim") ? "reclaim" : null;
     }
     static int distance(String a, String b) {
         int[] row = new int[b.length() + 1]; for (int j = 0; j < row.length; j++) row[j] = j;
@@ -87,6 +87,8 @@ final class Console {
 
     private static void open(Route route, ServerPlayer p, Traveler t, String[] words) {
         String asked = words.length > 1 ? words[words.length - 1] : words[0]; String f = file(asked);
+        // "cat reclaim" could be either: the one that opens here and is still unread.
+        if ("reclaim".equals(f)) f = t.depth() >= 2 && route.state.knows(RouteState.LIMIT) ? "reclaim.log" : "reclaim.cfg";
         if (f == null) { Say.line(p, words.length > 1 ? "shell.unallocated.nofile" : "shell.unallocated.whichfile", Say.GREY, asked); list(p, t); return; }
         if (depth(f) > t.depth()) { Say.line(p, "shell.unallocated.denied", Say.RED, f, depth(f), t.depth()); return; }
         String key = "shell.unallocated." + f.replace(".txt", "").replace(".", "_") + ".";

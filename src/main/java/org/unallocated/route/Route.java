@@ -92,7 +92,7 @@ public final class Route {
         }
         if (t.deaths > 0) return Step.RETURN;
         if (t.fell) return t.out ? Step.WHO : Step.OUT;
-        if (inStretch(p, MineShape.START_X - 4)) return Step.END;
+        if (t.mine && p.level() == server.overworld() && p.getX() > 66 && p.getY() < state.place("mine.mouth").getY() - 2 && Math.abs(p.getZ() - 844) < 44) return Step.END;
         if (t.diary || t.mine) return Step.MINE;
         return p.level() == server.overworld() && state.place("noor.house").closerToCenterThan(p.position(), 14) ? Step.DIARY : Step.ROAD;
     }
@@ -117,7 +117,7 @@ public final class Route {
         CompoundTag tag = new CompoundTag(); tag.putString("goal", step == Step.NONE ? "" : key); tag.putInt("help", help);
         String command = t.dead ? Console.next(state, t) : ""; tag.putString("command", command);
         if (at != null) tag.putIntArray("at", new int[] {at.getX(), at.getY(), at.getZ()});
-        ListTag facts = new ListTag(); if (t.dead) for (String fact : state.known) facts.add(StringTag.valueOf(fact)); tag.put("facts", facts);
+        ListTag facts = new ListTag(); if (t.dead && state.fight == Fight.NONE) for (String fact : state.known) facts.add(StringTag.valueOf(fact)); tag.put("facts", facts);
         tag.putInt("depth", t.dead ? t.depth() : 0); tag.putBoolean("dead", t.dead); tag.putBoolean("locked", state.fight != Fight.NONE);
         Say.effect(p, "objective", tag, 0);
     }
@@ -161,7 +161,7 @@ public final class Route {
         Welcome.sidebar(server, p, t.dead || t.fell && t.deaths == 0);
         if (!t.away && t.deaths == 0 && !t.fell && !t.diary) Welcome.first(server, p);
         if (t.dead) {
-            shears(p); if (state.fight == Fight.NONE) { Say.line(p, "route.unallocated.console.0", Say.WHITE); p.sendSystemMessage(Component.translatable("route.unallocated.console.1", Component.keybind("key.chat"), Component.literal("help").withColor(Say.YELLOW)).withColor(Say.GREY)); }
+            shears(p); if (state.fight == Fight.NONE) { Say.line(p, "route.unallocated.console.0", Say.WHITE); p.sendSystemMessage(Component.translatable("route.unallocated.console.1", Component.keybind("key.chat"), Component.literal(t.deaths == 1 ? "help" : Console.next(state, t)).withColor(Say.YELLOW)).withColor(Say.GREY)); }
             else fight.toSquare(p);
         } else if (t.deaths > 0) {
             ItemStack note = t.deaths == 1 ? Books.book("Noor I", "Noor", "book.unallocated.note1.", 2) : t.deaths == 2 ? Books.book("Noor II", "Noor", "book.unallocated.note2.", 2) : Books.book("Zuri", "Zuri", "book.unallocated.zuri.", 3);

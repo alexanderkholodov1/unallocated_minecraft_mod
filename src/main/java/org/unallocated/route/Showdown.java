@@ -37,7 +37,7 @@ import org.unallocated.route.RouteState.Traveler;
  */
 final class Showdown {
     static final int CORE = 32, COUNTDOWN = 150 * 20, NOTICE = 12 * 20, EACH_CAPTURE = 20 * 20, SLEEP = 32 * 20;
-    private static final double SIZE = 4.5;
+    private static final double SIZE = 7;
     private final Route route; private final RouteState s; private final RandomSource random = RandomSource.create();
     private final List<Lash> lashes = new ArrayList<>(); private ServerBossEvent bar; private int rest, nextLash = 160, clock, struck;
     private record Lash(Vec3 at, int when) {}
@@ -128,10 +128,10 @@ final class Showdown {
         double dx = p.getX() - s.x, dz = p.getZ() - s.z, dist = Math.max(0.01, Math.hypot(dx, dz)), plaza = s.place("plaza").getY();
         double floor = floor(); if (floor > plaza - 14) s.y += Math.clamp(floor - s.y, -0.6, 0.45);
         double speed = Math.min(0.19, 0.15 + s.ticks / 36000.0) * Math.max(0.6, 1 - s.captures * 0.08);
-        if (rest > 0) rest--; else if (dist > 2.2) { s.x += dx / dist * Math.min(speed, dist); s.z += dz / dist * Math.min(speed, dist); }
+        if (rest > 0) rest--; else if (dist > 3) { s.x += dx / dist * Math.min(speed, dist); s.z += dz / dist * Math.min(speed, dist); }
         body();
         boolean above = p.getY() - s.y >= 5;
-        if (rest == 0 && dist < 3 && !above) { capture(p); return; }
+        if (rest == 0 && dist < 4 && !above) { capture(p); return; }
         if (--nextLash <= 0) {
             lashes.add(new Lash(p.position(), clock + 50)); nextLash = above ? 100 : 170; Say.sound(world(), p.blockPosition(), UnallocatedContent.THREAD_VIBRATE, 2, 0.6F);
         }
@@ -207,7 +207,7 @@ final class Showdown {
         if (t == 1) for (ServerPlayer p : players) { AudioSounds.stop(p); p.level().playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, net.minecraft.sounds.SoundSource.MASTER, 1, 1); }
         if (t < 400) {
             // It kneels into the ground and comes apart into its own threads, while the others go out one by one.
-            if (t > 40) s.y -= 0.045; route.bodies.giant(world(), s.x, s.y, s.z, SIZE).setDeltaMovement(Vec3.ZERO); route.bodies.turnGiant(route.bodies.giant().getYRot(), Math.min(60, t * 0.3F));
+            if (t > 40) s.y -= 0.07; route.bodies.giant(world(), s.x, s.y, s.z, SIZE).setDeltaMovement(Vec3.ZERO); route.bodies.turnGiant(route.bodies.giant().getYRot(), Math.min(60, t * 0.3F));
             if (t % 4 == 0) world().sendParticles(new DustParticleOptions(t > 260 ? 0xE8E8E8 : 0x8A1020, 2), s.x, s.y + 5, s.z, 40, 2.5, 5, 2.5, 0.02);
             if (t % 50 == 0) { Say.sound(world(), BlockPos.containing(s.x, s.y + 4, s.z), UnallocatedContent.THREAD_SNAP, 2, 1.6F); var threads = world().getEntities(UnallocatedContent.THREAD_ENTITY, e -> true); for (int i = 0; i < threads.size() / 2; i++) threads.get(i).discard(); }
         }
@@ -215,7 +215,7 @@ final class Showdown {
         if (t == 405) {
             route.bodies.clear(); Bodies.clearThreads(world()); BlockPos spawn = s.place("spawn"); var server = world().getServer();
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "time set 23200");
-            for (ServerPlayer p : players) { route.wake(p); Say.move(p, server.overworld(), spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, -90, 0); }
+            for (ServerPlayer p : players) { route.wake(p); Welcome.sidebar(server, p, false); Say.move(p, server.overworld(), spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, -90, 0); }
         }
         if (t == 430) for (ServerPlayer p : players) {
             p.level().playSound(null, p.blockPosition(), SoundEvents.MUSIC_DISC_CAT.value(), net.minecraft.sounds.SoundSource.RECORDS, 4, 1);

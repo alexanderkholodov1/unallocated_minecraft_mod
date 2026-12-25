@@ -16,7 +16,8 @@ final class Cave {
 
     Cave(Site site, Map<String, BlockPos> places) {
         this.site = site; this.places = places;
-        mouth = site.ground(56, 814) + 1; shape = new MineShape(mouth);
+        mouth = site.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 53, 814); // where the road leaves you
+        shape = new MineShape(mouth);
     }
 
     void build() {
@@ -62,7 +63,7 @@ final class Cave {
     /** The rock the mine goes into: a crag at the foot of the mountain, steep over the mouth and long behind it. */
     private void crag() {
         for (int x = 60; x <= 106; x++) for (int z = 790; z <= 842; z++) {
-            double wave = Site.noise(x, 21, z, 9) - 0.5, side = (z - 815 + wave * 7) / 13, front = Math.clamp((x - 60.2 + wave * 3) / 4.5, 0, 1), rest = Math.clamp((104 - x) / 30.0, 0, 1);
+            double wave = Site.noise(x, 21, z, 9) - 0.5, side = (z - 815 + wave * 7) / 11, front = Math.clamp((x - 60.2 + wave * 3) / 4.5, 0, 1), rest = Math.clamp((104 - x) / 30.0, 0, 1);
             double high = 12.5 * front * front * (3 - 2 * front) * rest * rest * (3 - 2 * rest) * Math.exp(-side * side) + Site.noise(x, 5, z, 4) * 2 - 1.4;
             if (high < 1) continue;
             boolean grown = x > 70 && Site.noise(x, 8, z, 6) > 0.42;
@@ -90,7 +91,8 @@ final class Cave {
         var samples = shape.samples(); double walked = 0;
         for (int i = 1; i < samples.size() && samples.get(i).x() < MineShape.START_X; i++) {
             var a = samples.get(i - 1); var b = samples.get(i); double before = walked; walked += Math.hypot(b.x() - a.x(), b.z() - a.z());
-            if ((int) (before / 13) != (int) (walked / 13) && walked > 20) wall(b, a, (int) (walked / 13) % 2 == 0, (int) (walked / 13) % 3 == 1 ? Blocks.COBWEB : Blocks.LANTERN);
+            if ((int) (before / 11) != (int) (walked / 11) && walked > 8) wall(b, a, (int) (walked / 11) % 2 == 0, Blocks.LANTERN);
+            if ((int) (before / 17) != (int) (walked / 17) && walked > 40) wall(b, a, (int) (walked / 17) % 2 == 1, Blocks.COBWEB);
         }
         for (int copy = 0; copy < MineShape.COPIES; copy++) {
             int x0 = MineShape.START_X + copy * MineShape.PERIOD, y = MineShape.START_Y;

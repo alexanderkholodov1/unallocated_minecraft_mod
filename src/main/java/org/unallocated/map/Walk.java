@@ -24,7 +24,7 @@ final class Walk {
     /** Lower than this the story itself brings a lost player back to the road. */
     private static final int LOST = 66;
     private record Node(int x, int z, int half) {}
-    private final ServerLevel level; private final int minX, maxX, minZ, maxZ;
+    private final ServerLevel level; private final int minX, maxX, minZ, maxZ; private double climb = 1.05;
     private final Map<Node, List<Node>> back = new HashMap<>(); private final Set<Node> seen = new HashSet<>(), edges = new HashSet<>();
 
     Walk(ServerLevel level, int minX, int maxX, int minZ, int maxZ) { this.level = level; this.minX = minX; this.maxX = maxX; this.minZ = minZ; this.maxZ = maxZ; }
@@ -51,7 +51,7 @@ final class Walk {
             boolean floor = false;
             for (int y = here + 1; y > here - 40 && y > level.getMinY(); y--) {
                 double h = solid(x, y, z); boolean water = h == 0 && !at(x, y, z).getFluidState().isEmpty(); if (h == 0 && !water) continue;
-                floor = true; double top = y + (water ? 0.5 : h); if (top > feet + 1.05) continue;
+                floor = true; double top = y + (water ? 0.5 : h); if (top > feet + climb) continue;
                 if (!room(x, Math.max(top, feet), z, 1.8) || top > feet && !room(n.x, top, n.z, 1.8)) { if (top <= feet) break; continue; }
                 if (room(x, top, z, 1.8)) { out.add(new Node(x, z, (int) Math.round(top * 2))); break; }
                 if (top <= feet) break;
@@ -60,6 +60,8 @@ final class Walk {
         }
         return out;
     }
+    /** Only what can be walked without ever pressing the jump key. */
+    Walk noJump() { climb = 0.55; return this; }
     /** Everywhere legs can take a player from here. */
     Walk from(BlockPos start) {
         ArrayDeque<Node> queue = new ArrayDeque<>(); Node first = new Node(start.getX(), start.getZ(), start.getY() * 2);

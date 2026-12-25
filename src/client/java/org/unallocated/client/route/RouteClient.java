@@ -106,7 +106,7 @@ public final class RouteClient {
         var facts = objective.getListOrEmpty("facts");
         for (int i = 0; i < facts.size(); i++) add.accept(Component.translatable("fact.unallocated." + facts.getStringOr(i, "")), 0xFF9BE39B);
         if (dead) add.accept(Component.translatable(objective.getBooleanOr("locked", false) ? "puppet.unallocated.no_return" : "puppet.unallocated.revive_hint"), 0xFFE07070);
-        int h = rows.size() * 10 + 6; g.fill(4, 4, 4 + width, 4 + h, 0x90000000); g.fill(4, 4, 6, 4 + h, dead ? 0xFFB01020 : 0xFFFFE27A);
-        for (int i = 0; i < rows.size(); i++) g.text(font, rows.get(i).text, 11, 8 + i * 10, rows.get(i).color, true);
+        int top = objective.getBooleanOr("locked", false) ? 24 : 4, h = rows.size() * 10 + 6; g.fill(4, top, 4 + width, top + h, 0x90000000); g.fill(4, top, 6, top + h, dead ? 0xFFB01020 : 0xFFFFE27A);
+        for (int i = 0; i < rows.size(); i++) g.text(font, rows.get(i).text, 11, top + 4 + i * 10, rows.get(i).color, true);
     }
 }
