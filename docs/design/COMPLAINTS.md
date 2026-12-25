@@ -27,7 +27,7 @@ His words are in those files; here each one is only named.
 | Cut sea, water wall, terraces, too perfect (T2, T3, 0.6.0) | Solved | new place on dry natural land; the world goes on past the town |
 | Spawn does not look like a server; "hundreds of players" does not match (T1, T2) | Built; his eye decides | square, streets of claims, shops, arena, farms |
 | Signs with the number of players (T1) | Solved | none; the count is in the sidebar and the server list |
-| Mine: artificial, too short, ends in a teleport (T1–T4) | Solved | long natural cave, a stretch that repeats without a seam, a floor that breaks |
+| Mine: artificial, too short, ends in a teleport (T1–T4) | Solved | long natural cave, a stretch that repeats without a seam, a floor that breaks when they recognise the candles and turn back; glowing lichen marks the dark part of the descent |
 | You must fall into the copy and come out at the same place, rotten (T2, T3) | Solved | the change of world hides inside the fall |
 | The corrupted world was patches of blocks changing before your eyes with their sound (T1) | Solved | a whole separate copy, built beforehand |
 | Purple room as "kernel" (T1, T2) | Solved | removed; the console is the chat |
@@ -65,11 +65,11 @@ His words are in those files; here each one is only named.
 | Complaint | Status | Where |
 | --- | --- | --- |
 | Must be much bigger and come from the sky when you type (T2, M9) | Solved | giant, lands when `ps` or `kill` is typed |
-| Must feel like a boss fight (M6, M7) | Solved | hunt, lashes marked on the ground, souls in the way, console shut mid-line |
-| Places to climb (M7) | Solved | two towers it cannot reach |
+| Must feel like a boss fight (M6, M7) | Solved | it charges when it lands, `kill` does nothing while it is close, it wakes up again and has to be stopped more than once; lashes marked on the ground, souls in the way, console shut mid-line |
+| Places to climb (M7) | Solved | two towers, their doors facing the square; it stops under them and `kill` works from the top |
 | World falling apart, red sky (M7, T3) | Solved | |
 | Visible countdown with enough time (T3, M3) | Solved | 150 s bar, longer after each capture, paused while it is awake |
-| Kill stops it for too long (T4) | Solved | wakes up after 32 s; stop it again |
+| Kill stops it for too long (T4) | Solved | wakes up after 16 s the first time and 32 s from then on; stop it again |
 | Once stopped, the final commands and what they do must be clear (M7) | Solved | on screen while it is stopped |
 | Starts indoors, hides the giant (Tour 3) | Solved | the square, outdoors |
 
