@@ -101,10 +101,17 @@ final class Cave {
             int zB = (int) Math.floor(MineShape.START_Z + MineShape.offset(20.5));
             site.set(x0 + 20, y, zB + 2, Blocks.CAMPFIRE.defaultBlockState().setValue(BlockStateProperties.LIT, false));
             site.set(x0 + 21, y, zB + 1, Blocks.BARREL);
+            // Someone left candles burning on it: this corner is what the player has to recognise.
+            site.set(x0 + 21, y + 1, zB + 1, Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.CANDLES, 4).setValue(BlockStateProperties.LIT, true));
+            // Between lanterns the rock itself glows a little, so a wall is always seen as a wall.
+            for (int dx : new int[] {3, 15, 25, 37}) lichen(x0 + dx, y, (int) Math.floor(MineShape.START_Z + MineShape.offset(dx + 0.5)) + (dx % 2 == 0 ? 1 : -1));
             site.post(x0 + 19, y, zB - 2, Direction.WEST, "", "|||| |||| ||||", "|||| ||", "");
             int zC = (int) Math.floor(MineShape.START_Z + MineShape.offset(31.5));
             site.set(x0 + 31, y, zC + 2, Blocks.LANTERN); site.set(x0 + 32, y + 2, zC - 1, Blocks.COBWEB);
         }
+    }
+    private void lichen(int x, int y, int z) {
+        for (int k = 2; k >= -2; k--) if (site.get(x, y + k, z).isAir() && site.get(x, y + k - 1, z).isSolidRender()) { site.set(x, y + k, z, Blocks.GLOW_LICHEN.defaultBlockState().setValue(BlockStateProperties.DOWN, true)); return; }
     }
     private void wall(MineShape.Sample at, MineShape.Sample before, boolean left, Block block) {
         double dx = at.x() - before.x(), dz = at.z() - before.z(), len = Math.max(0.01, Math.hypot(dx, dz)); int side = left ? 1 : -1;
