@@ -32,11 +32,13 @@ import org.unallocated.route.RouteState.Traveler;
  * player back in the square and leaves it further away and slower to return. Only the countdown that runs while it is
  * stopped can end the game, and it is announced, always visible, and never runs while it is awake.
  *
- * <p>Balance in blocks per second: a player walks 4.3 and sprints 5.6; it walks 3.0 to 3.8. A thread takes 2.5 s to
+ * <p>Balance in blocks per second: a player walks 4.3 and sprints 5.6; it charges at 5.0 when it lands, then walks 3.0 to 3.8. A thread takes 2.5 s to
  * fall on the spot it marks. A capture gives at least 8 s of rest.
  */
 final class Showdown {
-    static final int CORE = 32, COUNTDOWN = 150 * 20, NOTICE = 12 * 20, EACH_CAPTURE = 20 * 20, SLEEP = 32 * 20;
+    static final int CORE = 32, COUNTDOWN = 150 * 20, NOTICE = 12 * 20, EACH_CAPTURE = 20 * 20, SLEEP = 32 * 20, FIRST_SLEEP = 16 * 20, CHARGE = 12 * 20;
+    /** How far away it has to be for {@code kill} to work: typing always costs a run first. */
+    static final double EARSHOT = 13;
     private static final double SIZE = 7;
     private final Route route; private final RouteState s; private final RandomSource random = RandomSource.create();
     private final List<Lash> lashes = new ArrayList<>(); private ServerBossEvent bar; private int rest, nextLash = 160, clock, struck;
@@ -71,7 +73,14 @@ final class Showdown {
     }
 
     // ------------------------------------------------------------------ what the player types
+    /** Why {@code kill} does nothing yet, or null when it works. From up on a tower, or just after a capture, it always works. */
+    String refusal(ServerPlayer p) {
+        if (rest > 40 || p.getY() - s.y >= 5) return null;
+        if (Math.hypot(p.getX() - s.x, p.getZ() - s.z) < EARSHOT) return "shell.unallocated.kill.near";
+        return s.fight == Fight.HUNT && s.captures == 0 && s.ticks < CHARGE ? "shell.unallocated.kill.watching" : null;
+    }
     void stop(ServerPlayer p) {
+        s.stops++;
         if (s.fight == Fight.HUNT) { enter(Fight.HELD); s.countdown = COUNTDOWN + s.captures * EACH_CAPTURE; }
         s.awake = false; s.held = 0; lashes.clear(); s.known.add(RouteState.STOP); s.setDirty();
         Say.raw(p, "[" + Console.PID + "] reclaim :: SIGSTOP", Say.YELLOW);
@@ -128,6 +137,7 @@ final class Showdown {
         double dx = p.getX() - s.x, dz = p.getZ() - s.z, dist = Math.max(0.01, Math.hypot(dx, dz)), plaza = s.place("plaza").getY();
         double floor = floor(); if (floor > plaza - 14) s.y += Math.clamp(floor - s.y, -0.6, 0.45);
         double speed = Math.min(0.19, 0.15 + s.ticks / 36000.0) * Math.max(0.6, 1 - s.captures * 0.08);
+        if (s.fight == Fight.HUNT && s.captures == 0 && s.ticks < CHARGE) speed = 0.25;
         if (rest > 0) rest--; else if (dist > 3) { s.x += dx / dist * Math.min(speed, dist); s.z += dz / dist * Math.min(speed, dist); }
         body();
         boolean above = p.getY() - s.y >= 5;
@@ -188,8 +198,9 @@ final class Showdown {
         s.countdown--;
         if (left <= 20 && s.countdown % 20 == 0) for (ServerPlayer p : prey) p.level().playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_HAT.value(), net.minecraft.sounds.SoundSource.MASTER, 1, 0.8F);
         if (s.countdown <= 0) { closeBar(); enter(Fight.CONSUMED); return; }
-        if (s.held == SLEEP - 80) Say.sound(world(), BlockPos.containing(s.x, s.y + 6, s.z), UnallocatedContent.RECLAIMER_ROAR, 3, 0.5F);
-        if (s.held < SLEEP || s.countdown < 25 * 20) return;
+        int sleep = s.stops <= 1 ? FIRST_SLEEP : SLEEP;
+        if (s.held == sleep - 80) Say.sound(world(), BlockPos.containing(s.x, s.y + 6, s.z), UnallocatedContent.RECLAIMER_ROAR, 3, 0.5F);
+        if (s.held < sleep || s.countdown < 25 * 20) return;
         s.awake = true; rest = 50; nextLash = 120;
         for (ServerPlayer p : prey) { Say.title(p, Component.translatable("fight.unallocated.woke").withColor(Say.RED), Component.translatable("fight.unallocated.woke.under"), 60); Say.raw(p, "watchdog :: [" + Console.PID + "] reclaim :: running", Say.RED); AudioSounds.play(p, "threads", p.position()); }
         bar.setName(Component.translatable("fight.unallocated.paused", left)); bar.setColor(BossEvent.BossBarColor.PURPLE);

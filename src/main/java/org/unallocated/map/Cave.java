@@ -92,6 +92,8 @@ final class Cave {
         for (int i = 1; i < samples.size() && samples.get(i).x() < MineShape.START_X; i++) {
             var a = samples.get(i - 1); var b = samples.get(i); double before = walked; walked += Math.hypot(b.x() - a.x(), b.z() - a.z());
             if ((int) (before / 11) != (int) (walked / 11) && walked > 8) wall(b, a, (int) (walked / 11) % 2 == 0, Blocks.LANTERN);
+            // Never a stretch of plain black: the rock glows a little where no lantern reaches.
+            if ((int) (before / 4) != (int) (walked / 4)) lichen((int) Math.floor(b.x()), (int) Math.round(b.y()), (int) Math.floor(b.z()));
             if ((int) (before / 17) != (int) (walked / 17) && walked > 40) wall(b, a, (int) (walked / 17) % 2 == 1, Blocks.COBWEB);
         }
         for (int copy = 0; copy < MineShape.COPIES; copy++) {
