@@ -152,6 +152,10 @@ public final class Route {
 
     /** First tick in this body: after joining, after dying, after waking up. */
     private void arrive(ServerPlayer p, Traveler t) {
+        // Vanilla drops a first-time player to the bottom of a world whose chunks are not ready yet.
+        if (!t.away && !t.diary && t.deaths == 0 && !t.fell && !state.place("spawn").closerToCenterThan(p.position(), 60)) {
+            BlockPos at = state.place("spawn"); Say.move(p, server.overworld(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, -90, 0);
+        }
         CompoundTag tag = new CompoundTag(); tag.putBoolean("on", t.dead); Say.effect(p, "dead", tag, 0); AudioSounds.play(p, "ambient", p.position()); t.heard = t.taken = t.crack = -1; t.settle = 0;
         org.unallocated.route.FakeRoster.frame(p); for (String name : List.of("Kai", "Zuri", "Noor")) if (state.fight != Fight.COMPLETE) org.unallocated.route.FakeRoster.add(p, name, 40 + name.length() * 23);
         Welcome.sidebar(server, p, t.dead || t.fell && t.deaths == 0);
@@ -177,6 +181,13 @@ public final class Route {
         if (!t.away && t.deaths == 0 && !state.place("plaza").closerToCenterThan(p.position(), 27)) {
             t.away = true; state.setDirty(); Say.line(p, "route.unallocated.leave", Say.CYAN);
             SpyglassBait.place(p, SpyglassBaitSpec.defaults(), null, false); Say.bar(p, "route.unallocated.someone");
+        }
+        if (time % 20 == 0) {
+            // Far from everything, or down some hole that is not the mine: the story quietly brings them back to the road.
+            boolean lost = (p.getX() < -155 || p.getX() > 135 || p.getZ() < 685 || p.getZ() > 915) && !inStretch(p, MineShape.START_X) || p.getY() < 66 && !inStretch(p, MineShape.START_X - 30);
+            t.lost = lost ? t.lost + 1 : 0;
+            if (t.lost == 8) Say.bar(p, "route.unallocated.lost");
+            if (t.lost > 14) { t.lost = 0; BlockPos back = state.place(t.diary ? "noor.house" : "spawn"); Say.cover(p, 0, 6, 12, 20); Say.move(p, server.overworld(), back.getX() + 0.5, back.getY(), back.getZ() + 0.5, -90, 0); }
         }
         if (!t.mine && p.getY() < state.place("mine.mouth").getY() - 2 && state.place("mine.inside").closerToCenterThan(p.position(), 9)) {
             t.mine = true; read(p, t); SpyglassBait.clear(p, "mine"); Say.sound(p.level(), p.blockPosition().below(12), UnallocatedContent.RECLAIMER_WHISPER, 0.8F, 0.6F); state.setDirty();
@@ -240,7 +251,9 @@ public final class Route {
         BlockPos mouth = state.place("mine.mouth");
         if (!t.out && p.getX() < mouth.getX() + 3 && p.getY() > mouth.getY() - 5) { t.out = true; state.setDirty(); Say.bar(p, "route.unallocated.same"); }
         if (p.getY() < 44 && state.fight == Fight.NONE) {
-            BlockPos back = t.safe != null ? t.safe : t.out ? state.place("self.road") : state.place("mine.end");
+            // A second fall right after the first means the last firm ground was an island: go back to the road itself.
+            boolean again = time - t.fallen < 1200; t.fallen = time;
+            BlockPos back = t.safe != null && !again ? t.safe : t.out ? state.place("self.road") : state.place("mine.end");
             Say.cover(p, 0, 2, 8, 14); Say.move(p, pocket(), back.getX() + 0.5, back.getY(), back.getZ() + 0.5, p.getYRot(), 0); Say.bar(p, "route.unallocated.void");
         }
         if (time % 10 == 0 && p.onGround() && firm(p)) t.safe = p.blockPosition();

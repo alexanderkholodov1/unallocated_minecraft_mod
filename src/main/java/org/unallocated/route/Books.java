@@ -18,7 +18,7 @@ public final class Books {
         ItemStack stack = new ItemStack(Items.WRITTEN_BOOK);
         List<Filterable<Component>> text = IntStream.range(0, pages).<Filterable<Component>>mapToObj(i -> Filterable.passThrough(Component.translatable(key + i))).toList();
         stack.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough(title), author, 0, text, true));
-        stack.set(DataComponents.ITEM_NAME, Component.translatable(key + "title"));
+        stack.set(DataComponents.CUSTOM_NAME, Component.translatable(key + "title").withStyle(style -> style.withItalic(false)));
         return stack;
     }
     /** Gives a note once: a player who already carries it is not given another. */

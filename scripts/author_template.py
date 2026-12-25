@@ -155,7 +155,7 @@ def author():
     (directory / 'eula.txt').write_text('eula=true\n')
     (directory / 'server.properties').write_text(
         'server-ip=127.0.0.1\nserver-port=25565\nonline-mode=false\nlevel-name=UNALLOCATED\n'
-        'level-type=minecraft:normal\nlevel-seed=4114\ngenerate-structures=false\n'
+        'level-type=minecraft:normal\nlevel-seed=131\ngenerate-structures=false\n'
         'gamemode=adventure\nforce-gamemode=true\ndifficulty=normal\nview-distance=2\nsimulation-distance=2\n'
         'max-players=1\npause-when-empty-seconds=-1\n')
     override = ROOT / 'template/override/world.zip'
@@ -175,13 +175,10 @@ def author():
         with urlopen(Request(url, headers={'User-Agent':'UNALLOCATED-CI'}), timeout=60) as response:
             launcher.write_bytes(response.read())
     temp = directory / 'temp'; temp.mkdir()
-    steps = [] if override.is_file() else [
-        ('unallocated build all', [r'UNALLOCATED map built section=all', r'UNALLOCATED map verified section=all']),
-        ('unallocated story build', [r'UNALLOCATED story build ok'])]
-    steps += [('unallocated story check', [r'UNALLOCATED story check ok']),
-              ('unallocated arm', [r'UNALLOCATED session armed']),
-              ('save-all flush', [r'Saved the game'])]
-    monitor([java_executable(), '-Xms256M', '-Xmx1G', '-Djava.awt.headless=true',
+    steps = [('unallocated arm', [r'UNALLOCATED session armed'])] if override.is_file() else [
+        ('unallocated author', [r'UNALLOCATED session armed', r'UNALLOCATED map authored places=\d+'])]
+    steps += [('save-all flush', [r'Saved the game'])]
+    monitor([java_executable(), '-Xms256M', '-Xmx2G', '-Djava.awt.headless=true',
              f'-Djava.io.tmpdir={temp}', '-jar', str(launcher), 'nogui'], directory,
             SMOKE / 'template-console.log', server_evidence() + [pattern for _, patterns in steps for pattern in patterns],
             timeout=240, stop_when_ready=True, startup_required=server_evidence(), command_steps=steps)
