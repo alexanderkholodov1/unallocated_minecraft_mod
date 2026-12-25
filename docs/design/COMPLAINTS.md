@@ -31,7 +31,7 @@ His words are in those files; here each one is only named.
 | You must fall into the copy and come out at the same place, rotten (T2, T3) | Solved | the change of world hides inside the fall |
 | The corrupted world was patches of blocks changing before your eyes with their sound (T1) | Solved | a whole separate copy, built beforehand |
 | Purple room as "kernel" (T1, T2) | Solved | removed; the console is the chat |
-| Which hill? The figure through the spyglass is never found (T1, T3) | Built | the figure stands in sight of the road; the objective does not depend on it |
+| Which hill? The figure through the spyglass is never found (T1, T3) | Solved | it used to appear behind the player, across the town; now it stands about 50 blocks ahead, in full sight, and the line says where (`SpyglassBait.inSight`) |
 
 ## Story and clues
 | Complaint | Status | Where |
@@ -49,7 +49,7 @@ His words are in those files; here each one is only named.
 | Kai's message at the start (T3) | Solved | removed |
 | The last lines must be signed by the Reclaimer (M14) | Solved | `<Reclaimer>` |
 | Explain the whole story at the end (M3) | Solved | four typed pages per ending |
-| Playing again shows nothing (T2) | Built | first card, player list and welcome line |
+| Playing again shows nothing (T2) | Solved | first card, player list and welcome line |
 
 ## The other side
 | Complaint | Status | Where |
@@ -82,5 +82,13 @@ His words are in those files; here each one is only named.
 | Victory sounds and music (T4) | Solved | COMPLETE |
 | Lagged death menu, "I agree" slips away (T2) | Solved | |
 | Texts that vanish before they are read (T2) | Built | the objective stays; lines remain in the chat |
-| Pause menu taken over, rarely (T2) | Built | once per game at most |
+| Pause menu taken over, rarely (T2) | Solved | once per game at most, 3 in 10 pauses |
 | The map must be inside the JAR (M10) | Solved | |
+
+## What is still wrong or unknown
+- Nobody who does not know the game has played it. Only the builder has, and he knows the answers.
+- Sound was only checked as "it plays"; nobody has listened to it.
+- Between the last scene and the typed ending, "Saving world" is seen for about a second over the title's background.
+- Under the test harness only, the client sometimes dies at the title screen on Hearth (0xC0000005, no Java report) or freezes in the harness's
+  own threads. Neither happened in the normal starts through the play tool. Cause unknown. `scripts/local_play.py` starts that game again and says so.
+- The dedicated server and other Fabric API versions have not been tried with 0.7.0 (CI, on demand).
