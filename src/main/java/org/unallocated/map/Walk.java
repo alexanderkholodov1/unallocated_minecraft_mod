@@ -15,6 +15,8 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Walks the finished map the way a player's legs can: steps and jumps of one block, ladders, water, doors, any drop.
@@ -73,6 +75,31 @@ final class Walk {
     private Node reached(BlockPos place) {
         for (Node n : seen) if (Math.abs(n.x - place.getX()) <= 1 && Math.abs(n.z - place.getZ()) <= 1 && Math.abs(n.half / 2.0 - place.getY()) <= 2.1) return n;
         return null;
+    }
+    /** What stops legs that go in a straight line from one place to another, up to {@code close} blocks before it, or null. */
+    private @Nullable String blocked(Vec3 from, Vec3 to, double close) {
+        double far = Math.hypot(to.x - from.x, to.z - from.z), feet = from.y;
+        for (double d = 0; d <= far - close; d += 0.2) {
+            int x = (int) Math.floor(from.x + (to.x - from.x) * d / far), z = (int) Math.floor(from.z + (to.z - from.z) * d / far); double best = 1e9;
+            for (int half = (int) Math.round(feet * 2) + 2; half >= feet * 2 - 5; half--) if (seen.contains(new Node(x, z, half)) && Math.abs(half / 2.0 - feet) < Math.abs(best - feet)) best = half / 2.0;
+            if (best > 1e8) return x + ", " + (int) feet + ", " + z; feet = best;
+        }
+        return null;
+    }
+    /** Follows the arrow from a place to its goal. Returns what stopped it, or null when it gets there. */
+    @Nullable String follow(Way way, Vec3 from, BlockPos goal, boolean byRoad) {
+        Vec3 at = from; Node foot = reached(BlockPos.containing(at)); if (foot == null) return null; // nobody can stand there
+        at = new Vec3(foot.x + 0.5, foot.half / 2.0, foot.z + 0.5);
+        for (int steps = 0; steps < 2000; steps++) {
+            Way.Next next = way.next(at, goal, byRoad); Vec3 to = Vec3.atBottomCenterOf(next.at()); double far = Math.hypot(to.x - at.x, to.z - at.z);
+            boolean last = next.at().getX() == goal.getX() && next.at().getZ() == goal.getZ(); if (last && far < 1.8) return null;
+            String stop = blocked(at, to, last ? 1.6 : 0); if (stop != null) return "blocked by " + stop + " at " + BlockPos.containing(at).toShortString() + " towards " + next.at().toShortString();
+            // One stride, on the ground that is there.
+            double go = Math.min(0.5, far) / Math.max(0.01, far); double x = at.x + (to.x - at.x) * go, z = at.z + (to.z - at.z) * go, y = at.y;
+            for (int half = (int) Math.round(at.y * 2) + 2; half >= at.y * 2 - 5; half--) if (seen.contains(new Node((int) Math.floor(x), (int) Math.floor(z), half))) { y = half / 2.0; break; }
+            at = new Vec3(x, y, z);
+        }
+        return "goes nowhere from " + BlockPos.containing(from).toShortString();
     }
     int size() { return seen.size(); }
     List<String> unreachable(Map<String, BlockPos> places) { return places.entrySet().stream().filter(e -> reached(e.getValue()) == null).map(e -> e.getKey() + " " + e.getValue().toShortString()).toList(); }

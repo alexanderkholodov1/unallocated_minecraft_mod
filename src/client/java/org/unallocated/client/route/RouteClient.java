@@ -100,7 +100,7 @@ public final class RouteClient {
         add.accept(Component.translatable(goal), age < 2500 && age / 250 % 2 == 0 ? 0xFFFFFFFF : 0xFFFFE27A);
         int[] at = objective.getIntArray("at").orElse(new int[0]);
         if (at.length == 3) {
-            double dx = at[0] + 0.5 - client.player.getX(), dz = at[2] + 0.5 - client.player.getZ(); int far = (int) Math.round(Math.hypot(dx, dz));
+            double dx = at[0] + 0.5 - client.player.getX(), dz = at[2] + 0.5 - client.player.getZ(); int far = (int) Math.round(Math.hypot(dx, dz)) + objective.getIntOr("rest", 0); // the arrow leads along the way, the metres count all of it
             double turn = Mth.wrapDegrees(Math.toDegrees(Math.atan2(-dx, dz)) - client.player.getYRot());
             String[] arrows = {"⬆", "⬈", "➡", "⬊", "⬇", "⬋", "⬅", "⬉"};
             add.accept(Component.literal(arrows[Math.floorMod((int) Math.round(turn / 45), 8)] + "  ").append(Component.translatable("route.unallocated.metres", far)), 0xFF7FD6FF);

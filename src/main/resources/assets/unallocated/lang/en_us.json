@@ -323,7 +323,7 @@
   "route.unallocated.end.back.help2": "Keep walking back until something changes.",
   "route.unallocated.out": "Get out of the mine",
   "route.unallocated.out.help1": "The way out is the way you came down.",
-  "route.unallocated.out.help2": "Walk up the gallery. The blue arrow points to the entrance.",
+  "route.unallocated.out.help2": "Walk up the gallery. The blue arrow follows it to the entrance.",
   "route.unallocated.who": "Find out who is left on this server",
   "route.unallocated.who.help1": "There are people on the road. One of them is not moving.",
   "route.unallocated.who.help2": "Follow the blue arrow and walk up to the one with their back to you.",

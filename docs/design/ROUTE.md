@@ -7,7 +7,8 @@ prevails. His words: `docs/intent/`. One player first; several players together 
 ## Rules
 1. **A timer only adds guidance. The story advances through something the player did.** No timed death, no timed chapter change. The only
    countdown that can end the game is the one in step 13: always visible, announced before it starts, with time to spare.
-2. **One objective is always on screen** and stays until it is met, with direction and distance when it is a place. An action bar line is
+2. **One objective is always on screen** and stays until it is met, with direction and distance when it is a place. The arrow leads along what can be walked
+   (round the fountain, along the road, through the door, up the gallery), never through walls; the distance is what is left to walk. An action bar line is
    flavour, never the only instruction.
 3. **What the player has found stays on screen** (the contract's number, the process number, its name).
 4. **Every step can be repeated and has a way out** after dying, falling, leaving, closing the game or typing nonsense.

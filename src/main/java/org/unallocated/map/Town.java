@@ -23,6 +23,7 @@ final class Town {
     static final int PLAZA_X = -50, PLAZA_Z = 800, PLAZA_R = 21;
     /** Plaza gate, Noor's house and the foot of the mountain, in the order a player meets them. */
     static final double[][] LANTERN_ROAD = {{-32, 800}, {-18, 803}, {-4, 810}, {12, 812}, {28, 814}, {44, 816}, {58, 814}};
+    static final int NOOR_X = 23, NOOR_Z = 800, NOOR_W = 11, NOOR_D = 9;
     private static final double[][][] STREETS = {
         {{-50, 781}, {-46, 766}, {-34, 752}, {-26, 736}}, {{-50, 819}, {-54, 836}, {-48, 856}, {-34, 872}, {-12, 878}},
         {{-69, 797}, {-86, 790}, {-104, 778}, {-112, 760}}, {{-34, 752}, {-14, 756}, {4, 764}, {18, 776}}};
@@ -49,7 +50,7 @@ final class Town {
         road(LANTERN_ROAD, 2.1, true);
         for (double[][] street : STREETS) road(street, 1.6, false);
         // Noor's house stands beside the lantern road, with its door on the road.
-        House noor = new House(23, 800, 11, 9, Direction.SOUTH, PALETTES[2], "Noor", 1, 0);
+        House noor = new House(NOOR_X, NOOR_Z, NOOR_W, NOOR_D, Direction.SOUTH, PALETTES[2], "Noor", 1, 0);
         noor.ground(); houses.add(noor);
         arena(-92, 836); farms(-22, 852); farms(-8, 852);
         int owner = 0;
@@ -71,7 +72,13 @@ final class Town {
         places.put("self", feet(-4, 809)); places.put("self.road", feet(12, 812));
         int[][] souls = {{-44, 790}, {-20, 850}, {-58, 812}, {-42, 808}, {-52, 832}, {-38, 798}, {-84, 791}, {-17, 851}, {-24, 803}, {-92, 836}, {-36, 756}, {-60, 794}, {-6, 757}, {-46, 858}};
         for (int i = 0; i < souls.length; i++) places.put("soul." + i, feet(souls[i][0], souls[i][1]));
-        int n = 0; for (House house : houses) if (house != noor && house.wear < 3) places.put("bed." + n++, new BlockPos(house.x(house.w - 2, house.d - 3), house.base + 1, house.z(house.w - 2, house.d - 3)));
+        int n = 0; for (House house : houses) if (house != noor && house.wear < 3) {
+            places.put("bed." + n, new BlockPos(house.x(house.w - 2, house.d - 3), house.base + 1, house.z(house.w - 2, house.d - 3)));
+            // The way in, for the arrow: the spot in front of the door and the walls.
+            places.put("home." + n + ".step", feet(house.x(house.w / 2, -2), house.z(house.w / 2, -2)));
+            BlockPos a = new BlockPos(house.x(0, 0), house.base, house.z(0, 0)), b = new BlockPos(house.x(house.w - 1, house.d - 1), house.base, house.z(house.w - 1, house.d - 1));
+            places.put("home." + n + ".low", BlockPos.min(a, b)); places.put("home." + n++ + ".high", BlockPos.max(a, b));
+        }
         org.unallocated.UnallocatedMod.LOGGER.info("UNALLOCATED map houses={}", houses.size());
     }
     /** Feet position on whatever stands on a column now. */
@@ -98,7 +105,7 @@ final class Town {
         }
     }
 
-    private static List<double[]> trace(double[][] points) {
+    static List<double[]> trace(double[][] points) {
         List<double[]> out = new ArrayList<>();
         for (int i = 0; i + 1 < points.length; i++) {
             double[] a = points[Math.max(0, i - 1)], b = points[i], c = points[i + 1], d = points[Math.min(points.length - 1, i + 2)];
