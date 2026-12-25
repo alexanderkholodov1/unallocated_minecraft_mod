@@ -1,0 +1,1 @@
+{"required": true, "package": "org.unallocated.mixin.route", "compatibilityLevel": "JAVA_25", "mixins": ["RouteChatMixin", "RouteUseMixin", "RouteRespawnMixin", "PlayerInfoEntriesAccessor"], "injectors": {"defaultRequire": 1}}

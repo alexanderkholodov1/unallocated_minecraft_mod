@@ -85,7 +85,7 @@ public final class SessionState extends SavedData {
         if (!Double.isFinite(value) || value < 0) throw new IllegalArgumentException("Invalid temperature");
         temperature = value; setDirty();
     }
-    void tickClock() { if (active()) { ticks++; setDirty(); } }
+    public void tickClock() { if (active()) { ticks++; setDirty(); } }
     void moveTo(Act next) {
         if (!started) { started = true; sessionStartTick = ticks; }
         act = next; actStartTick = ticks; finished = false; setDirty();

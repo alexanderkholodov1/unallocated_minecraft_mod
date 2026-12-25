@@ -20,7 +20,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import org.unallocated.creature.Creatures;
 
 /**
  * One of the Reclaimer's threads: a listener stretched across the world. Touching it makes it vibrate, which the
@@ -60,6 +59,5 @@ public final class ThreadBlock extends Block {
         server.playSound(null, pos, UnallocatedContent.THREAD_VIBRATE, SoundSource.BLOCKS, loud ? 1.4F : 0.7F,
             0.75F + server.getRandom().nextFloat() * 0.5F);
         server.sendParticles(PULSE, pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5, loud ? 14 : 6, 0.45, 0.05, 0.45, 0.0);
-        Creatures.vibration(player, loud);
     }
 }
