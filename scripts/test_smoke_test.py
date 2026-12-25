@@ -149,10 +149,10 @@ class ReleaseArtifactTest(unittest.TestCase):
             digest = hashlib.sha256(jar.read_bytes()).hexdigest()
             checksum = jar.with_suffix('.jar.sha256'); checksum.write_text('wrong checksum')
             screenshots = root / '.tmp/smoke/client/screenshots'; screenshots.mkdir(parents=True)
-            for name in ['0001_story-scene.png', '0002_map-lobby.png', '0003_unallocated-title-button.png']:
+            for name in ['0001_route-scene.png', '0002_unallocated-intro.png', '0003_unallocated-server-list.png']:
                 (screenshots / name).write_bytes(b'\x89PNG\r\n\x1a\n')
-            earlier = root / '.tmp/smoke/client/screenshots-before-play'; earlier.mkdir()
-            (earlier / 'story-scene.png').write_bytes(b'old fixture capture')
+            earlier = root / '.tmp/smoke/client/screenshots-before-route'; earlier.mkdir()
+            (earlier / 'route-scene.png').write_bytes(b'old fixture capture')
             video = root / '.tmp/smoke/video/gameplay.mp4'; video.parent.mkdir(); video.write_bytes(b'video fixture')
             props = {'version': 'test', 'minecraft_version': '26.3', 'loader_version': '0.20.1'}
             with patch.object(smoke_test, 'ROOT', root), patch.object(smoke_test, 'SMOKE', root / '.tmp/smoke'), \
@@ -169,8 +169,8 @@ class ReleaseArtifactTest(unittest.TestCase):
             self.assertEqual((output / world.name).read_bytes(), expected_world)
             self.assertEqual((output / 'video/gameplay.mp4').read_bytes(), video.read_bytes())
             self.assertEqual({p.name for p in (output / 'screenshots').iterdir()},
-                             {'story-scene.png', 'map-lobby.png', 'unallocated-title-button.png'})
-            self.assertEqual((output / 'screenshots/story-scene.png').read_bytes(), b'\x89PNG\r\n\x1a\n')
+                             {'route-scene.png', 'unallocated-intro.png', 'unallocated-server-list.png'})
+            self.assertEqual((output / 'screenshots/route-scene.png').read_bytes(), b'\x89PNG\r\n\x1a\n')
             manifest = json.loads((output / 'release.json').read_text())
             self.assertEqual(set(manifest), {'version', 'minecraft', 'loader', 'fabric_api_bundled',
                                             'jar', 'sha256', 'world_zip', 'commit', 'run'})
@@ -392,14 +392,10 @@ class WatchdogTest(unittest.TestCase):
     def test_map_command_exception_fails_before_waiting_for_success_timeout(self):
         with self.assertRaisesRegex(RuntimeError, 'Game crash detected'):
             self.run_fixture(
-                "log.write_text('UNALLOCATED map command failed operation=build all\\nIllegalStateException: fixture\\n')\n"
+                "log.write_text('UNALLOCATED map authoring failed\\nIllegalStateException: fixture\\n')\n"
                 "time.sleep(20)\n",
-                required=('UNALLOCATED map built section=all',), timeout=1,
+                required=('UNALLOCATED map authored',), timeout=1,
             )
-
-    def test_story_validation_marker_is_fatal(self):
-        with self.assertRaisesRegex(RuntimeError, 'crash'):
-            self.run_fixture("log.write_text('UNALLOCATED story invalid story.json#/format: [bad-value] fixture')\n", required=())
 
     def test_ci_entrypoint_requests_all_three_client_phases(self):
         import smoke_test
@@ -407,34 +403,12 @@ class WatchdogTest(unittest.TestCase):
             smoke_test.main()
             client.assert_called_once_with(None, include_story=True)
 
-    def test_story_phase_requires_both_endings_and_every_capture(self):
+    def test_route_phase_requires_all_three_endings(self):
         phases = client_phases()
-        self.assertEqual(list(phases), ['first', 'restart', 'story', 'play'])
-        story = phases['story']
-        self.assertIn('story-example-sign', story['screenshots'])
-        self.assertIn('story-example-end', story['screenshots'])
-        for letter in ('a', 'b'):
-            self.assertIn('unallocated-story-farewell-' + letter, story['screenshots'])
-        for index, ending in enumerate(('EXAMPLE_A', 'EXAMPLE_B')):
-            self.assertTrue(any(f'run={index} ending={ending} complete' in line for line in story['evidence']))
-
-    def test_play_expectations_follow_synthetic_shipped_story(self):
-        import json
-        from smoke_test import play_checks
-        with TemporaryDirectory(dir=ROOT / '.tmp') as temp:
-            directory = Path(temp); (directory / 'chapters').mkdir()
-            (directory / 'story.json').write_text(json.dumps({'chapters': ['alpha', 'beta'],
-                'autoplay': {'time_scale': .5, 'runs': [{'ending': 'LEFT'}, {'ending': 'RIGHT'}]}}))
-            for chapter in ['alpha', 'beta']:
-                (directory / 'chapters' / (chapter + '.json')).write_text(json.dumps({
-                    'budget_seconds': 100, 'beats': [{'capture': {'name': chapter + '-shot'}}, {}]}))
-            checks = play_checks(directory)
-            for index, ending in enumerate(['LEFT', 'RIGHT']):
-                self.assertIn(f'UNALLOCATED story autoplay run={index} ending={ending} complete', checks['evidence'])
-                self.assertIn(f'unallocated-play-farewell-{index}', checks['screenshots'])
-            self.assertIn('story-alpha-shot', checks['screenshots'])
-            self.assertIn('story-beta-shot', checks['screenshots'])
-            self.assertEqual(checks['timeout'], 680)
+        self.assertEqual(list(phases), ['first', 'restart', 'route'])
+        for ending in ('COMPLETE', 'POISON', 'CONSUMED'):
+            self.assertIn(f'UNALLOCATED route: ending {ending} reached', phases['route']['evidence'])
+            self.assertTrue(any(name.startswith('route-' + ending.lower()) for name in phases['route']['screenshots']))
 
     def test_asynchronous_audio_failure_fails(self):
         with self.assertRaisesRegex(RuntimeError, 'crash'):
@@ -487,12 +461,12 @@ class WatchdogTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'screenshot'):
                 verify_screenshot(directory)
 
-    def test_title_screenshot_cannot_replace_map_tour(self):
+    def test_title_screenshot_cannot_replace_the_route(self):
         with TemporaryDirectory(dir=ROOT / '.tmp') as temp:
             directory = Path(temp)
             (directory / 'unallocated-title.png').write_bytes(b'\x89PNG\r\n\x1a\n')
-            with self.assertRaisesRegex(RuntimeError, 'map-lobby-spawn'):
-                verify_screenshot(directory, ('unallocated-title', 'map-lobby-spawn'))
+            with self.assertRaisesRegex(RuntimeError, 'route-complete-01-hub'):
+                verify_screenshot(directory, ('unallocated-title', 'route-complete-01-hub'))
 
     def test_core_commands_wait_for_fresh_game_log_evidence(self):
         self.run_fixture(

@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SMOKE = ROOT / '.tmp' / 'smoke'
 FATAL = re.compile(
     r'Encountered an unexpected exception|Exception in thread|'
-    r'A fatal error has been detected|Crash report saved|Mixin apply.*failed|UNALLOCATED map command failed|UNALLOCATED story invalid|UNALLOCATED story build failed|'
+    r'A fatal error has been detected|Crash report saved|Mixin apply.*failed|UNALLOCATED map authoring failed|'
     r'Failed to load sound|Unable to play (?:unknown|empty) soundEvent|Error loading sound', re.I
 )
 # In-game feature self-tests report failure in the game log; fail at once instead of waiting for the deadline.
@@ -402,60 +402,17 @@ def server(with_fabric_api=False):
                 raise
     print(f'Installed player JAR SHA-256: {expected}', flush=True)
     command = [java, '-Xms256M', '-Xmx1G', '-Djava.awt.headless=true', f'-Djava.io.tmpdir={temp}',
-               '-Dunallocated.story.dir=' + str(ROOT / 'src/clientSmoke/resources/story-regression'),
                '-jar', str(launcher), 'nogui']
     startup = server_evidence(with_fabric_api)
-    entered = r'UNALLOCATED act=LOBBY enter t=0'
-    status = ''
-    if not expects_rejection(api_version):
-        story_dir = ROOT / 'src/clientSmoke/resources/story-regression'
-        story = json.loads((story_dir / 'story.json').read_text())
-        chapters = [json.loads((story_dir / 'chapters' / f'{name}.json').read_text()) for name in story['chapters']]
-        startup = server_evidence(with_fabric_api) + [rf'UNALLOCATED story loaded chapters={len(chapters)} beats={sum(len(c["beats"]) for c in chapters)} endings={len(story["endings"])} format=1']
-        console_prefix = 'server-with-api' if with_fabric_api else 'server'
-        entered = r'UNALLOCATED act=LOBBY enter t=0'
-        status = (r'UNALLOCATED status act=LOBBY started=true finished=false elapsedTicks=0 '
-                  rf'budgetTicks={int(chapters[0]["budget_seconds"] * 20)} checkpoint={re.escape(str(chapters[0]["checkpoint"]).replace(chr(39), chr(34)))}')
+    # Any other world stays an ordinary world: the mod is there, the story is not.
+    status = r'UNALLOCATED status CONTRACT no story here'
     monitor(
-        command, directory, SMOKE / f'{name}-console.log', startup + [entered, status, r'UNALLOCATED bait selftest passed'],
+        command, directory, SMOKE / f'{name}-console.log', startup + [status, r'UNALLOCATED bait selftest passed'],
         timeout=120, stop_when_ready=not expects_rejection(api_version), startup_required=startup,
         command_steps=[] if expects_rejection(api_version) else [
-            ('unallocated build all', [r'UNALLOCATED map built section=all', r'UNALLOCATED map verified section=all']),
-            ('unallocated mapcheck rebuild', [r'UNALLOCATED map regeneration verified sections=5']),
-            ('unallocated act LOBBY', [entered]), ('unallocated status', [status]),
-            ('unallocated story check', [r'UNALLOCATED story check ok']),
-            ('ubait selftest', [r'UNALLOCATED bait selftest passed'])],
+            ('unallocated status', [status]), ('ubait selftest', [r'UNALLOCATED bait selftest passed'])],
         expected_rejection=api_version if expects_rejection(api_version) else None,
     )
-    if expects_rejection(api_version):
-        return
-    # Dedicated startup overrides world mode/difficulty from this file. Authoring must persist it too.
-    saved_properties = dict(line.split('=', 1) for line in read(directory / 'server.properties').splitlines()
-                            if '=' in line and not line.startswith('#'))
-    for key, expected_value in {'gamemode': 'adventure', 'difficulty': 'normal'}.items():
-        if saved_properties.get(key) != expected_value:
-            raise RuntimeError(f'Map setting not persisted: {key} expected={expected_value} found={saved_properties.get(key)}')
-    if with_fabric_api:
-        return  # Coexistence check stays a single process; clean one-JAR smoke proves reload.
-    # A second real server process must load SavedData, not a leftover Java/static object.
-    # Preserve the first log as evidence and require entirely fresh startup/reload markers.
-    latest = directory / 'logs' / 'latest.log'
-    shutil.copyfile(latest, directory / 'logs' / 'core-before-reload.log')
-    latest.unlink()
-    monitor(
-        command, directory, SMOKE / 'server-reload-console.log', startup + [status],
-        timeout=120, stop_when_ready=True, startup_required=startup,
-        command_steps=[('unallocated mapcheck', [r'UNALLOCATED map verified section=all']),
-                       ('unallocated status', [status])],
-    )
-    assert 'UNALLOCATED act=LOBBY enter' not in read(latest), 'Reload unexpectedly restarted the act'
-    latest.unlink()
-    example_command = [part for part in command if not part.startswith('-Dunallocated.story.dir=')]
-    example_command = example_command[:1] + ['-Dunallocated.story.dir=' + str(ROOT / 'src/test/resources/story-fixtures/valid/example')] + example_command[1:]
-    monitor(example_command, directory, SMOKE / 'server-story-example-console.log',
-            server_evidence() + [r'UNALLOCATED story loaded chapters=2 beats=7 endings=2 format=1', r'UNALLOCATED story check ok'],
-            timeout=120, stop_when_ready=True, startup_required=server_evidence(),
-            command_steps=[('unallocated story check', [r'UNALLOCATED story check ok'])])
 
 
 BAIT_SCREENSHOTS = (
@@ -490,33 +447,11 @@ def audio_evidence():
     return required
 
 
-def play_checks(story_directory=None):
-    """Derive content expectations, without encoding chapter/ending/capture names in CI."""
-    directory = story_directory or ROOT / 'src/main/resources/data/unallocated/story'
-    story = json.loads((directory / 'story.json').read_text())
-    chapters = [json.loads((directory / 'chapters' / f'{name}.json').read_text())
-                for name in story['chapters']]
-    runs = story['autoplay']['runs']
-    evidence = [r'UNALLOCATED smoke: play all shipped runs verified',
-                r'UNALLOCATED smoke: play finished save preserved and new copy opened']
-    screenshots = ['unallocated-title-button', 'unallocated-connecting']
-    for index, run in enumerate(runs):
-        evidence += [r'UNALLOCATED smoke: world authored template pocket exists',
-                     rf'UNALLOCATED story autoplay run={index} ending={re.escape(run["ending"])} complete',
-                     rf'UNALLOCATED smoke: play run={index} armed unstarted Adventure cheats=false first={re.escape(story["chapters"][0])}',
-                     rf'UNALLOCATED smoke: play run={index} farewell and title verified']
-        screenshots += [f'unallocated-play-farewell-{index}', f'unallocated-play-title-{index}']
-    capture_names = sorted({beat['capture']['name'] for chapter in chapters
-                            for beat in chapter['beats'] if 'capture' in beat})
-    screenshots += ['story-' + name for name in capture_names]
-    evidence += [rf'UNALLOCATED story capture={re.escape(name)}(?:\s|$)' for name in capture_names]
-    seconds = sum(chapter['budget_seconds'] for chapter in chapters) * story['autoplay']['time_scale']
-    return {'evidence': evidence, 'screenshots': screenshots,
-            'timeout': int(120 + len(runs) * (seconds + 180))}
+ENDINGS = ('COMPLETE', 'POISON', 'CONSUMED')
 
 
 def client_phases():
-    """Four real client processes share the accepted contract and options."""
+    """Three real client processes share the accepted contract and options."""
     title = r'UNALLOCATED smoke: title screen reached from player JAR\.'
     modules = r'UNALLOCATED smoke: bundled Fabric API modules verified; screen hook verified\.'
     return {
@@ -525,22 +460,13 @@ def client_phases():
             'evidence': [
                 r'UNALLOCATED smoke: contract first start, data list, typed and clicked acceptance verified\.',
                 modules, title, *audio_evidence(),
-                r'UNALLOCATED smoke: core armed join, no-cheats rescue guards, client act sync and single-player reload verified\.',
                 r'UNALLOCATED interface smoke: effects rendered; options untouched byte-for-byte after world exit\.',
                 r'UNALLOCATED bait step=2/2',
                 r'UNALLOCATED bait screamer shown',
                 r'UNALLOCATED spyglass smoke: three looks, closer each time, screamer, figure gone\.',
-                r'UNALLOCATED smoke: map tour completed\.',
                 r'UNALLOCATED smoke: launcher GUI scales, continue and new copies verified',
-                r'UNALLOCATED ending=SERVER_CLOSED',
-                r'UNALLOCATED smoke: ending save reloaded as finished; options and receipt unchanged; splash reset\.',
-                r'UNALLOCATED smoke: ending command showed vanilla disconnect and returned to title with changed splash\.',
             ],
             'screenshots': ['unallocated-contract', 'unallocated-contract-uses', 'unallocated-title-first',
-                            'unallocated-ending-disconnect', 'unallocated-ending-title',
-                            'unallocated-ending-command-disconnect', 'unallocated-ending-command-title',
-                            'map-lobby-spawn', 'map-lobby-board', 'map-hill-bait_path', 'map-hill-view', 'map-path-midpoint',
-                            'map-base-entrance', 'map-base-theft_zone', 'map-mine-entrance', 'map-mine-threshold',
                             *[f'unallocated-interface-{effect}' for effect in
                               ('splash', 'loading', 'f3', 'advancement', 'sign', 'death')],
                             *BAIT_SCREENSHOTS],
@@ -554,28 +480,13 @@ def client_phases():
             'screenshots': ['unallocated-title-restart'],
             'timeout': 240,
         },
-        'story': {
-            'evidence': [modules, title,
-                r'UNALLOCATED smoke: contract skipped on second process with saved acceptance\.',
-                r'UNALLOCATED story autoplay run=0 ending=EXAMPLE_A complete',
-                r'UNALLOCATED story autoplay run=1 ending=EXAMPLE_B complete',
-                r'UNALLOCATED smoke: story both endings, captures, options and receipt verified\.',
-                r'UNALLOCATED story autoplay run=0 ending=SERVER_CLOSED complete',
-                r'UNALLOCATED smoke: world fresh pocket, copy blocks, block entities and force tickets verified',
-                r'UNALLOCATED smoke: world corruption job and cursor restored',
-                r'UNALLOCATED smoke: world resume player registered and live',
-                r'UNALLOCATED smoke: world pocket round trip and corruption completion verified',
-                r'UNALLOCATED smoke: world fixture ending, pocket capture and reload verified',
-                r'UNALLOCATED smoke: world creature body restored and excluded from save',
-                r'UNALLOCATED smoke: world vanilla summon SNBT and despawn verified',
-                r'UNALLOCATED smoke: world creature seen, chase, caught and despawn verified',
-            ],
-            'screenshots': ['story-example-sign', 'story-example-end',
-                            'unallocated-story-farewell-a', 'unallocated-story-farewell-b',
-                            'story-world-pocket', 'story-world-creature', 'unallocated-story-world-farewell'],
-            'timeout': 300,
+        # RouteSmokeTest: the shipped world to each ending, with every step interrupted.
+        'route': {
+            'evidence': [title, *(rf'UNALLOCATED route: ending {ending} reached' for ending in ENDINGS)],
+            'screenshots': ['unallocated-intro', 'unallocated-server-list', 'route-complete-01-hub', 'route-complete-06-corrupted',
+                            'route-poison-04-white-room', 'route-consumed-06-last-seconds'],
+            'timeout': 1500,
         },
-        'play': play_checks(),
     }
 
 
@@ -678,10 +589,10 @@ def release_bundle():
     for source in (jar, checksum, WORLD_ZIP): shutil.copyfile(source, output / source.name)
     screenshots = output / 'screenshots'; screenshots.mkdir()
     for source in sorted((SMOKE / 'client').rglob('*.png')):
-        match = re.search(r'(story-|map-|unallocated-title-button|unallocated-connecting).*\.png$', source.name)
+        match = re.search(r'(route-|unallocated-intro|unallocated-server-list).*\.png$', source.name)
         if match:
             target = screenshots / match.group()
-            if not target.exists() or 'screenshots-before-play' not in source.parts:
+            if not target.exists() or 'screenshots-before-route' not in source.parts:
                 shutil.copyfile(source, target)
     video = SMOKE / 'video/gameplay.mp4'
     if video.is_file():
@@ -710,12 +621,12 @@ def client(with_fabric_api=None, *, include_story=False):
     receipt = directory / 'unallocated' / 'contract.properties'
     original = None
     for phase, checks in client_phases().items():
-        if phase in ('story', 'play') and not include_story:
+        if phase == 'route' and not include_story:
             continue  # Preserve the reusable two-process contract check; CI explicitly runs all phases.
-        if phase == 'play':
-            # A fixture capture with the same name must never satisfy shipped-story evidence.
-            (directory / 'screenshots').rename(directory / 'screenshots-before-play')
-        recorder = VideoRecorder(directory) if phase == 'play' and api_version is None else None
+        if phase == 'route':
+            # A fixture capture with the same name must never satisfy shipped-route evidence.
+            (directory / 'screenshots').rename(directory / 'screenshots-before-route')
+        recorder = VideoRecorder(directory) if phase == 'route' and api_version is None else None
         if recorder: recorder.start()
         try:
             monitor(
@@ -731,7 +642,7 @@ def client(with_fabric_api=None, *, include_story=False):
             # The launcher/Gradle command runs at repo root; game evidence lives in runDir.
             # Same real game directory, new JVM, no stale log evidence.
             game_directory=directory,
-            on_log=(lambda log: recorder.stop() if 'UNALLOCATED smoke: play all shipped runs verified' in log else None) if recorder else None,
+            on_log=(lambda log: recorder.stop() if 'UNALLOCATED route: ending CONSUMED reached' in log else None) if recorder else None,
             )
         finally:
             if recorder: recorder.stop()
@@ -747,13 +658,13 @@ def client(with_fabric_api=None, *, include_story=False):
                            for path in directory.rglob(f'*{screenshot}.png')):
                     raise RuntimeError(f'Missing contract screenshot: {screenshot}')
             else:
-                verify_screenshot(directory / 'screenshots' if phase == 'play' else directory, screenshot)
+                verify_screenshot(directory / 'screenshots' if phase == 'route' else directory, screenshot)
         if phase == 'first':
             original = receipt.read_bytes()
             (directory / 'logs').rename(directory / 'logs-first')
         elif receipt.read_bytes() != original:
             raise RuntimeError('Second start rewrote the original acceptance')
-        if phase in ('restart', 'story') and include_story:
+        if phase == 'restart' and include_story:
             (directory / 'logs').rename(directory / f'logs-{phase}')
     props = properties()
     verify_mod_directory(directory / 'mods', {
