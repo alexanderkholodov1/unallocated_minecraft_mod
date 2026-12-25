@@ -93,6 +93,28 @@ final class Site {
             if (s.is(BlockTags.LOGS)) fell(new BlockPos(x, y, z)); else if (plant(s)) set(x, y, z, Blocks.AIR);
         }
     }
+    /** Fills natural caves and shafts under the town: nobody should fall into a hole that is not part of the story. */
+    int seal(int minX, int maxX, int minZ, int maxZ) {
+        int filled = 0;
+        for (int x = minX; x <= maxX; x++) for (int z = minZ; z <= maxZ; z++) {
+            List<Integer> around = new ArrayList<>(); for (int i = -8; i <= 8; i += 4) for (int j = -8; j <= 8; j += 4) around.add(ground(x + i, z + j));
+            around.sort(null); int usual = around.get(around.size() / 2), top = ground(x, z);
+            if (top < usual - 5) {
+                boolean lake = !get(x, top + 1, z).getFluidState().isEmpty() && get(x, usual, z).isAir() && top > usual - 12;
+                if (!lake) { for (int y = top; y < usual - 1; y++) set(x, y, z, Blocks.STONE); set(x, usual - 1, z, Blocks.DIRT); set(x, usual, z, Blocks.GRASS_BLOCK); ground.put(key(x, z), usual); top = usual; filled++; }
+            }
+            for (int y = top - 1; y > 20; y--) { BlockState s = get(x, y, z); if (s.isAir() || !s.getFluidState().isEmpty() || !s.isSolid()) { level.setBlock(new BlockPos(x, y, z), Blocks.STONE.defaultBlockState(), FLAGS); filled++; } }
+        }
+        return filled;
+    }
+    /** Adds rock on top of a column, as part of the land from now on. */
+    void raise(int x, int z, int top, Block block) {
+        int natural = ground(x, z); clearAbove(x, z, natural + 1);
+        for (int y = natural; y < top; y++) set(x, y, z, pick(x, y, z, Blocks.STONE, Blocks.STONE, Blocks.ANDESITE, Blocks.STONE, Blocks.COBBLESTONE));
+        set(x, top, z, block); ground.put(key(x, z), top);
+    }
+    /** Fells the tree rooted on this column, if there is one. */
+    void thin(int x, int z) { int y = ground(x, z) + 1; BlockPos pos = new BlockPos(x, y, z); if (get(x, y, z).is(BlockTags.LOGS) && !touched.contains(pos)) fell(pos); }
     private void fell(BlockPos start) {
         ArrayDeque<BlockPos> queue = new ArrayDeque<>(List.of(start)); Set<BlockPos> logs = new HashSet<>(List.of(start));
         while (!queue.isEmpty() && logs.size() < 220) {

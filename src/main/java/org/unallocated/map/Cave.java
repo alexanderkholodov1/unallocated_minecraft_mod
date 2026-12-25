@@ -16,11 +16,12 @@ final class Cave {
 
     Cave(Site site, Map<String, BlockPos> places) {
         this.site = site; this.places = places;
-        mouth = (int) Math.round(site.soft(58, 814, 4)) + 1; shape = new MineShape(mouth);
+        mouth = site.ground(56, 814) + 1; shape = new MineShape(mouth);
     }
 
     void build() {
         int minX = 56, maxX = MineShape.START_X + MineShape.PERIOD * MineShape.COPIES + 6, minZ = 800, maxZ = 886;
+        crag();
         // Solid rock all around first, so no natural cave, water or lava ever meets the gallery.
         for (int x = minX; x <= maxX; x++) for (int z = minZ; z <= maxZ; z++) {
             boolean deep = x >= MineShape.START_X - 2;
@@ -28,7 +29,7 @@ final class Cave {
                 MineShape.Sample s = shape.nearest(x + 0.5, y, z + 0.5); if (s == null) continue;
                 double side = Math.hypot(x + 0.5 - s.x(), z + 0.5 - s.z()), up = y - s.y();
                 if (side > s.r() + 5 || up > 9 || up < (deep ? -MineShape.SHAFT_DEPTH - 3 : -6)) continue;
-                if (y > site.ground(x, z) - (deep ? 0 : 1)) continue;
+                if (y > site.ground(x, z) - (deep || x < 68 ? 0 : 1)) continue;
                 carve(x, y, z, s, side, up);
             }
         }
@@ -58,6 +59,16 @@ final class Cave {
         if (now.getBlock() != block) site.set(x, y, z, block);
     }
 
+    /** The rock the mine goes into: a crag at the foot of the mountain, steep over the mouth and long behind it. */
+    private void crag() {
+        for (int x = 60; x <= 106; x++) for (int z = 790; z <= 842; z++) {
+            double wave = Site.noise(x, 21, z, 9) - 0.5, side = (z - 815 + wave * 7) / 13, front = Math.clamp((x - 60.2 + wave * 3) / 4.5, 0, 1), rest = Math.clamp((104 - x) / 30.0, 0, 1);
+            double high = 12.5 * front * front * (3 - 2 * front) * rest * rest * (3 - 2 * rest) * Math.exp(-side * side) + Site.noise(x, 5, z, 4) * 2 - 1.4;
+            if (high < 1) continue;
+            boolean grown = x > 70 && Site.noise(x, 8, z, 6) > 0.42;
+            site.raise(x, z, site.ground(x, z) + (int) high, grown ? Blocks.GRASS_BLOCK : Site.pick(x, 6, z, Blocks.STONE, Blocks.ANDESITE, Blocks.MOSSY_COBBLESTONE, Blocks.STONE, Blocks.COBBLESTONE));
+        }
+    }
     private void entrance() {
         for (int k = 0; k < 3; k++) {
             int x = 59 + k * 4; var s = shape.nearest(x, mouth, 814); int z = (int) Math.floor(s.z()), y = (int) Math.floor(s.y() + 0.25);

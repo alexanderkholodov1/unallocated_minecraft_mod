@@ -57,6 +57,11 @@ final class Town {
         // Every column is in place; now everything that stands on them.
         for (House house : houses) house.raise();
         noor.furnishNoor();
+        // The town has more sky than the woods around it, and nothing grows against its roads.
+        for (int x = -118; x <= 62; x++) for (int z = 728; z <= 892; z++) {
+            boolean beside = false; for (int i = -4; i <= 4 && !beside; i += 2) for (int j = -4; j <= 4 && !beside; j += 2) beside = !site.free(x + i, z + j);
+            if (beside || Site.hash(x >> 2, 3, z >> 2) < 0.55) site.thin(x, z);
+        }
         plazaBuildings();
         tower(-68, 782, 13, "tower.clock"); tower(-30, 820, 11, "tower.watch");
         double[] gate = LANTERN_ROAD[0];

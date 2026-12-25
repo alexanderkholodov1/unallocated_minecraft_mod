@@ -104,7 +104,7 @@ public final class IntroScreen extends Screen {
         }
     }
 
-    /** One row of a multiplayer list, as the abandoned server shows itself: 0/20, yet names on hover. */
+    /** One row of a multiplayer list, as the abandoned server shows itself: 0/500, yet names on hover. */
     private void serverRow(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         int w = Math.min(305, width - 40);
         int left = (width - w) / 2;
@@ -117,7 +117,7 @@ public final class IntroScreen extends Screen {
         graphics.text(font, Component.literal("ValleCraft Network"), left + 36, top + 1, 0xFFFFFFFF, false);
         graphics.text(font, Component.translatable("intro.unallocated.motd.0"), left + 36, top + 12, 0xFFAAAAAA, false);
         graphics.text(font, Component.translatable("intro.unallocated.motd.1"), left + 36, top + 22, 0xFF7F7F7F, false);
-        Component count = Component.literal("0/20");
+        Component count = Component.literal("0/500");
         int countX = left + w - font.width(count) - 14;
         graphics.text(font, count, countX, top + 1, 0xFFAAAAAA, false);
         for (int bar = 0; bar < 5; bar++) {
