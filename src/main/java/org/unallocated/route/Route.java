@@ -202,6 +202,12 @@ public final class Route {
             if (t.wraps == 1 && t.deaths == 0) Say.bar(p, "route.unallocated.loop.again"); if (t.wraps == 2 && t.deaths == 0) Say.bar(p, "route.unallocated.loop.same");
             UnallocatedMod.LOGGER.info("UNALLOCATED mine wrap={}", t.wraps); return;
         }
+        // Whoever runs clear of it the first time does not get away: the floor keeps going under them.
+        if (state.hole != null && !t.fell && t.deaths == 0 && p.onGround() && time % 9 == 0) {
+            Vec3 ahead = p.position().add(p.getKnownMovement().multiply(6, 0, 6)); int u = Math.floorMod((int) Math.floor(ahead.x) - MineShape.START_X, MineShape.PERIOD);
+            for (int copy = 0; copy < MineShape.COPIES; copy++) dig(server.overworld(), new BlockPos(MineShape.START_X + u + copy * MineShape.PERIOD, MineShape.START_Y, (int) Math.floor(ahead.z)), -MineShape.SHAFT_DEPTH, 1);
+            p.level().playSound(null, p.blockPosition(), SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 1.6F, 0.5F); return;
+        }
         // Turning back is what opens it. Someone who only ever walks on gets there too, later.
         double along = p.getX() + t.wraps * MineShape.PERIOD; t.best = Math.max(t.best, along);
         boolean seen = t.wraps > 0 || t.best > MineShape.START_X + 1.6 * MineShape.PERIOD;
@@ -214,7 +220,7 @@ public final class Route {
     }
     /** Opens the same shaft in every copy of the stretch, so it is still there whichever way anyone comes back. */
     private void breakFloor(ServerPlayer p) {
-        Vec3 ahead = p.position().add(p.getDeltaMovement().multiply(4, 0, 4)); ServerLevel level = server.overworld();
+        Vec3 ahead = p.position().add(p.getKnownMovement().multiply(6, 0, 6)); ServerLevel level = server.overworld();
         double u = Math.floorMod((int) Math.floor(ahead.x) - MineShape.START_X, MineShape.PERIOD) + 0.5; int z = (int) Math.floor(ahead.z);
         state.hole = new BlockPos(MineShape.START_X + (int) u, MineShape.START_Y, z); state.setDirty();
         for (int copy = 0; copy < MineShape.COPIES; copy++) dig(level, state.hole.offset(copy * MineShape.PERIOD, 0, 0), -MineShape.SHAFT_DEPTH, 1);
@@ -226,7 +232,7 @@ public final class Route {
         UnallocatedMod.LOGGER.info("UNALLOCATED mine floor breaks at {}", state.hole.toShortString());
     }
     private static void dig(ServerLevel level, BlockPos hole, int from, int to) {
-        for (int y = from; y <= to; y++) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) if (Math.hypot(x, z) < 2.3) level.setBlock(hole.offset(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        for (int y = from; y <= to; y++) for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) if (Math.hypot(x, z) < 2.9) level.setBlock(hole.offset(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
     /** The two worlds meet in the dark of the shaft: same place, same speed, same look. */
     private void falling(ServerPlayer p, Traveler t) {
