@@ -303,7 +303,21 @@ public final class Route {
 
     // ------------------------------------------------------------------ what the screen and the keys ask for
     /** "Not yet" on the death screen: stay dead, where you fell. */
-    public static void stay(ServerPlayer p) { Route r = of(p.level().getServer()); if (r != null && !p.isAlive() && r.traveler(p).deaths > 0) { r.traveler(p).staying = true; r.state.setDirty(); } }
+    public static void stay(ServerPlayer p) {
+        Route r = of(p.level().getServer()); if (r == null || p.isAlive()) return;
+        if (r.traveler(p).deaths > 0) { r.traveler(p).staying = true; r.state.setDirty(); }
+        // Asked for here and not by the client: two messages may be handled in the other order, and the player would wake up alive.
+        p.connection.handleClientCommand(new net.minecraft.network.protocol.game.ServerboundClientCommandPacket(net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
+    }
+    /** "I'm stuck" in the pause menu: open ground on the same side, with the same goal. Never skips anything. */
+    public static void stuck(ServerPlayer p) {
+        Route r = of(p.level().getServer()); if (r == null || !p.isAlive()) return; Traveler t = r.traveler(p);
+        if (t.taken >= 0 || t.crack >= 0 || t.falling > 0 || r.state.fight.ordinal() >= Fight.COMPLETE.ordinal()) return;
+        if (r.state.fight != Fight.NONE) { r.fight.toSquare(p); return; }
+        boolean below = p.level() == r.pocket(); if (below && !t.dead) t.out = true;
+        BlockPos at = r.state.place(below ? "self.road" : t.diary ? "noor.house" : "spawn"); Say.cover(p, 0, 1, 8, 14);
+        Say.move(p, below ? r.pocket() : r.server.overworld(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, -90, 0); r.state.setDirty();
+    }
     /** Where the next body appears. Decided before it exists, so nobody ever sees the wrong place first. */
     public static @Nullable TeleportTransition respawn(ServerPlayer p) {
         Route r = of(p.level().getServer()); if (r == null) return null; Traveler t = r.traveler(p); if (p.isAlive()) return null;

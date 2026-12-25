@@ -41,8 +41,7 @@ abstract class InterfaceDeathPuppetMixin extends Screen {
         unallocated$age = 0; unallocated$escapes = 0;
         unallocated$stay = addRenderableWidget(Button.builder(Component.translatable("death.unallocated.not_yet"), button -> {
                 button.active = false;
-                player.connection.sendCommand("unallocated puppet");
-                player.respawn();
+                player.connection.sendCommand("unallocated puppet"); // the server brings the body back itself
             }).bounds(width / 2 - 100, height / 4 + 120, 200, 20).build());
         unallocated$stay.active = false;
         unallocated$stay.visible = false;

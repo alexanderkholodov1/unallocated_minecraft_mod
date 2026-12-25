@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** No player may ever be stuck: in a session the pause menu always offers the rescue (/unallocated next). */
+/** No player may ever be stuck: in a session the pause menu always offers the rescue (/unallocated stuck). */
 @Mixin(PauseScreen.class)
 abstract class InterfacePauseStuckMixin extends Screen {
     protected InterfacePauseStuckMixin(Component title) { super(title); }
@@ -21,7 +21,7 @@ abstract class InterfacePauseStuckMixin extends Screen {
         if (act == org.unallocated.core.Act.CONTRACT || act == org.unallocated.core.Act.EPILOGUE) return;
         addRenderableWidget(Button.builder(Component.translatable("pause.unallocated.stuck"), button -> {
             Minecraft client = Minecraft.getInstance();
-            if (client.getConnection() != null) client.getConnection().sendCommand("unallocated next");
+            if (client.getConnection() != null) client.getConnection().sendCommand("unallocated stuck");
             client.gui.setScreen(null);
         }).bounds(8, 8, 140, 20).build());
     }
