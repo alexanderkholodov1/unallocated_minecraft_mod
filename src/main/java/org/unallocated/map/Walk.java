@@ -10,6 +10,7 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -82,6 +83,7 @@ final class Walk {
         for (double d = 0; d <= far - close; d += 0.2) {
             int x = (int) Math.floor(from.x + (to.x - from.x) * d / far), z = (int) Math.floor(from.z + (to.z - from.z) * d / far); double best = 1e9;
             for (int half = (int) Math.round(feet * 2) + 2; half >= feet * 2 - 5; half--) if (seen.contains(new Node(x, z, half)) && Math.abs(half / 2.0 - feet) < Math.abs(best - feet)) best = half / 2.0;
+            if (best > 1e8 && (at(x, (int) feet, z).is(BlockTags.LOGS) || at(x, (int) feet + 1, z).is(BlockTags.LOGS))) continue; // a tree: anyone walks round it
             if (best > 1e8) return x + ", " + (int) feet + ", " + z; feet = best;
         }
         return null;

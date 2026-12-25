@@ -75,8 +75,8 @@ public final class Builder {
         java.util.function.BiConsumer<String, String> tell = (name, stop) -> { if (stop != null && !missing.contains("arrow to " + name + " " + stop)) missing.add("arrow to " + name + " " + stop); };
         Vec3 spawn = Vec3.atBottomCenterOf(places.get("spawn"));
         for (double z = -6; z <= 6; z += 2) tell.accept("house", town.follow(way, spawn.add(0, 0, z), house, true));
-        // In front of Noor's house and inside it. Only a lamp post by the wall may stand in the way.
-        for (int x = -10; x <= 10; x += 2) for (int z = -10; z <= 6; z += 2) if (z >= 0 && x < 4 || z > 0 || Math.abs(x) < 5 && z < 0) { Vec3 near = Vec3.atBottomCenterOf(house.offset(x, 0, z)); tell.accept("diary", town.follow(way, near, diary, true)); tell.accept("mine", town.follow(way, near, inside, true)); }
+        // All round Noor's house and inside it.
+        for (int x = -10; x <= 10; x += 2) for (int z = -16; z <= 6; z += 2) { Vec3 near = Vec3.atBottomCenterOf(house.offset(x, 0, z)); tell.accept("diary", town.follow(way, near, diary, true)); tell.accept("mine", town.follow(way, near, inside, true)); }
         BlockPos nearest = null;
         for (int n = 0; places.containsKey("bed." + n); n++) {
             BlockPos bed = places.get("bed." + n), step = places.get("home." + n + ".step"); if (nearest == null || bed.distToCenterSqr(spawn) < nearest.distToCenterSqr(spawn)) nearest = bed;
