@@ -33,8 +33,9 @@ final class Pocket {
         for (Block b : List.of(Blocks.OAK_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.BIRCH_PLANKS)) put(0.3, b, Blocks.DARK_OAK_PLANKS, Blocks.STRIPPED_DARK_OAK_WOOD, Blocks.AIR);
         for (Block b : List.of(Blocks.STONE_BRICKS, Blocks.POLISHED_ANDESITE)) put(0.45, b, Blocks.CRACKED_STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS, Blocks.TUFF);
         for (Block b : List.of(Blocks.STONE, Blocks.COBBLESTONE)) put(0.4, b, Blocks.COBBLED_DEEPSLATE, Blocks.TUFF, Blocks.MOSSY_COBBLESTONE);
-        for (Block b : List.of(Blocks.GLASS_PANE, Blocks.LANTERN, Blocks.WALL_TORCH, Blocks.WHEAT, Blocks.CARROTS)) put(0.6, b, Blocks.AIR);
+        for (Block b : List.of(Blocks.GLASS_PANE, Blocks.WALL_TORCH, Blocks.WHEAT, Blocks.CARROTS)) put(0.6, b, Blocks.AIR);
         for (Block b : List.of(Blocks.WOOL.pick(DyeColor.RED), Blocks.WOOL.pick(DyeColor.BLUE), Blocks.WOOL.pick(DyeColor.LIME), Blocks.WOOL.pick(DyeColor.YELLOW), Blocks.WOOL.pick(DyeColor.WHITE))) put(0.5, b, Blocks.WOOL.pick(DyeColor.GRAY), Blocks.WOOL.pick(DyeColor.BLACK));
+        put(1, Blocks.LANTERN, Blocks.SOUL_LANTERN);
         put(1, Blocks.WATER, UnallocatedContent.ROT, Blocks.CONCRETE.pick(DyeColor.BLACK));
     }
     private void put(double ratio, Block from, Block... to) { rot.put(from, to); ratios.put(from, ratio); }

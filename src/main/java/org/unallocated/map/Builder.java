@@ -62,6 +62,8 @@ public final class Builder {
         Walk below = under(pocket);
         var under = new LinkedHashMap<String, BlockPos>(); for (String name : java.util.List.of("mine.end", "mine.mouth", "self", "self.road", "plaza.gate", "spawn", "tower.clock", "tower.watch")) under.put(name, places.get(name));
         var missing = new java.util.ArrayList<String>(); town.unreachable(above).forEach(n -> missing.add("above " + n)); below.unreachable(under).forEach(n -> missing.add("below " + n));
+        var easy = new LinkedHashMap<String, BlockPos>(); for (String name : java.util.List.of("noor.house", "noor.diary", "mine.mouth", "mine.inside", "mine.end")) easy.put(name, places.get(name));
+        new Walk(level, -145, 128, 695, 905).noJump().from(places.get("spawn")).unreachable(easy).forEach(n -> missing.add("without jumping " + n));
         UnallocatedMod.LOGGER.info("UNALLOCATED walk above={} below={}", town.size(), below.size());
         if (!missing.isEmpty()) throw new IllegalStateException("Cannot be reached on foot: " + missing);
     }
