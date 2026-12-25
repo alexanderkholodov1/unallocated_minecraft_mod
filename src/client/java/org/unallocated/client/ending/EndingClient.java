@@ -16,14 +16,16 @@ import org.unallocated.ending.EndingText;
 
 /** Remembers which ending was reached until the title screen has shown it. Nothing is written to disk. */
 public final class EndingClient {
-    private static boolean splash; private static String id = "";
+    private static boolean splash, closing; private static String id = "";
     private EndingClient() {}
     public static void initialize() {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> { splash = false; id = ""; });
-        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> { if (screen instanceof TitleScreen && splash) ((TitleSplashAccessor) screen).unallocated$splash(new SplashRenderer(splash())); });
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> { if (screen instanceof TitleScreen) closing = false; if (screen instanceof TitleScreen && splash) ((TitleSplashAccessor) screen).unallocated$splash(new SplashRenderer(splash())); });
     }
     public static boolean hasEndingSplash() { return splash; }
-    public static void story(String ending) { id = ending; }
+    public static void story(String ending) { id = ending; closing = true; }
+    /** True once, for the first screen after the last scene. */
+    public static boolean takeClosing() { boolean was = closing; closing = false; return was; }
     public static Component splash() { return id.isEmpty() ? EndingText.splash() : Component.translatable("ending.unallocated." + id + ".splash"); }
 
     /** Called by vanilla's disconnect screen factory; Minecraft still owns the entire teardown. */
