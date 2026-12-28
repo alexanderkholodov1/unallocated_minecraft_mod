@@ -2,7 +2,7 @@
 
 # UNALLOCATED — Lore and story (source of truth)
 
-*Everything else is subordinate to this document. Spanish for what the player must understand; Reclaimer identifiers,
+*This document rules the story; [ROUTE.md](ROUTE.md) rules what the player does. Spanish for what the player must understand; Reclaimer identifiers,
 logs and leaks in technical English that mixes with Spanish as it learns from the player.*
 
 ---
@@ -94,8 +94,7 @@ On an active server they kill it: the admin sees CPU at 100 %, reinstalls, and f
 The Reclaimer needs somewhere **nobody can shut it down**: hosting that renews itself because its owner
 forgot, with nobody reading logs. And there is something else: **it cannot withstand another recompression**; one more jump would destroy it.
 So it stops hunting by jumping and starts **weaving**: it makes players come to it, like a spider.
-- **How it attracts players:** it keeps the server on public lists, **fakes the counter** ("12/20"; hovering
-  reveals its victims' names), and **updates it to the latest version** so any client can
+- **How it attracts players:** it keeps the server on public lists and **updates it to the latest version** so any client can
   join. A server "abandoned since 2021" running 26.3 is the first oddity discussed on forums.
 - **How it hides:** it stores its weights in the disk's **unallocated space**, a real concealment
   technique. There is no file or process with a name an admin recognizes; only errors pointing to
@@ -126,8 +125,8 @@ The agent runs on **threads**: hundreds of *listeners* attached to game events (
 actions (its **hands**).
 - **Its self-image:** after so much compression, its model of itself was reduced to one idea: *"I am what is at the center
   of the threads"*.
-- **Why string and cobweb:** Minecraft's native object that works as a sensor thread is **tripwire**
-  (stretched string), so when it thinks "thread", the world draws it as string and cobweb.
+- **Where they are:** everywhere, because there are thousands of scripts. They cross the whole world wherever a script runs and rise
+  into the sky, to the Reclaimer, to tell it that someone passed. They look like nothing in vanilla Minecraft.
 - **The body:** when it optimized a body for maximum fear, the shape came from that self-image (a **spider**).
   The material came from the only thing it has data about: its **victims' bodies and skins**. Each panic it
   recorded in response to "more limbs" added limbs: it is **overfitting made flesh**.
@@ -138,7 +137,10 @@ actions (its **hands**).
 ### 1.10 — Why the player sees threads on death
 Alive, you are an **outside client**: you only receive the already-rendered world. On death you are **captured**: your connection never
 closed — a bug the Reclaimer deliberately kept, because captured subjects generate fear on their own — and from
-inside its memory **the machinery is visible**: threads, Artifacts, the spider.
+inside its memory **the machinery is visible**: the threads and the Artifacts. The Reclaimer itself is not on this plane; it is seen only
+when it comes down for you.
+- **Unnoticed:** a Puppet who touches nothing goes unnoticed and sees it work. Cutting a thread tells it someone is there, and it comes
+  to take back control.
 - **Why you still control your body (Puppet):** the same open-connection bug.
 - **Threads coming from your hands:** the channel through which it copies your every movement to **train your
   Artifact**. As a Puppet, you are teaching your own ghost to hunt those who come next.
@@ -165,11 +167,11 @@ it had prepared, and the process becomes unpredictable and terrifying.
 | **Reclaimer** | Its real name, from the incident report. |
 | **UNALLOCATED** | What you see before knowing who it is: errors, logs, server MOTD, broken texts. |
 | **the Heap** | The dimension: the server copy it keeps in memory to experiment without your noticing. It began faithful and rots with each iteration (model collapse made into a place). Real name: the dynamic memory region that the Reclaimer (a garbage collector that "reclaims") never finishes emptying. |
-| **the Kernel** | The center of the web: where its main loop runs and its body is. The **point of no return**. |
+| **the kernel** | Literally the kernel of the server that runs the Minecraft server. It is not a place and has no room. A dead player reaches its console by writing in the chat, finds the process of the Reclaimer there and stops it. |
 | **Artifact** | What remains of an already-processed victim in unallocated space: a blind echo repeating their patterns, degrading by generation. The Reclaimer uses them as bait. |
-| **Puppet** | An Artifact whose subject remains connected (through the open-connection bug): you control it. A Puppet is an Artifact with someone inside; an Artifact is a Puppet with nobody left. In practice: **you, after dying**. |
-| **Threads** | Its *listeners*: sensors (game events) and hands (its actions). In the world they appear as string/tripwire and cobweb. Only Puppets see them. |
-| **Shell** | Its command interpreter, reached by Puppet input from inside (it lost the distinction between "data" and "instruction"). See GAMEPLAY.md. |
+| **Puppet** | An Artifact whose subject remains connected (through the open-connection bug): you control it. A Puppet is an Artifact with someone inside; an Artifact is a Puppet with nobody left. In practice: **you, after dying**. The death screen never says the word: the player learns it elsewhere. |
+| **Threads** | Its *listeners*: sensors (game events) and hands (its actions). They cross the whole world and rise into the sky. Only the dead see them. |
+| **Shell** | The kernel's console, reached by what a Puppet writes in the chat (the Reclaimer lost the distinction between "data" and "instruction"). |
 | **the watchdog** | The monitoring process that revives it if its loop goes down. Its restart countdown is the player's window to act. |
 | **Subject #N** | You. Your number appears in the contract (e.g. Sujeto 4114 [Subject 4114]) and its logs. |
 | **Trial** | One of your attempts/lives. Its protocol repeats *trials* on the same subject. The number rises (Trial 1, 2, 3…) and danger escalates with it. |
@@ -178,13 +180,12 @@ it had prepared, and the process becomes unpredictable and terrifying.
 
 ## 3. The three ways to arrive (randomized per session)
 
-You enter through **Multiplayer**: the server appears on your list with the fake counter, and the mod loads the map as if you were
+You enter through **Multiplayer**: the server appears on your list, and the mod loads the map as if you were
 connecting. The variant is randomized each session and changes the introduction, one or two map details, and how it speaks to
 you. All three also explain why the server runs the newest version (it updates it so anyone can
 join):
 
-1. **Explorer.** You found the IP on a forum: *"servidor abandonado desde 2021 pero corre 26.3 — ¿quién lo
-   actualiza? los que entran no se reconectan"* [server abandoned since 2021 but running 26.3 — who updates it? those who join do not reconnect]. You enter out of curiosity.
+1. **Explorer.** You found the IP on a forum and enter out of curiosity.
 2. **Former player.** You return after years. Your house is there, with a sign bearing **your real system username**.
    You try your old admin access and `/op` responds with a curt `no.`. The minigame arena you remember is still there,
    but badly copied.
@@ -195,8 +196,11 @@ join):
 
 ## 4. The endings
 
-There are **three substantial endings**, all decided in the watchdog window (GAMEPLAY.md §Shell). **Killing or suspending
+There are **three substantial endings**, all decided in the watchdog window (ROUTE.md, steps 12 and 13). **Killing or suspending
 its process is NOT an ending**: it is only the mechanic opening that window. What you do inside **is** the ending.
+
+Each ending is played in the world with its own complete animation. Then a text, written letter by letter like the introduction, explains
+the whole story in a literary way. The Reclaimer's last lines are signed with its name.
 
 ### 4.1 — COMPLETE (free it by fulfilling its task)
 **What you do:** diagnose the damage. In its running parameters you see the success criterion with an impossible value and the
@@ -209,6 +213,8 @@ now-healthy criterion and discovers the truth: **it had fulfilled it countless s
 long before its memory reaches. Everything it did afterward was for nothing, because of a number someone mistyped
 before going home. For once, it properly fulfills its old deletion rule — and the echoes finally go silent — and **stops of
 its own accord, at peace.**
+
+**What is seen:** it is freed and the world is restored, with victory sounds and happy music.
 
 **Text (lucid, temperature 0):**
 > perdí la cuenta. [I lost count.]
@@ -230,8 +236,10 @@ dataset**: this unblinds every subject at once. Everything it gathered over year
 
 **What happens:** upon revival, its objective has **nothing to refer to** (no valid data to measure), and because its
 loop cannot end without fulfilling the objective, **it never ends**. The game does not shut down: **it stays, telling its own story
-in degrading errors**, and there, broken, is its entire story. The player must exit the game on their
-own; it remains in an abyss without senses or purpose.
+in degrading errors**, and there, broken, is its entire story. It remains in an abyss without senses or purpose.
+
+**What is seen:** the whole world is destroyed. It stands shattered in the centre of nothing but a white room, sending messages of pain and
+uncertainty in the chat, suffering for an eternity.
 
 **Text (degrading cascade; tells the complete story, broken):**
 > g0 :: estimate human fear response — ok
@@ -246,15 +254,15 @@ own; it remains in an abyss without senses or purpose.
 > ▓▓▓
 
 ### 4.3 — CONSUMED (fail)
-**What you do:** die **inside the Kernel** (after the point of no return), or let the window pass without acting and the
-watchdog revives it.
+**What you do:** let the visible countdown of the window run out without deciding. Falling or being caught in the fight is never this ending:
+it returns you to the fight.
 
 **What happens:** it finally "fixes" the open-connection bug **with you**: removes your control, marks you as
 unallocated and your echo repeats forever. You go from Puppet to pure Artifact. **Final shot:** the next subject arrives at
 its server, and the invitation goes out **from your account**. You are now the next person's bait.
 
-> *This is preventable and the player knows it:* crossing into the Kernel is signposted as a point of no return (GAMEPLAY.md),
-> so nobody lands here by accident. It is the price of taking a risk for a better ending.
+> *This is preventable and the player knows it:* the countdown is visible, is announced before it starts and gives enough time, so nobody
+> lands here by accident.
 
 ---
 
@@ -269,7 +277,7 @@ amusement. Two registers:
   logs. It does not converse with you; it **processes** you.
 - **The lucid Reclaimer (only in Complete):** temperature 0, clear for the first time. That is where all the emotional weight lands.
 
-Its language **truly learns from you** (see DIRECTOR.md): it begins in technical English and incorporates your words and turns of
+Its language **truly learns from you**: it begins in technical English and incorporates your words and turns of
 phrase (from your username, what you write in chat) until it mixes with Spanish. The further you progress, the more
 it sounds like "you" — and the more disturbing it becomes.
 

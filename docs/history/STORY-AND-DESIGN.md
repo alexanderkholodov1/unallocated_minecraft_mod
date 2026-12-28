@@ -1,3 +1,5 @@
+> **Not current. Do not build from it.** Current: the owner rejected this proposal; the story is in [LORE.md](../design/LORE.md).
+
 *Translated from the original Spanish on 2026-11-01.*
 
 # UNALLOCATED — The story and the game design

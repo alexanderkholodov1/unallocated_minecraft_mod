@@ -1,14 +1,13 @@
 # The route: what the player sees, does and can get wrong
 
-Written 2026-12-24 after the owner's verdict on 0.6.0: "no se entiende, esta lleno de bugs y FULL soft locks, el 100% se pierden y no llegan a
+This is how the game should be, not a description of the build. Written 2026-12-24 after the owner's verdict on 0.6.0: "no se entiende, esta lleno de bugs y FULL soft locks, el 100% se pierden y no llegan a
 NINGUN final". Corrected 2026-12-25 with the changes he approved that day. Where this file and an older design document differ, this file
 prevails. His words: `docs/intent/`. One player first; several players together come after this story is finished.
 
 ## Rules
 1. **A timer only adds guidance. The story advances through something the player did.** No timed death, no timed chapter change. The only
    countdown that can end the game is the one in step 13: always visible, announced before it starts, with time to spare.
-2. **One objective is always on screen** and stays until it is met, with direction and distance when it is a place. The arrow leads along what can be walked
-   (round the fountain, along the road, through the door, up the gallery), never through walls; the distance is what is left to walk. An action bar line is
+2. **One objective is always on screen** and stays until it is met, with direction and distance when it is a place. An action bar line is
    flavour, never the only instruction.
 3. **What the player has found stays on screen** (the contract's number, the process number, its name).
 4. **Every step can be repeated and has a way out** after dying, falling, leaving, closing the game or typing nonsense.
@@ -20,11 +19,11 @@ prevails. His words: `docs/intent/`. One player first; several players together 
 ## Steps
 | # | Place | Objective on screen | What the player does | If it goes wrong |
 | --- | --- | --- | --- | --- |
-| 0 | Black screen, then the server list; the first time it follows the agreement by itself, with no title menu in between | none | reads who they are and why they join; presses "Join server" | Esc skips the text |
+| 0 | Black screen, then the server list | none | reads who they are and why they join; presses "Join server" | Esc skips the text |
 | 1 | Hub | Follow the lantern road to Noor's house | walks; road, lanterns and signs lead there; someone stands far away, closer each time the spyglass is used | straying: direction and distance |
 | 2 | Noor's house | Read Noor's diary | opens the diary on the lectern: the living world's clues (the mine, the chat after death) | the diary stays on the lectern; a copy goes to the inventory |
 | 3 | Mine | Go down into Noor's mine | walks down a long natural cave | same direction and distance |
-| 4 | Repeating stretch | Reach the end of the mine | walks on, until they notice it is the same stretch and turn back | turning back before anything has repeated: knocks from below, and the objective says to go on; second candles: "I have been here", and turning back already opens it; after two more passes the objective says to turn back; it opens either way |
+| 4 | Repeating stretch | Reach the end of the mine | walks on, until they notice it is the same stretch and turn back | turning back before anything has repeated: the mine answers and the objective says to go on; passing the same place again: "I have been here"; if they never turn back, the objective ends up saying it; it opens either way |
 | 5 | The fall | none | the floor breaks under them after the turn; they fall down a real shaft, in the dark | the landing never hurts |
 | 6 | Corrupted copy of the mine | Get out of the mine | walks out by the way they know, into the corrupted world | falling into the void returns them to the last ground |
 | 7 | Its village | Find out who is here | the fallen souls repeat recorded movements; one stands still, turned away, wearing the player's own skin. **Approaching it is the first death:** it turns, and the face is not theirs (a scare, never a chase) | standing still changes nothing: the objective stays |
@@ -33,7 +32,7 @@ prevails. His words: `docs/intent/`. One player first; several players together 
 | 9 | Dead, depth 1 | Use the chat: it is its console now | `help`, then the two files that do not agree (1.37 and 0.82). **Reading both is what it hears:** it comes and takes them deeper | wrong commands answer with what would work |
 | 10 | Dead, depth 2 | Find out why it never ends | the log and Noor's second note: its name, and that it cannot finish. It hears that too | same |
 | 11 | Dead, depth 3 | Find its process number | `ps`. **Typing `ps` or `kill` is what brings it down from the sky**; it is the first time it is seen | `kill` before it lands answers that it is not here yet |
-| 12 | The fight | Stop it: `kill` and its number | runs until it is far (`kill` works from 8 blocks, and typing takes the time it needs to cover about 9 more), or climbs a tower, and types; it wakes up again after 16 s, then after 32 s | falls and captures return them to the fight, and each one makes it slower to come back |
+| 12 | The fight | Stop it: `kill` and its number | runs, climbs, types; it wakes up again after a while and has to be stopped again | falls and captures return them to the fight, and each one makes it slower to come back |
 | 13 | It is stopped | Decide how it ends | gives it the contract's number, or writes its name in its own list, before the countdown ends | waking up again is not a loss: stop it again; each capture adds time to the countdown |
 | 14 | Ending | none | COMPLETE, POISON or CONSUMED, each with its animation and the whole story told | — |
 
@@ -44,9 +43,12 @@ and it comes. A living player can always go back by sleeping or by the mine. So 
 way. What was not read at one depth can still be read at the next; the objective asks for the first thing still missing.
 
 ## What belongs to each part
+- **The console.** It is the console of the kernel of the server that runs the Minecraft server, and the chat of a dead player reaches it. The
+  kernel is not a place: there is no room. The commands are discovered, after dying several times: the living world hides what to type, each
+  death gives more notes, and the console refuses with an explanation what the player cannot do yet.
 - **Threads.** Everywhere in the corrupted world, rising into the sky. Seen only when dead. Crossing one makes it sound up to the sky; cutting
   one alerts the Reclaimer. Sneaking through one is silent.
-- **The Reclaimer.** Never walks the world before step 11. Until then: a face for less than a second, sounds from above.
+- **The Reclaimer.** Huge. Comes down from the sky. Never walks the world before step 11. Until then: a face for less than a second, sounds from above.
 - **Fallen souls.** Skins of other players, degraded. Each repeats its own recorded movement (walking a round, digging, building, dancing,
   looking for a door that is not there). They never kill. In the fight they get in the way; when it is stopped they freeze.
 - **Clues.** Some alive, in the normal world (the diary, the signs of the claims, the notes that appear after each death); the rest in the console.
@@ -56,6 +58,9 @@ way. What was not read at one depth can still be read at the next; the objective
 - **Rare touches.** The pause menu is taken over at most once. When someone plays again, the server knows they were here.
 
 ## Places
+- **It looks like a real public server:** its name as a title on entering, 0 players online because it is abandoned, a player list on Tab, items that open menus, claims with owners.
+- **The mine is a long natural cave,** never a dug corridor. One stretch of it repeats without the player feeling it, and once broken it does not
+  repeat again. The next light is always in sight, and nothing on the way can hold the player.
 - Dry land with its own relief. Buildings and roads follow the ground; the ground is never levelled in rectangles.
 - The size matches the story: a public server of hundreds of players, with a spawn, streets of claims, shops, an arena and farms.
 - The world outside the built area is generated from the same seed, so it has no edge.

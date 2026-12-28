@@ -1,3 +1,5 @@
+> **Not current. Do not build from it.** It describes the Kernel as a room; the owner rejected that room. Current: there is no current build plan.
+
 *Translated from the original Spanish on 2026-11-01.*
 
 # UNALLOCATED — Build order (for the Beacon captain)

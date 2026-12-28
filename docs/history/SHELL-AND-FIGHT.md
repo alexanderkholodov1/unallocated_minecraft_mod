@@ -1,3 +1,5 @@
+> **Not current. Do not build from it.** Current: the console and the fight are in [ROUTE.md](../design/ROUTE.md).
+
 # The Shell, the trials and the boss fight (as built in 0.5.0)
 
 Decisions agreed with the owner in the session of 2026-11-01 (his words: [CHAT-2026-11-01-v05.md](../intent/CHAT-2026-11-01-v05.md)).

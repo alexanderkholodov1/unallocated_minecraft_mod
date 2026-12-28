@@ -1,3 +1,5 @@
+> **Not current. Do not build from it.** Current: nothing replaces it.
+
 *Translated from the original Spanish on 2026-11-01.*
 
 # Your role: UNALLOCATED story and game designer

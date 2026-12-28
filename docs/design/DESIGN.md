@@ -1,30 +1,24 @@
-*Translated from the original Spanish on 2026-11-01.*
+# UNALLOCATED: design (index)
 
-# UNALLOCATED — Design (index)
+*Horror mod for Minecraft Java 26.3 (Fabric), 10 to 15 minutes, by NULL_Threshold Interactive. The owner is Alexander Kholodov.*
 
-*NULL_Threshold Interactive. Narrative and game design approved by the owner (Alexander Kholodov).
-Horror mod for Minecraft Java 26.3 (Fabric), ~15 min single-player experience.*
+These documents say how the game should be, from the owner's words and from what he approved. They do not describe the build. What is not
+decided is not written here: ask him, do not fill it in.
 
-This design is split across several documents so each worker can take their part. Read them in this order:
+1. **[ROUTE.md](ROUTE.md)**: what the player sees and does, step by step, and the places, the console and the fight.
+2. **[LORE.md](LORE.md)**: the story, the names of things and the three endings.
 
-1. **[LORE.md](LORE.md)** — the complete, canonical story (the chain of events from the real world to the server),
-   nomenclature, entities, three ways to arrive, and the three endings with their texts. It is the **narrative source
-   of truth**; if anything contradicts this, this wins.
-2. **[GAMEPLAY.md](GAMEPLAY.md)** — mechanics and how they are implemented in the mod: prey, death and Trials, the point
-   of no return, the Puppet state, shears, the diegetic Shell, the watchdog window and endings.
-3. **[MAP.md](MAP.md)** — the map, places, the two "dimensions" (Overworld and the Heap) and the Kernel, with the
-   player's minute-by-minute route.
-4. **[NARRATIVE.md](NARRATIVE.md)** — how the COMPLETE story reaches the player, from beginning to end, through
-   believable media (no chat exposition). Maps each lore fact to a piece of the world.
-5. **[DIRECTOR.md](DIRECTOR.md)** — the "apparent AI" layer: local telemetry and pregenerated content. It is a
-   bonus; the engine of fear is the scripted map. Nothing goes onto the internet.
-6. **[BUILD.md](BUILD.md)** — build order by milestones, dependencies, which code components to reuse, and what to
-   cut first (technical, never the story) if time gets tight.
+His own words are in [docs/intent/](../intent/) and win over both; the newer over the older.
+[COMPLAINTS.md](COMPLAINTS.md) is the builder's checklist of what he complained about, not design.
+Everything in [docs/history/](../history/) is kept only as a record. Do not build from it.
+
+**The kernel is not a place.** It is literally the kernel of the server that runs the Minecraft server. A dead player reaches its console by
+writing in the chat. There is no room, no centre of a web and no door to it.
 
 **The owner's fixed principles:**
 - The story must make sense in the real world: at no point should the player be able to say "I do not believe it".
-- Single player is priority #1. Multiplayer later, if resources allow.
-- The scripted map is the engine of fear; the telemetry director is an extra.
-- No online service (LLM/TTS/GPU): everything local and pregenerated.
-- Spanish for what the player must understand; Reclaimer leaks in technical English that gradually
-  mixes with Spanish as it "learns" from you.
+- No soft locks, ever, in any situation, however unlikely.
+- The player always knows what to do.
+- Single player first. Multiplayer comes after this story is finished.
+- The scripted map is the engine of fear.
+- No online service (LLM, TTS, GPU): everything is local and made beforehand.

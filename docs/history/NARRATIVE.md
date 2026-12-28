@@ -1,3 +1,5 @@
+> **Not current. Do not build from it.** It describes the Kernel as a room; the owner rejected that room. Current: what tells the story, and when, is in [ROUTE.md](../design/ROUTE.md).
+
 *Translated from the original Spanish on 2026-11-01.*
 
 # UNALLOCATED — Story delivery
