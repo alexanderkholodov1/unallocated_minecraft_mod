@@ -50,6 +50,8 @@ public final class RouteClient {
         if (!inSession()) return wanted; Minecraft client = Minecraft.getInstance();
         return ChatRoom.height(wanted, dead, client.getWindow().getGuiScaledHeight(), textBottom, client.options.chatScale().get());
     }
+    /** Sleeping is how the story goes on here, never a chat: the game's own screen would show old console lines over the bed. */
+    public static boolean lying() { return inSession() && (goal().isEmpty() || goal().startsWith("route.unallocated.return")); }
     public static int chatWidth(int wanted) { return inSession() ? ChatRoom.width(wanted, Minecraft.getInstance().getWindow().getGuiScaledWidth()) : wanted; }
     /** How many times longer than usual a chat line stays. */
     public static int chatStay() { return !inSession() ? 1 : dead && !fighting() ? 6 : 2; }
@@ -127,10 +129,13 @@ public final class RouteClient {
         add.accept(Component.translatable(goal), age < 2500 && age / 250 % 2 == 0 ? 0xFFFFFFFF : 0xFFFFE27A);
         int[] at = objective.getIntArray("at").orElse(new int[0]);
         if (at.length == 3) {
-            double dx = at[0] + 0.5 - client.player.getX(), dz = at[2] + 0.5 - client.player.getZ(); int far = (int) Math.round(Math.hypot(dx, dz)) + objective.getIntOr("rest", 0); // the arrow leads along the way, the metres count all of it
+            double dx = at[0] + 0.5 - client.player.getX(), dz = at[2] + 0.5 - client.player.getZ(); int rest = objective.getIntOr("rest", 0);
+            var height = ArrowHeight.of(Math.hypot(dx, dz), at[1] - client.player.getY(), rest); int far = (int) Math.round(Math.hypot(dx, dz)) + height.climb() + rest; // the arrow leads along the way, the metres count all of it
             double turn = Mth.wrapDegrees(Math.toDegrees(Math.atan2(-dx, dz)) - client.player.getYRot());
             String[] arrows = {"⬆", "⬈", "➡", "⬊", "⬇", "⬋", "⬅", "⬉"};
-            add.accept(Component.literal(arrows[Math.floorMod((int) Math.round(turn / 45), 8)] + "  ").append(Component.translatable("route.unallocated.metres", far)), 0xFF7FD6FF);
+            // Over or under the goal no direction means anything, and "0 m" sends nobody anywhere.
+            var text = Component.literal(height.turns() ? arrows[Math.floorMod((int) Math.round(turn / 45), 8)] + "  " : "");
+            add.accept(text.append(Component.translatable("route.unallocated.metres" + height.key(), far)), 0xFF7FD6FF);
         }
         for (int i = 1; i <= help; i++) add.accept(Component.translatable(goal + ".help" + i, Component.keybind("key.chat"), Component.keybind("key.use"), Component.keybind("key.sneak")), 0xFFC8C4BB);
         if (!command().isEmpty() && help > 0) add.accept(Component.translatable("route.unallocated.type", Component.keybind("key.chat"), Component.literal(command()).withColor(0xFFFF55)), 0xFFC8C4BB);

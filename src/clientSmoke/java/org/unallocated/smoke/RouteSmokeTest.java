@@ -102,9 +102,9 @@ final class RouteSmokeTest {
     private static void descend(ClientGameTestContext context, boolean loop) {
         cmd(context, "tp @p 76.5 96 817.5"); goal(context, "end"); cmd(context, "tp @p 150.5 70 866.5 -90 0"); context.waitTicks(20);
         if (loop) {
-            cmd(context, "tp @p 211 70 867 -90 0"); context.waitTicks(10); cmd(context, "tp @p 212.4 70 866.5 -90 0"); context.waitTicks(20);
+            cmd(context, "tp @p 211 70 867 90 0"); context.waitTicks(10); cmd(context, "tp @p 212.4 70 866.5 90 0"); context.waitTicks(20); // looking at the candles would open the floor
             double x = context.computeOnClient(client -> client.player.getX()); if (x > 180) throw new AssertionError("The mine did not repeat, x=" + x);
-            shot(context, "mine"); reload(context, "end"); cmd(context, "tp @p 172.4 70 866.5 -90 0"); context.waitTicks(10);
+            shot(context, "mine"); reload(context, "end.back"); cmd(context, "tp @p 172.4 70 866.5 90 0"); context.waitTicks(10);
         } else { cmd(context, "tp @p 182 70 860"); context.waitTicks(10); }
         cmd(context, "tp @p 160.5 70 866.5"); fallen(context);
         goal(context, "out"); if (!loop) return; shot(context, "landed");
@@ -123,7 +123,7 @@ final class RouteSmokeTest {
     private static void agree(ClientGameTestContext context) { dies(context); context.clickScreenButton("death.unallocated.consent"); alive(context); }
     /** A slow machine shows the house late: click only once the bed is really in front. */
     private static void sleep(ClientGameTestContext context) {
-        cmd(context, "tp @p 30.5 93.1 802.4 0 45"); context.waitTicks(20);
+        cmd(context, "tp @p 30.5 93.1 802.4 0 45"); context.waitTicks(20); goal(context, "return.near");
         context.waitFor(client -> client.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && client.level.getBlockState(hit.getBlockPos()).getBlock() instanceof net.minecraft.world.level.block.BedBlock, 400);
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
     }

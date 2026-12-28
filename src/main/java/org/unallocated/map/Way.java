@@ -39,8 +39,8 @@ public final class Way {
      */
     public void warm(ServerLevel level) {
         Vec3 spawn = Vec3.atBottomCenterOf(places.get("spawn"));
-        for (String goal : level.dimension() == Level.OVERWORLD ? List.of("noor.house", "noor.diary", "mine.inside") : List.of("mine.mouth", "self"))
-            if (places.containsKey(goal)) next(level, spawn, places.get(goal), true);
+        for (String goal : level.dimension() == Level.OVERWORLD ? List.of("noor.house", "noor.diary", "mine.inside", "plaza.bed", "noor.bed") : List.of("mine.mouth", "self"))
+            if (places.containsKey(goal)) next(level, spawn, places.get(goal), !goal.equals("mine.mouth") && !goal.equals("plaza.bed"));
     }
 
     /** @param byRoad the goal is somewhere along the lantern road, or at one of its ends */

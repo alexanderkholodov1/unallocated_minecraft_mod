@@ -21,13 +21,16 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.unallocated.UnallocatedMod;
@@ -116,17 +119,18 @@ public final class Route {
         boolean fighting = step == Step.STOP || step == Step.PROCESS && state.fight != Fight.NONE;
         int help = t.stepTicks > (fighting ? 500 : 1800) ? 2 : t.stepTicks > (fighting ? 160 : 600) ? 1 : 0;
         if (step == Step.DECIDE || step == Step.DEEPER || step == Step.RETURN) help = 2; if (step == Step.STOP) help = Math.max(1, help); if (step == Step.ROAD) help = Math.max(1, help); // how to read the arrow, from the first moment
-        String key = step != Step.END ? step.key() : t.early ? step.key() + ".on" : t.wraps >= 2 && inStretch(p, MineShape.START_X) ? step.key() + ".back" : step.key();
-        if (step == Step.END && t.early) help = Math.max(1, help);
+        Loop loop = step == Step.END && inStretch(p, MineShape.START_X) ? loop(t) : Loop.NEW; BlockPos bed = step == Step.RETURN ? bed(p) : null; boolean beside = bed != null && beside(p, bed);
+        String key = step.key() + (beside ? ".near" : loop == Loop.SAME ? ".same" : loop == Loop.ENDLESS ? ".back" : step == Step.END && t.early ? ".on" : "");
+        if (step == Step.END && (t.early || loop == Loop.ENDLESS)) help = Math.max(1, help); if (loop == Loop.SAME || beside) help = 1;
         BlockPos at = switch (step) {
             case ROAD -> state.place("noor.house"); case DIARY -> state.place("noor.diary"); case MINE -> state.place("mine.inside");
-            // Down to where the same candles come round again. Inside the stretch that repeats the way left never gets shorter, and
-            // once the objective says there is no end the arrow points back.
-            case END -> MineShape.ahead(p.getX(), key.endsWith(".back"));
-            case OUT -> state.place("mine.mouth"); case WHO -> state.place("self"); case RETURN -> bed(p); default -> null; };
+            // Down to where the same candles come round again, then to the candles, then back to a point before they turned round.
+            case END -> switch (loop) { case NEW -> MineShape.along(1.5 * MineShape.PERIOD); case SAME -> MineShape.candles(p.getX()); case ENDLESS -> MineShape.along(Math.max(1, t.best - t.wraps * MineShape.PERIOD - MineShape.START_X - 12)); };
+            case OUT -> state.place("mine.mouth"); case WHO -> state.place("self"); case RETURN -> bed; default -> null; };
+        String shown = key + help; force |= !shown.equals(t.shown); t.shown = shown;
         // The arrow leads to the next stretch that can be walked, so it is worked out again as the player moves.
         Way.Next next = null;
-        if (at != null && (force || t.stepTicks % 5 == 0)) next = way().next(p.level(), p.position(), at, step != Step.OUT && step != Step.RETURN);
+        if (at != null && (force || t.stepTicks % 5 == 0)) next = way().next(p.level(), p.position(), at, step != Step.OUT && !at.equals(state.place("plaza.bed")));
         if (t.stepTicks % 100 != 0 && !force && (next == null || next.equals(t.arrow))) return;
         t.arrow = next;
         CompoundTag tag = new CompoundTag(); tag.putString("goal", step == Step.NONE ? "" : key); tag.putInt("help", help);
@@ -137,11 +141,17 @@ public final class Route {
         Say.effect(p, "objective", tag, 0);
     }
     private Way way() { if (way == null) way = new Way(state.places); return way; }
+    /** The bed under the player's eyes, whichever it is. From further away only the two that need no search: in the plaza and at Noor's. */
     private BlockPos bed(ServerPlayer p) {
-        BlockPos best = state.place("noor.bed");
-        for (var e : state.places.entrySet()) if (e.getKey().startsWith("bed.") && e.getValue().distToCenterSqr(p.position()) < best.distToCenterSqr(p.position())) best = e.getValue();
-        return best;
+        for (var e : state.places.entrySet()) if (e.getKey().startsWith("bed.") && beside(p, e.getValue())) return e.getValue();
+        BlockPos plaza = state.place("plaza.bed"), noor = state.place("noor.bed"); return plaza.distToCenterSqr(p.position()) < noor.distToCenterSqr(p.position()) ? plaza : noor;
     }
+    private static boolean beside(ServerPlayer p, BlockPos bed) {
+        if (!bed.closerToCenterThan(p.position(), 3.2)) return false;
+        var hit = p.level().clip(new ClipContext(p.getEyePosition(), Vec3.atBottomCenterOf(bed).add(0, 0.4, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        return hit.getType() == HitResult.Type.MISS || p.level().getBlockState(hit.getBlockPos()).is(BlockTags.BEDS);
+    }
+    private static Loop loop(Traveler t) { return Loop.of(t.best - MineShape.START_X, t.wraps, t.looped); }
 
     // ------------------------------------------------------------------ every tick
     private void tick() {
@@ -212,11 +222,10 @@ public final class Route {
         if (t.deaths > 0 && !t.dead && t.taken < 0 && p.isSleeping()) { t.taken = 0; }
         if (t.falling > 0) { falling(p, t); return; }
         if (time % 5 == 0) early(p, t);
-        if (!inStretch(p, MineShape.START_X)) { t.best = -1e9; if (t.crack >= 0) t.crack = -1; return; }
+        if (!inStretch(p, MineShape.START_X)) { t.best = -1e9; t.looped = t.gazed = 0; if (t.crack >= 0) t.crack = -1; return; }
         if (state.hole != null && p.getY() < MineShape.START_Y - 1.5) { t.falling = 1; return; }
         if (p.getX() >= MineShape.WRAP_X) {
             t.wraps++; state.setDirty(); p.teleportRelative(-MineShape.PERIOD, 0, 0);
-            if (t.wraps == 1 && t.deaths == 0) Say.bar(p, "route.unallocated.loop.same");
             UnallocatedMod.LOGGER.info("UNALLOCATED mine wrap={}", t.wraps); return;
         }
         // Whoever runs clear of it the first time does not get away: the floor keeps going under them.
@@ -225,22 +234,29 @@ public final class Route {
             for (int copy = 0; copy < MineShape.COPIES; copy++) dig(server.overworld(), new BlockPos(MineShape.START_X + u + copy * MineShape.PERIOD, MineShape.START_Y, (int) Math.floor(ahead.z)), -MineShape.SHAFT_DEPTH, 1);
             p.level().playSound(null, p.blockPosition(), SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 1.6F, 0.5F); return;
         }
-        // Turning back is what opens it. Someone who only ever walks on gets there too, later.
-        double along = p.getX() + t.wraps * MineShape.PERIOD, before = t.best; t.best = Math.max(t.best, along);
-        // The second time the same candles are at hand.
-        double candles = MineShape.START_X + 1.5 * MineShape.PERIOD; if (t.deaths == 0 && state.hole == null && before < candles && along >= candles && before > 0) Say.bar(p, "route.unallocated.loop.again");
-        if (state.hole == null && t.crack < 0 && seen(t) && p.onGround() && (t.best - along > 5 || t.wraps >= 5)) t.crack = 0;
+        // Having recognised the candles is what opens it: turning back, or stopping to look at them. Someone who only ever walks on gets there too, later.
+        double along = p.getX() + t.wraps * MineShape.PERIOD, before = t.best - MineShape.START_X; t.best = Math.max(t.best, along); double now = t.best - MineShape.START_X;
+        if (t.deaths == 0 && state.hole == null && before > 0) {
+            if (before < Loop.SECOND && now >= Loop.SECOND) Say.bar(p, "route.unallocated.loop.again");
+            if (before < Loop.THIRD && now >= Loop.THIRD) Say.bar(p, "route.unallocated.loop.same");
+        }
+        if (state.hole == null && loop(t) != Loop.NEW) {
+            BlockPos candles = MineShape.candles(p.getX()); Vec3 flame = Vec3.atCenterOf(candles), to = flame.subtract(p.getEyePosition());
+            // They call: a blue fire over them and a whisper from them. No block changes, so every copy stays the same.
+            if (time % 2 == 0) p.level().sendParticles(p, ParticleTypes.SOUL_FIRE_FLAME, false, false, flame.x, flame.y + 0.35, flame.z, 2, 0.12, 0.25, 0.12, 0.02);
+            if (t.looped++ % 100 == 0) Say.sound(p.level(), candles, UnallocatedContent.RECLAIMER_WHISPER, 1.2F, 0.7F);
+            t.gazed = to.length() < 6 && to.normalize().dot(p.getLookAngle()) > 0.93 ? t.gazed + 1 : 0;
+            if (t.crack < 0 && p.onGround() && (t.best - along > 5 || t.gazed >= 25 || now >= Loop.OPENS)) t.crack = 0;
+        }
         if (t.crack >= 0 && state.hole == null) {
             BlockPos under = p.blockPosition().below();
             if (t.crack % 4 == 0) { p.level().playSound(null, under, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 1.4F, 0.5F + t.crack * 0.02F); p.level().sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()), p.getX(), p.getY(), p.getZ(), 16, 0.8, 0.1, 0.8, 0.05); }
             if (++t.crack > 14) { breakFloor(p); t.crack = -1; }
         }
     }
-    /** Whether this player has walked far enough to notice that the stretch repeats. */
-    private static boolean seen(Traveler t) { return t.wraps > 0 || t.best > MineShape.START_X + 1.3 * MineShape.PERIOD; }
     /** Turning back before anything has repeated opens nothing. The mine answers, and the objective says to go on, until they do. */
     private void early(ServerPlayer p, Traveler t) {
-        boolean down = step(p, t) == Step.END && !(inStretch(p, MineShape.START_X) && seen(t)); int here = down ? way().underground(p.position()) : -1;
+        boolean down = step(p, t) == Step.END && t.wraps == 0 && !(inStretch(p, MineShape.START_X) && loop(t) != Loop.NEW); int here = down ? way().underground(p.position()) : -1;
         if (!down) t.deepest = 0; else if (here < 0) return;
         t.deepest = Math.max(t.deepest, here); boolean early = down && here < t.deepest - (t.early ? 2 : 12);
         if (early != t.early) { t.early = early; if (early) { t.knock = time; Say.bar(p, "route.unallocated.early"); } if (down) show(p, t, Step.END, true); }
@@ -333,6 +349,8 @@ public final class Route {
             if (--t.heard < 0) t.taken = 24;
         }
         if (t.taken < 0) return;
+        // Whoever lay down closes their eyes, so that it is plain that the bed worked.
+        if (t.taken == 1 && p.isSleeping()) { Say.cover(p, 0, 16, 8, 0); Say.sound(p.level(), p.blockPosition().above(6), UnallocatedContent.RECLAIMER_BREATH, 1.2F, 0.8F); }
         if (t.taken == 34 - 10) Say.scare(p);
         if (++t.taken == 56) { t.taken = -1; die(p, t); }
     }
@@ -398,7 +416,9 @@ public final class Route {
     public static void used(ServerPlayer p, BlockPos pos) {
         Route r = of(p.level().getServer()); if (r == null) return; Traveler t = r.traveler(p);
         if (p.level() == r.server.overworld() && pos.equals(r.state.place("noor.diary"))) r.read(p, t);
-        if (t.deaths > 0 && !t.dead && t.taken < 0 && p.level() == r.server.overworld() && p.level().getBlockState(pos).is(net.minecraft.tags.BlockTags.BEDS)) t.taken = 0;
+        if (t.deaths > 0 && !t.dead && t.taken < 0 && p.level() == r.server.overworld() && p.level().getBlockState(pos).is(BlockTags.BEDS)) t.taken = 0;
+        // Reaching for the candles is as good as looking at them.
+        if (r.state.hole == null && t.crack < 0 && r.inStretch(p, MineShape.START_X) && p.level().getBlockState(pos).is(Blocks.CANDLE) && loop(t) != Loop.NEW) t.crack = 0;
     }
     private void read(ServerPlayer p, Traveler t) {
         if (t.diary) return;

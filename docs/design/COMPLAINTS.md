@@ -16,7 +16,7 @@ His words are in those files; here each one is only named.
 | Dying without explanation (T1) | Solved | each death has a cause on screen: the double, the bed, the mine, the console |
 | "I agree" must bring you back to normal life at the spawn; the corrupted world is only for the dead (T1, T2, T3) | Solved | `Route.respawn`, `Route.revive` |
 | "Not yet" must continue where you fell, no second welcome kit (T2) | Solved | the choice and the return are one step on the server |
-| Does not know how to reach the next trial (T3); sleeping must kill you after the first (T4) | Solved | the objective names both ways: a bed or the mine |
+| Does not know how to reach the next trial (T3); sleeping must kill you after the first (T4) | Solved | the objective names both ways: a bed or the mine. The arrow leads to an open bed in the plaza, in view from where they wake up; lying down closes the eyes |
 | Falling in the fight ended the game (T3) | Solved | a fall returns to the square |
 | No way to reach the other endings (T2) | Solved | COMPLETE, POISON and CONSUMED reached in the game |
 | The end looked like an error (T2, T3) | Solved | the ending is played in the world, then typed on black |
@@ -27,7 +27,7 @@ His words are in those files; here each one is only named.
 | Cut sea, water wall, terraces, too perfect (T2, T3, 0.6.0) | Solved | new place on dry natural land; the world goes on past the town |
 | Spawn does not look like a server; "hundreds of players" does not match (T1, T2) | Built; his eye decides | square, streets of claims, shops, arena, farms |
 | Signs with the number of players (T1) | Solved | none; the count is in the sidebar and the server list |
-| Mine: artificial, too short, ends in a teleport (T1–T4) | Solved | long natural cave, a stretch that repeats without a seam, a floor that breaks when they recognise the candles and turn back; glowing lichen marks the dark part of the descent |
+| Mine: artificial, too short, ends in a teleport (T1–T4) | Solved | long natural cave, a stretch that repeats without a seam, a floor that breaks when they recognise the candles and go up to them or turn back; one repetition is enough to be told; glowing lichen marks the dark part of the descent |
 | You must fall into the copy and come out at the same place, rotten (T2, T3) | Solved | the change of world hides inside the fall |
 | The corrupted world was patches of blocks changing before your eyes with their sound (T1) | Solved | a whole separate copy, built beforehand |
 | Purple room as "kernel" (T1, T2) | Solved | removed; the console is the chat |

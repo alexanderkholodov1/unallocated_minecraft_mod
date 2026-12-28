@@ -177,8 +177,8 @@ final class Cave {
             site.set(x0 + 20, y, zB + 2, Blocks.CAMPFIRE.defaultBlockState().setValue(BlockStateProperties.LIT, false));
             // Noor left candles burning on a log: this corner is what the player has to recognise. Nothing here can be opened or
             // taken, or the same corner would not be the same the next time.
-            site.set(x0 + 21, y, zB + 1, Blocks.SPRUCE_LOG);
-            site.set(x0 + 21, y + 1, zB + 1, Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.CANDLES, 4).setValue(BlockStateProperties.LIT, true));
+            BlockPos candles = MineShape.candles(x0 + 21); site.set(candles.getX(), y, candles.getZ(), Blocks.SPRUCE_LOG);
+            site.set(candles.getX(), candles.getY(), candles.getZ(), Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.CANDLES, 4).setValue(BlockStateProperties.LIT, true));
             // Between lanterns the rock itself glows a little, so a wall is always seen as a wall.
             for (int dx : new int[] {3, 15, 25, 37}) lichen(x0 + dx, y, (int) Math.floor(MineShape.START_Z + MineShape.offset(dx + 0.5)) + (dx % 2 == 0 ? 1 : -1));
             site.post(x0 + 19, y, zB - 2, Direction.WEST, "", "|||| |||| ||||", "|||| ||", "");

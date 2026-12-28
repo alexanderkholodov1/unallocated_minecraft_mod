@@ -97,11 +97,7 @@ final class Town {
         int[][] souls = {{-44, 790}, {-20, 850}, {-58, 812}, {-42, 808}, {-52, 832}, {-38, 798}, {-84, 791}, {-17, 851}, {-24, 803}, {-92, 836}, {-36, 756}, {-60, 794}, {-6, 757}, {-46, 858}};
         for (int i = 0; i < souls.length; i++) places.put("soul." + i, feet(souls[i][0], souls[i][1]));
         int n = 0; for (House house : houses) if (house != noor && house.wear < 3) {
-            places.put("bed." + n, new BlockPos(house.x(house.w - 2, house.d - 3), house.base + 1, house.z(house.w - 2, house.d - 3)));
-            // The way in, for the arrow: the spot in front of the door and the walls.
-            places.put("home." + n + ".step", feet(house.x(house.w / 2, -2), house.z(house.w / 2, -2)));
-            BlockPos a = new BlockPos(house.x(0, 0), house.base, house.z(0, 0)), b = new BlockPos(house.x(house.w - 1, house.d - 1), house.base, house.z(house.w - 1, house.d - 1));
-            places.put("home." + n + ".low", BlockPos.min(a, b)); places.put("home." + n++ + ".high", BlockPos.max(a, b));
+            places.put("bed." + n++, new BlockPos(house.x(house.w - 2, house.d - 3), house.base + 1, house.z(house.w - 2, house.d - 3)));
         }
         org.unallocated.UnallocatedMod.LOGGER.info("UNALLOCATED map houses={}", houses.size());
     }
@@ -368,6 +364,7 @@ final class Town {
         portal(-39, 787, Direction.SOUTH, Blocks.STAINED_GLASS.pick(DyeColor.MAGENTA), "map.unallocated.creative");
         Block[] cloth = {Blocks.WOOL.pick(DyeColor.RED), Blocks.WOOL.pick(DyeColor.BLUE), Blocks.WOOL.pick(DyeColor.LIME), Blocks.WOOL.pick(DyeColor.YELLOW), Blocks.WOOL.pick(DyeColor.WHITE)};
         for (int i = 0; i < 5; i++) stall(-64 + i * 6, 815 - Math.abs(i - 2), cloth[i], "map.unallocated.stall." + i);
+        rest(PLAZA_X + 1, 806);
         for (int i = 0; i < 10; i++) {
             double a = i * Math.PI / 5 + 0.31; int x = PLAZA_X + (int) Math.round(Math.cos(a) * 18), z = PLAZA_Z + (int) Math.round(Math.sin(a) * 18);
             BlockPos f = feet(x, z); if (f.getY() > py + 3) continue;
@@ -385,6 +382,20 @@ final class Town {
         BlockPos rules = feet(-60, 806);
         for (int x = 0; x < 5; x++) for (int y = 0; y < 3; y++) site.set(-62 + x, rules.getY() + y, 808, y == 0 ? Blocks.STONE_BRICKS : Blocks.SPRUCE_PLANKS);
         for (int k = 0; k < 3; k++) site.wallSign(-61 + k, rules.getY() + 1, 807, Direction.NORTH, "map.unallocated.rules." + k + ".0", "map.unallocated.rules." + k + ".1", "map.unallocated.rules." + k + ".2", "map.unallocated.rules." + k + ".3");
+    }
+    /** A bed for newcomers under a cloth, open on every side: whoever wakes up at the spawn has it in view, and it needs no door and no stairs. */
+    private void rest(int x, int z) {
+        int y = feet(x + 1, z + 1).getY();
+        for (int i = 0; i < 4; i++) for (int j = 0; j < 3; j++) {
+            for (int k = -3; k < 0; k++) site.set(x + i, y + k, z + j, k == -1 ? Blocks.SPRUCE_PLANKS : Blocks.STONE_BRICKS);
+            for (int k = 0; k < 3; k++) site.set(x + i, y + k, z + j, (i == 0 || i == 3) && j != 1 ? Blocks.SPRUCE_FENCE : Blocks.AIR);
+            site.set(x + i, y + 3, z + j, (i + j) % 2 == 0 ? Blocks.WOOL.pick(DyeColor.LIGHT_BLUE) : Blocks.WOOL.pick(DyeColor.WHITE));
+        }
+        BlockState bed = Blocks.BED.pick(DyeColor.RED).defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST);
+        site.set(x + 1, y, z + 1, bed.setValue(BlockStateProperties.BED_PART, BedPart.FOOT)); site.set(x + 2, y, z + 1, bed.setValue(BlockStateProperties.BED_PART, BedPart.HEAD));
+        site.set(x + 3, y, z + 1, Blocks.BARREL); site.set(x + 3, y + 1, z + 1, Blocks.LANTERN);
+        site.post(x - 1, feet(x - 1, z - 1).getY(), z - 1, Direction.WEST, "", "map.unallocated.rest.0", "map.unallocated.rest.1", "");
+        places.put("plaza.bed", new BlockPos(x + 1, y, z + 1));
     }
     private void portal(int x, int z, Direction out, Block glass, String name) {
         int y = feet(x, z).getY();

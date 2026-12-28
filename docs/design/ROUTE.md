@@ -24,12 +24,12 @@ prevails. His words: `docs/intent/`. One player first; several players together 
 | 1 | Hub | Follow the lantern road to Noor's house | walks; from the spawn the road runs straight through the arch to her lit door; someone stands at that door until looked at with the spyglass, then closer each time | straying: direction and distance |
 | 2 | Noor's house | Go into Noor's house and read her diary | opens the diary on the lectern: the living world's clues (the mine, the chat after death) | walking round the house keeps this objective; the diary stays on the lectern, a copy goes to the inventory |
 | 3 | Mine | Go down into Noor's mine | leaves by the back door, up the lit steps, and walks down a long natural cave | same direction and distance |
-| 4 | Repeating stretch | Reach the end of the mine | walks on; the distance on screen stops going down; notices it is the same stretch and turns back | turning back before anything has repeated: the mine answers and the objective says to go on; passing the same place again: "I have been here"; if they never turn back, the objective ends up saying it; it opens either way |
+| 4 | Repeating stretch | Reach the end of the mine; the second time the candles come into sight: Look at the candles; past them: This mine has no end, turn around | walks on; sees the same candles again, now with a blue fire over them and a whisper from them; goes up to them, touches them or turns back | turning back before anything has repeated: the mine answers and the objective says to go on; whoever walks past the candles is told to turn round before the third time; it opens either way, a little after that |
 | 5 | The fall | none | the floor breaks under them after the turn; they fall down a real shaft, in the dark | the landing never hurts |
 | 6 | Corrupted copy of the mine | Get out of the mine | walks out by the way they know, into the corrupted world | falling into the void returns them to the last ground |
 | 7 | Its village | Find out who is here | the fallen souls repeat recorded movements; one stands still, turned away, wearing the player's own skin. **Approaching it is the first death:** it turns, and the face is not theirs (a scare, never a chase) | standing still changes nothing: the objective stays |
 | 8 | Death screen | the screen itself: it lags, "I agree" slips away | "Not yet" (stay dead, where they fell) or "I agree" (alive again, at the hub) | both continue the story |
-| 8b | Alive again, night | Sleep in a bed to go back | sleeps (a scare and death), or goes down the mine again; a new note waits in the inventory each time, the third time from Zuri | either one works, as often as needed |
+| 8b | Alive again, night | Sleep in a bed to go back | sleeps in the open bed of the plaza, in view from where they wake up, or in any other (the eyes close, a scare and death), or goes down the mine again; a new note waits in the inventory each time, the third time from Zuri | either one works, as often as needed |
 | 9 | Dead, depth 1 | Use the chat: it is its console now | `help`, then the two files that do not agree (1.37 and 0.82). **Reading both is what it hears:** once there was time to read them, or the player walks away, it comes and takes them deeper | wrong commands answer with what would work |
 | 10 | Dead, depth 2 | Find out why it never ends | the log and Noor's second note: its name, and that it cannot finish. It hears that too | same |
 | 11 | Dead, depth 3 | Find its process number | `ps`. **Typing `ps` or `kill` is what brings it down from the sky**; it is the first time it is seen | `kill` before it lands answers that it is not here yet |
@@ -77,6 +77,11 @@ way. What was not read at one depth can still be read at the next; the objective
 ## What a direction may do
 - An objective never changes back because the player walked round something, and its arrow never swings from one side to the other.
 - Every objective that has a place shows an arrow and a distance. An item never points anywhere by itself.
+- The arrow is flat, so when the way goes straight up or down the panel says "above you" or "below you" with the metres, and on the goal itself
+  "right here", never "0 m". Close to something to use, the objective says what to look at and which key.
+- An arrow never leads on where there is nothing to reach. While the mine repeats it points to the candles, and then back.
+- A player sent to a thing that exists many times is led to one that needs no search: in the open, on the ground, without a door on the way.
+- What the player has just done must look done. Lying down shows the dark, never a chat or a button to get up again.
 - Nothing covers the lines a player has to read or type. The objective, the titles, the remarks and the captions of sounds each have their own
   place, and the chat ends where they begin, open or closed: it shows fewer lines, and the older ones are reached by scrolling.
 - What the console answers stays long enough for a slow reader, and what comes because the player read something waits until it could be read.
