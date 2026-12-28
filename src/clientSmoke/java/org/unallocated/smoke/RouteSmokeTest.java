@@ -102,9 +102,10 @@ final class RouteSmokeTest {
     private static void descend(ClientGameTestContext context, boolean loop) {
         cmd(context, "tp @p 76.5 96 817.5"); goal(context, "end"); cmd(context, "tp @p 150.5 70 866.5 -90 0"); context.waitTicks(20);
         if (loop) {
-            cmd(context, "tp @p 211 70 867 90 0"); context.waitTicks(10); cmd(context, "tp @p 212.4 70 866.5 90 0"); context.waitTicks(20); // looking at the candles would open the floor
+            cmd(context, "tp @p 206 70 872.2 90 0"); context.waitTicks(10); cmd(context, "tp @p 212.4 70 866.5 90 0"); context.waitTicks(20);
             double x = context.computeOnClient(client -> client.player.getX()); if (x > 180) throw new AssertionError("The mine did not repeat, x=" + x);
-            shot(context, "mine"); reload(context, "end.back"); cmd(context, "tp @p 172.4 70 866.5 90 0"); context.waitTicks(10);
+            cmd(context, "tp @p 184 70 860 90 0"); context.waitTicks(10); // staying beside the candles would open the floor
+            shot(context, "mine"); reload(context, "end.back");
         } else { cmd(context, "tp @p 182 70 860"); context.waitTicks(10); }
         cmd(context, "tp @p 160.5 70 866.5"); fallen(context);
         goal(context, "out"); if (!loop) return; shot(context, "landed");
