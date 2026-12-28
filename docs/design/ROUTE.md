@@ -20,7 +20,7 @@ prevails. His words: `docs/intent/`. One player first; several players together 
 ## Steps
 | # | Place | Objective on screen | What the player does | If it goes wrong |
 | --- | --- | --- | --- | --- |
-| 0 | Black screen, then the server list | none | reads who they are and why they join; presses "Join server" | Esc skips the text |
+| 0 | Black screen, then the server list; the first time it follows the agreement by itself, with no title menu in between | none | reads who they are and why they join; presses "Join server" | Esc skips the text |
 | 1 | Hub | Follow the lantern road to Noor's house | walks; road, lanterns and signs lead there; someone stands far away, closer each time the spyglass is used | straying: direction and distance |
 | 2 | Noor's house | Read Noor's diary | opens the diary on the lectern: the living world's clues (the mine, the chat after death) | the diary stays on the lectern; a copy goes to the inventory |
 | 3 | Mine | Go down into Noor's mine | walks down a long natural cave | same direction and distance |

@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import org.unallocated.UnallocatedMod;
+import org.unallocated.client.launcher.LauncherClient;
 import org.unallocated.contract.ContractReceipt;
 import org.unallocated.contract.ContractSession;
 import org.unallocated.contract.ContractStore;
@@ -50,6 +51,8 @@ public final class ContractClient {
             UnallocatedMod.LOGGER.warn("UNALLOCATED contract: acceptance kept for this session; "
                     + "could not save unallocated/contract.properties. It will appear again on restart.", exception);
         }
-        Minecraft.getInstance().gui.setScreen(next);
+        Minecraft client = Minecraft.getInstance();
+        client.gui.setScreen(next);
+        LauncherClient.enter(client);
     }
 }

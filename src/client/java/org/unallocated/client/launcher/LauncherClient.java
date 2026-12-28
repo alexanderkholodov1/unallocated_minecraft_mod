@@ -66,6 +66,9 @@ public final class LauncherClient {
         catch (IOException exception) { return 0; }
     }
 
+    /** Straight into the game, as the button does: after the agreement nothing on the title screen says what to press. */
+    public static void enter(Minecraft client) { begin(client); }
+
     private static void begin(Minecraft client) {
         client.gui.setScreen(new GenericMessageScreen(Component.translatable("menu.unallocated.connecting")));
         CompletableFuture.supplyAsync(() -> {

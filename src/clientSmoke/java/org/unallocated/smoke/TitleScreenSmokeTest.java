@@ -22,6 +22,7 @@ import net.minecraft.server.packs.PackType;
 import com.mojang.blaze3d.platform.InputConstants;
 import org.slf4j.LoggerFactory;
 import org.unallocated.client.contract.ContractClient;
+import org.unallocated.client.launcher.IntroScreen;
 import org.unallocated.client.contract.ContractScreen;
 import org.unallocated.contract.ContractStore;
 import org.unallocated.contract.ContractSubmission;
@@ -92,7 +93,9 @@ public final class TitleScreenSmokeTest implements FabricClientGameTest {
             context.getInput().typeChars(typed);
             assertAgreementInput(context, typed, "after-rejected-text-replacement");
             context.getInput().pressKey(InputConstants.KEY_NUMPADENTER);
-            context.waitForScreen(TitleScreen.class);
+            // Accepting leads into the game by itself; the rest of this test goes on from the title screen.
+            context.waitForScreen(IntroScreen.class);
+            context.setScreen(TitleScreen::new);
             try {
                 var saved = new ContractStore(gameDirectory).read().orElseThrow();
                 if (saved.submission().method() != ContractSubmission.Method.TYPED
@@ -104,7 +107,8 @@ public final class TitleScreenSmokeTest implements FabricClientGameTest {
                 context.setScreen(() -> new ContractScreen(new TitleScreen()));
                 assertAgreementInput(context, "", "reopened-after-keyboard-input");
                 clickWithMouse(context, "contract.unallocated.accept");
-                context.waitForScreen(TitleScreen.class);
+                context.waitForScreen(IntroScreen.class);
+                context.setScreen(TitleScreen::new);
                 if (!java.util.Arrays.equals(original, Files.readAllBytes(receipt))) {
                     throw new AssertionError("Repeated agreement must preserve the original receipt");
                 }
