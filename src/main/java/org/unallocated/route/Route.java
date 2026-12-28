@@ -235,9 +235,9 @@ public final class Route {
         boolean down = step(p, t) == Step.END && !(inStretch(p, MineShape.START_X) && seen(t)); int here = down ? way().underground(p.position()) : -1;
         if (!down) t.deepest = 0; else if (here < 0) return;
         t.deepest = Math.max(t.deepest, here); boolean early = down && here < t.deepest - (t.early ? 2 : 12);
-        if (early != t.early) { t.early = early; if (early) Say.bar(p, "route.unallocated.early"); if (down) show(p, t, Step.END, true); }
-        // Three knocks on the rock, from the side the way goes on.
-        if (early && time % 60 < 30 && time % 10 == 0 && t.arrow != null) p.level().playSound(null, t.arrow.at(), SoundEvents.STONE_HIT, SoundSource.BLOCKS, 1.6F, 0.5F);
+        if (early != t.early) { t.early = early; if (early) { t.knock = time; Say.bar(p, "route.unallocated.early"); } if (down) show(p, t, Step.END, true); }
+        // Three knocks on the rock, once, from the side the way goes on.
+        if (early && time - t.knock < 30 && (time - t.knock) % 10 == 0 && t.arrow != null) p.level().playSound(null, t.arrow.at(), SoundEvents.STONE_HIT, SoundSource.BLOCKS, 1.6F, 0.5F);
     }
     /** Opens the same shaft in every copy of the stretch, so it is still there whichever way anyone comes back. */
     private void breakFloor(ServerPlayer p) {
