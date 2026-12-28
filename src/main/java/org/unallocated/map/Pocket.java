@@ -68,7 +68,7 @@ final class Pocket {
         BlockPos pos = new BlockPos(x, y, z); BlockState state = source.level.getBlockState(pos);
         if (state.isAir()) return;
         Block[] to = rot.get(state.getBlock());
-        if (to != null && Site.hash(x, y, z) < ratios.get(state.getBlock())) state = to[(int) (Site.hash(z, y, x) * to.length)].defaultBlockState();
+        if (to != null && Site.hash(x, y, z) < ratios.get(state.getBlock())) state = to[(int) (Site.hash(z, y, x) * to.length)].withPropertiesOf(state);
         else if (state.is(BlockTags.FLOWERS)) state = Blocks.DEAD_BUSH.defaultBlockState();
         if (state.isAir() || !state.getFluidState().isEmpty()) return;
         target.setBlock(pos, state, Site.FLAGS); written++;

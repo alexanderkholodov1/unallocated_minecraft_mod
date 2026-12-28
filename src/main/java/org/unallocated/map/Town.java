@@ -7,9 +7,12 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LecternBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
@@ -255,6 +258,9 @@ final class Town {
             put(m, 4, 4, Blocks.OAK_PLANKS); put(m, 3, 4, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
             for (int y = 1; y <= 3; y++) { put(1, y, d - 2, Blocks.BOOKSHELF); put(2, y, d - 2, Blocks.BOOKSHELF); }
             put(w - 2, 1, 3, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, along.getOpposite()));
+            // The candles she did not take down the mine.
+            BlockPos left = new BlockPos(x(w - 2, 3), base + 1, z(w - 2, 3)); site.later(() -> { if (site.level.getBlockEntity(left) instanceof ChestBlockEntity chest) chest.setItem(13, new ItemStack(Items.CANDLE, 3)); });
+            put(w - 2, 1, 1, Blocks.BOOKSHELF);
             put(1, 1, 3, Blocks.CARTOGRAPHY_TABLE); put(1, 1, 4, Blocks.CANDLE);
             site.wallSign(x(m + 1, -1), base + 2, z(m + 1, -1), front, "", "NOOR", "", "");
             places.put("noor.bed", new BlockPos(x(w - 2, d - 3), base + 1, z(w - 2, d - 3)));

@@ -109,13 +109,15 @@ public final class Route {
         boolean fighting = step == Step.STOP || step == Step.PROCESS && state.fight != Fight.NONE;
         int help = t.stepTicks > (fighting ? 500 : 1800) ? 2 : t.stepTicks > (fighting ? 160 : 600) ? 1 : 0;
         if (step == Step.DECIDE || step == Step.DEEPER || step == Step.RETURN) help = 2; if (step == Step.STOP) help = Math.max(1, help);
-        String key = step == Step.END && t.wraps >= 2 ? step.key() + ".back" : step.key();
+        String key = step != Step.END ? step.key() : t.early ? step.key() + ".on" : t.wraps >= 2 && inStretch(p, MineShape.START_X) ? step.key() + ".back" : step.key();
+        if (step == Step.END && t.early) help = Math.max(1, help);
         BlockPos at = switch (step) {
             case ROAD -> state.place("noor.house"); case DIARY -> state.place("noor.diary"); case MINE -> state.place("mine.inside");
-            case OUT -> help > 0 ? state.place("mine.mouth") : null; case WHO -> state.place("self"); case RETURN -> bed(p); default -> null; };
+            case END -> t.early ? MineShape.again() : null;
+            case OUT -> state.place("mine.mouth"); case WHO -> state.place("self"); case RETURN -> bed(p); default -> null; };
         // The arrow leads to the next stretch that can be walked, so it is worked out again as the player moves.
         Way.Next next = null;
-        if (at != null && (force || t.stepTicks % 5 == 0)) { if (way == null) way = new Way(state.places); next = way.next(p.position(), at, step != Step.OUT && step != Step.RETURN); }
+        if (at != null && (force || t.stepTicks % 5 == 0)) next = way().next(p.position(), at, step != Step.OUT && step != Step.RETURN);
         if (t.stepTicks % 100 != 0 && !force && (next == null || next.equals(t.arrow))) return;
         t.arrow = next;
         CompoundTag tag = new CompoundTag(); tag.putString("goal", step == Step.NONE ? "" : key); tag.putInt("help", help);
@@ -125,6 +127,7 @@ public final class Route {
         tag.putInt("depth", t.dead ? t.depth() : 0); tag.putBoolean("dead", t.dead); tag.putBoolean("locked", state.fight != Fight.NONE);
         Say.effect(p, "objective", tag, 0);
     }
+    private Way way() { if (way == null) way = new Way(state.places); return way; }
     private BlockPos bed(ServerPlayer p) {
         BlockPos best = state.place("noor.bed");
         for (var e : state.places.entrySet()) if (e.getKey().startsWith("bed.") && e.getValue().distToCenterSqr(p.position()) < best.distToCenterSqr(p.position())) best = e.getValue();
@@ -200,6 +203,7 @@ public final class Route {
         }
         if (t.deaths > 0 && !t.dead && t.taken < 0 && p.isSleeping()) { t.taken = 0; }
         if (t.falling > 0) { falling(p, t); return; }
+        if (time % 5 == 0) early(p, t);
         if (!inStretch(p, MineShape.START_X)) { t.best = -1e9; if (t.crack >= 0) t.crack = -1; return; }
         if (state.hole != null && p.getY() < MineShape.START_Y - 1.5) { t.falling = 1; return; }
         if (p.getX() >= MineShape.WRAP_X) {
@@ -217,13 +221,23 @@ public final class Route {
         double along = p.getX() + t.wraps * MineShape.PERIOD, before = t.best; t.best = Math.max(t.best, along);
         // The second time the same candles are at hand.
         double candles = MineShape.START_X + 1.5 * MineShape.PERIOD; if (t.deaths == 0 && state.hole == null && before < candles && along >= candles && before > 0) Say.bar(p, "route.unallocated.loop.again");
-        boolean seen = t.wraps > 0 || t.best > MineShape.START_X + 1.3 * MineShape.PERIOD;
-        if (state.hole == null && t.crack < 0 && seen && p.onGround() && (t.best - along > 5 || t.wraps >= 5)) t.crack = 0;
+        if (state.hole == null && t.crack < 0 && seen(t) && p.onGround() && (t.best - along > 5 || t.wraps >= 5)) t.crack = 0;
         if (t.crack >= 0 && state.hole == null) {
             BlockPos under = p.blockPosition().below();
             if (t.crack % 4 == 0) { p.level().playSound(null, under, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 1.4F, 0.5F + t.crack * 0.02F); p.level().sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()), p.getX(), p.getY(), p.getZ(), 16, 0.8, 0.1, 0.8, 0.05); }
             if (++t.crack > 14) { breakFloor(p); t.crack = -1; }
         }
+    }
+    /** Whether this player has walked far enough to notice that the stretch repeats. */
+    private static boolean seen(Traveler t) { return t.wraps > 0 || t.best > MineShape.START_X + 1.3 * MineShape.PERIOD; }
+    /** Turning back before anything has repeated opens nothing. The mine answers, and the objective says to go on, until they do. */
+    private void early(ServerPlayer p, Traveler t) {
+        boolean down = step(p, t) == Step.END && !(inStretch(p, MineShape.START_X) && seen(t)); int here = down ? way().underground(p.position()) : -1;
+        if (!down) t.deepest = 0; else if (here < 0) return;
+        t.deepest = Math.max(t.deepest, here); boolean early = down && here < t.deepest - (t.early ? 2 : 12);
+        if (early != t.early) { t.early = early; if (early) Say.bar(p, "route.unallocated.early"); if (down) show(p, t, Step.END, true); }
+        // Three knocks on the rock, from the side the way goes on.
+        if (early && time % 60 < 30 && time % 10 == 0 && t.arrow != null) p.level().playSound(null, t.arrow.at(), SoundEvents.STONE_HIT, SoundSource.BLOCKS, 1.6F, 0.5F);
     }
     /** Opens the same shaft in every copy of the stretch, so it is still there whichever way anyone comes back. */
     private void breakFloor(ServerPlayer p) {

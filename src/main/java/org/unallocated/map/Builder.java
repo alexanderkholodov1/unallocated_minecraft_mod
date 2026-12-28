@@ -66,6 +66,7 @@ public final class Builder {
         var easy = new LinkedHashMap<String, BlockPos>(); for (String name : java.util.List.of("noor.house", "noor.diary", "mine.mouth", "mine.inside", "mine.end")) easy.put(name, places.get(name));
         new Walk(level, -145, 128, 695, 905).noJump().from(places.get("spawn")).unreachable(easy).forEach(n -> missing.add("without jumping " + n));
         arrow(town, below, places, missing);
+        MineShape mine = new MineShape(places.get("mine.mouth").getY()); Cave.check(level, mine, "above", missing); Cave.check(pocket, mine, "below", missing);
         UnallocatedMod.LOGGER.info("UNALLOCATED walk above={} below={}", town.size(), below.size());
         if (!missing.isEmpty()) throw new IllegalStateException("Cannot be reached on foot: " + missing);
     }
@@ -85,6 +86,7 @@ public final class Builder {
         tell.accept("the nearest bed", town.follow(way, spawn, nearest, false));
         for (var s : new MineShape(mouth.getY()).samples()) {
             tell.accept("way out", below.follow(way, new Vec3(s.x(), s.y(), s.z()), mouth, false));
+            if (s.x() < MineShape.WRAP_X - MineShape.PERIOD) tell.accept("way on", below.follow(way, new Vec3(s.x(), s.y(), s.z()), MineShape.again(), true));
             if (s.x() < inside.getX()) tell.accept("mine", town.follow(way, new Vec3(s.x(), s.y(), s.z()), inside, true));
         }
         tell.accept("self", below.follow(way, Vec3.atBottomCenterOf(mouth), places.get("self"), true));

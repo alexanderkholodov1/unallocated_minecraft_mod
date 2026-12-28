@@ -120,8 +120,8 @@ public final class Way {
         }
         return null;
     }
-    /** The nearest point of the gallery's centre line, or -1 for whoever is not in the gallery. */
-    private int underground(Vec3 p) {
+    /** The nearest point of the gallery's centre line, two to a block from the mouth down, or -1 for whoever is not in the gallery. */
+    public int underground(Vec3 p) {
         if (p.x < gallery.getFirst().x + 2) return -1;
         int i = nearest(gallery, p, true); return gallery.get(i).distanceTo(p) < 7 ? i : -1;
     }

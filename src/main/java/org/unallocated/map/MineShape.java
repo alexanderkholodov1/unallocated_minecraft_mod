@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.BlockPos;
 
 /**
  * The geometry of Noor's mine, shared by the authoring code and the story. One natural gallery goes down into the
@@ -52,6 +53,8 @@ public final class MineShape {
 
     /** Sideways displacement of the repeating stretch at distance {@code u} from its start. */
     public static double offset(double u) { return 7 * Math.sin(2 * Math.PI * u / PERIOD); }
+    /** Where the candles come round for the second time. */
+    public static BlockPos again() { return BlockPos.containing(START_X + 1.5 * PERIOD, START_Y, START_Z + offset(1.5 * PERIOD)); }
     private static double spline(double a, double b, double c, double d, double t) {
         return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
     }
