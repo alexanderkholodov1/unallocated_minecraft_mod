@@ -263,6 +263,8 @@ final class Town {
             put(w - 2, 1, 1, Blocks.BOOKSHELF);
             put(1, 1, 3, Blocks.CARTOGRAPHY_TABLE); put(1, 1, 4, Blocks.CANDLE);
             site.wallSign(x(m + 1, -1), base + 2, z(m + 1, -1), front, "", "NOOR", "", "");
+            // She left the door open: whoever follows the arrow walks in without knowing how a door is opened.
+            for (int y = 1; y <= 2; y++) put(m, y, 0, site.get(x(m, 0), base + y, z(m, 0)).setValue(BlockStateProperties.OPEN, true));
             places.put("noor.bed", new BlockPos(x(w - 2, d - 3), base + 1, z(w - 2, d - 3)));
         }
     }

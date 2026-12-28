@@ -108,7 +108,7 @@ public final class Route {
     private void show(ServerPlayer p, Traveler t, Step step, boolean force) {
         boolean fighting = step == Step.STOP || step == Step.PROCESS && state.fight != Fight.NONE;
         int help = t.stepTicks > (fighting ? 500 : 1800) ? 2 : t.stepTicks > (fighting ? 160 : 600) ? 1 : 0;
-        if (step == Step.DECIDE || step == Step.DEEPER || step == Step.RETURN) help = 2; if (step == Step.STOP) help = Math.max(1, help);
+        if (step == Step.DIARY || step == Step.DECIDE || step == Step.DEEPER || step == Step.RETURN) help = 2; // the diary: the first thing to be used, so it says how at once if (step == Step.STOP) help = Math.max(1, help);
         String key = step != Step.END ? step.key() : t.early ? step.key() + ".on" : t.wraps >= 2 && inStretch(p, MineShape.START_X) ? step.key() + ".back" : step.key();
         if (step == Step.END && t.early) help = Math.max(1, help);
         BlockPos at = switch (step) {
