@@ -94,7 +94,9 @@ public final class Route {
         }
         if (t.deaths > 0) return Step.RETURN;
         if (t.fell) return t.out ? Step.WHO : Step.OUT;
-        if (t.mine && p.level() == server.overworld() && p.getX() > 66 && p.getY() < state.place("mine.mouth").getY() - 2 && Math.abs(p.getZ() - 844) < 44) return Step.END;
+        // In the gallery the goal is its end; once it is, only walking out of the mouth gives the earlier goal back, not turning round.
+        BlockPos mouth = state.place("mine.mouth"); boolean deep = p.getX() > 66 && p.getY() < mouth.getY() - 2, still = Step.END.name().equals(t.step) && p.getX() > mouth.getX() + 2;
+        if (t.mine && p.level() == server.overworld() && (deep || still) && Math.abs(p.getZ() - 844) < 44) return Step.END;
         if (t.diary || t.mine) return Step.MINE;
         return p.level() == server.overworld() && state.place("noor.house").closerToCenterThan(p.position(), 14) ? Step.DIARY : Step.ROAD;
     }
