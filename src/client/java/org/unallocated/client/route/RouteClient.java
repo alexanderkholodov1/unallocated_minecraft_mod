@@ -37,6 +37,13 @@ public final class RouteClient {
     public static String goal() { return objective.getStringOr("goal", ""); }
     public static String command() { return objective.getStringOr("command", ""); }
 
+    /** How long a text of the story needs on screen, in ticks: a second and a half to notice it, then about 75 words a minute. */
+    public static int readingTicks(int most, Component... texts) {
+        int words = 0;
+        for (Component text : texts) if (text != null && !text.getString().isBlank()) words += text.getString().strip().split("\\s+").length;
+        return Math.min(most, 30 + 16 * words);
+    }
+
     public static void initialize() {
         ClientSession.onEffect(RouteClient::effect);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { objective = new CompoundTag(); coverAt = 0; setDead(false); });

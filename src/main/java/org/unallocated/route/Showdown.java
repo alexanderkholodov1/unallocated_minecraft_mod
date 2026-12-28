@@ -85,7 +85,7 @@ final class Showdown {
         s.awake = false; s.held = 0; lashes.clear(); s.known.add(RouteState.STOP); s.setDirty();
         Say.raw(p, "[" + Console.PID + "] reclaim :: SIGSTOP", Say.YELLOW);
         Say.sound(world(), BlockPos.containing(s.x, s.y + 4, s.z), UnallocatedContent.RECLAIMER_CLICK, 3, 0.3F);
-        for (ServerPlayer each : route.dead()) { AudioSounds.stop(each); each.removeEffect(MobEffects.DARKNESS); Say.title(each, Component.translatable("fight.unallocated.stopped").withColor(Say.YELLOW), Component.translatable("fight.unallocated.stopped.under"), 70); choices(each); }
+        for (ServerPlayer each : route.dead()) { AudioSounds.stop(each); each.removeEffect(MobEffects.DARKNESS); Say.title(each, Component.translatable("fight.unallocated.stopped").withColor(Say.YELLOW), Component.empty(), 40); Say.line(each, "fight.unallocated.stopped.under", Say.YELLOW); choices(each); }
     }
     void choices(ServerPlayer p) {
         Say.line(p, "fight.unallocated.choose", Say.WHITE);

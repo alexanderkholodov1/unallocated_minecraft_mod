@@ -40,7 +40,7 @@ final class Welcome {
     }
     static void sidebar(MinecraftServer server, ServerPlayer p, boolean corrupted) {
         String[] rows = corrupted ? new String[] {"score.unallocated.mode", "score.unallocated.online_heap", "score.unallocated.rank_subject", "score.unallocated.address"}
-            : new String[] {"score.unallocated.mode", "score.unallocated.online", "score.unallocated.rank", "score.unallocated.address"};
+            : new String[] {"score.unallocated.mode", "score.unallocated.online", arrival(server).getFirst().equals("former") ? "score.unallocated.rank_helper" : "score.unallocated.rank", "score.unallocated.address"};
         var source = server.createCommandSourceStack().withSuppressedOutput(); var commands = server.getCommands();
         commands.performPrefixedCommand(source, "scoreboard objectives add vc dummy");
         commands.performPrefixedCommand(source, "scoreboard objectives modify vc displayname {translate:\"" + (corrupted ? "score.unallocated.heap_title" : "score.unallocated.title") + "\"}");
