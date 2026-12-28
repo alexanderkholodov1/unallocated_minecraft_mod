@@ -142,10 +142,6 @@ when it comes down for you.
 - **Unnoticed:** a Puppet who touches nothing goes unnoticed and sees it work. Cutting a thread tells it someone is there, and it comes
   to take back control.
 - **Why you still control your body (Puppet):** the same open-connection bug.
-- **Threads coming from your hands:** the channel through which it copies your every movement to **train your
-  Artifact**. As a Puppet, you are teaching your own ghost to hunt those who come next.
-- **Why it pulls you:** when you do something different from its prediction, the threads correct you toward its model of you. Moving
-  against its prediction means resisting that pull.
 
 ### 1.11 — The name and the fury
 **"Unallocated"** is all you see at first: the word of its wound, with which it signs its errors and which appears
@@ -258,8 +254,7 @@ uncertainty in the chat, suffering for an eternity.
 it returns you to the fight.
 
 **What happens:** it finally "fixes" the open-connection bug **with you**: removes your control, marks you as
-unallocated and your echo repeats forever. You go from Puppet to pure Artifact. **Final shot:** the next subject arrives at
-its server, and the invitation goes out **from your account**. You are now the next person's bait.
+unallocated and your echo repeats forever. You go from Puppet to pure Artifact.
 
 > *This is preventable and the player knows it:* the countdown is visible, is announced before it starts and gives enough time, so nobody
 > lands here by accident.
