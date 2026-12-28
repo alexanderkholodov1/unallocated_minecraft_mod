@@ -29,7 +29,7 @@ public final class Way {
     public Way(Map<String, BlockPos> places) {
         this.places = places; BlockPos mouth = places.get("mine.mouth");
         gallery = new MineShape(mouth.getY()).samples().stream().map(s -> new Vec3(s.x(), s.y(), s.z())).toList();
-        var lanterns = Town.trace(Town.LANTERN_ROAD);
+        var lanterns = Town.lanternRoad();
         road = p -> lanterns.stream().anyMatch(r -> Math.hypot(p.getX() + 0.5 - r[0], p.getZ() + 0.5 - r[1]) < 2.5);
     }
 

@@ -6,9 +6,12 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LecternBlock;
@@ -19,14 +22,25 @@ import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import org.unallocated.route.Books;
 
 /** ValleCraft as its players left it: a spawn plaza, streets of claimed houses, stalls, an arena, farms, two towers. */
 final class Town {
     static final int PLAZA_X = -50, PLAZA_Z = 800, PLAZA_R = 21;
-    /** Plaza gate, Noor's house and the foot of the mountain, in the order a player meets them. */
-    static final double[][] LANTERN_ROAD = {{-32, 800}, {-18, 803}, {-4, 810}, {12, 812}, {28, 814}, {44, 816}, {58, 814}};
-    static final int NOOR_X = 23, NOOR_Z = 800, NOOR_W = 11, NOOR_D = 9;
+    /**
+     * The only road that is still lit. From the plaza gate straight to Noor's door, so the house closes the view from the
+     * first step; then round the house to the mine, and a path from her back door that joins it.
+     */
+    static final double[][][] LANTERN_ROADS = {{{-32, 800.5}, {-18, 800.5}, {-4, 800.5}, {10, 800.5}, {23, 800.5}},
+        {{14, 801.5}, {19, 808}, {28, 812}, {38, 815}, {47, 815.5}, {58, 814}}, {{33, 800.5}, {39, 802}, {45, 808}, {48, 815}}};
+    static final int NOOR_X = 24, NOOR_Z = 795, NOOR_W = 11, NOOR_D = 9;
+    /** Every point of the lantern road, two to a block. */
+    static List<double[]> lanternRoad() { List<double[]> all = new ArrayList<>(); for (double[][] part : LANTERN_ROADS) all.addAll(trace(part)); return all; }
+    private static final int FOUNTAIN_Z = 792;
     private static final double[][][] STREETS = {
         {{-50, 781}, {-46, 766}, {-34, 752}, {-26, 736}}, {{-50, 819}, {-54, 836}, {-48, 856}, {-34, 872}, {-12, 878}},
         {{-69, 797}, {-86, 790}, {-104, 778}, {-112, 760}}, {{-34, 752}, {-14, 756}, {4, 764}, {18, 776}}};
@@ -41,6 +55,9 @@ final class Town {
         new Palette(Blocks.BIRCH_PLANKS, Blocks.SPRUCE_LOG, Blocks.OAK_PLANKS, Blocks.BRICK_STAIRS, Blocks.BRICK_SLAB, Blocks.OAK_FENCE, Blocks.SPRUCE_DOOR),
         new Palette(Blocks.STONE_BRICKS, Blocks.OAK_LOG, Blocks.DARK_OAK_PLANKS, Blocks.DARK_OAK_STAIRS, Blocks.DARK_OAK_SLAB, Blocks.SPRUCE_FENCE, Blocks.OAK_DOOR)};
 
+    private static final Palette NOOR_PALETTE = new Palette(Blocks.DYED_TERRACOTTA.pick(DyeColor.WHITE), Blocks.SPRUCE_LOG, Blocks.SPRUCE_PLANKS,
+        Blocks.CUT_COPPER_STAIRS.waxed().oxidized(), Blocks.CUT_COPPER_SLAB.waxed().oxidized(), Blocks.SPRUCE_FENCE, Blocks.SPRUCE_DOOR);
+
     private final Site site; private final Map<String, BlockPos> places;
     private final List<House> houses = new ArrayList<>();
     private record Cell(double h, double d) {}
@@ -50,14 +67,15 @@ final class Town {
     void build() {
         plazaGround();
         double plaza = plazaHeight(PLAZA_X + PLAZA_R, PLAZA_Z);
-        road(LANTERN_ROAD, 2.1, true);
-        for (double[][] street : STREETS) road(street, 1.6, false);
-        // Noor's house stands beside the lantern road, with its door on the road.
-        House noor = new House(NOOR_X, NOOR_Z, NOOR_W, NOOR_D, Direction.SOUTH, PALETTES[2], "Noor", 1, 0);
-        noor.ground(); houses.add(noor);
+        // Noor's house stands at the end of the lantern road, with its door on it, and no other house looks like it.
+        House noor = new House(NOOR_X, NOOR_Z, NOOR_W, NOOR_D, Direction.WEST, NOOR_PALETTE, "Noor", 1, 0);
+        noor.ground(); houses.add(noor); site.take(noor.x(NOOR_W, 4), noor.z(NOOR_W, 4));
+        road(LANTERN_ROADS[0], 2.1, true, Double.NaN, noor.base); double join = road(LANTERN_ROADS[1], 2.1, true, Double.NaN, Double.NaN).applyAsDouble(LANTERN_ROADS[2][3]); road(LANTERN_ROADS[2], 1.6, true, noor.base, join);
+        for (double[][] street : STREETS) road(street, 1.6, false, Double.NaN, Double.NaN);
         arena(-92, 836); farms(-22, 852); farms(-8, 852);
         int owner = 0;
         for (int s = 0; s < STREETS.length; s++) owner = claims(STREETS[s], owner);
+        org.unallocated.UnallocatedMod.LOGGER.info("UNALLOCATED map relaxed={}", site.relax(-122, 57, 724, 896));
         // Every column is in place; now everything that stands on them.
         for (House house : houses) house.raise();
         noor.furnishNoor();
@@ -66,13 +84,16 @@ final class Town {
             boolean beside = false; for (int i = -4; i <= 4 && !beside; i += 2) for (int j = -4; j <= 4 && !beside; j += 2) beside = !site.free(x + i, z + j);
             if (beside || Site.hash(x >> 2, 3, z >> 2) < 0.55) site.thin(x, z);
         }
+        // No trunk between a lantern and the next, nor between the gate and Noor's door.
+        for (double[] p : lanternRoad()) for (int x = -10; x <= 10; x++) for (int z = -10; z <= 10; z++) if (Math.hypot(x, z) <= 10) site.thin((int) Math.floor(p[0]) + x, (int) Math.floor(p[1]) + z);
         plazaBuildings();
         tower(-68, 782, 13, "tower.clock"); tower(-30, 820, 11, "tower.watch");
-        double[] gate = LANTERN_ROAD[0];
         places.put("plaza", new BlockPos(PLAZA_X, (int) Math.round(plaza) + 1, PLAZA_Z));
-        places.put("spawn", feet(-60, 800)); places.put("plaza.gate", feet((int) gate[0], (int) gate[1]));
-        places.put("noor.house", feet(28, 811));
-        places.put("self", feet(-4, 809)); places.put("self.road", feet(12, 812));
+        places.put("spawn", feet(-60, 800)); places.put("plaza.gate", feet(-32, 800));
+        places.put("noor.house", feet(21, 800)); places.put("noor.back", feet(35, 800));
+        places.put("self", feet(-4, 800)); places.put("self.road", feet(14, 800));
+        // Which of the two ways goes to the mine, said where they part.
+        site.post(18, feet(18, 804).getY(), 804, Direction.WEST, "", "map.unallocated.road.1", "map.unallocated.road.2", "");
         int[][] souls = {{-44, 790}, {-20, 850}, {-58, 812}, {-42, 808}, {-52, 832}, {-38, 798}, {-84, 791}, {-17, 851}, {-24, 803}, {-92, 836}, {-36, 756}, {-60, 794}, {-6, 757}, {-46, 858}};
         for (int i = 0; i < souls.length; i++) places.put("soul." + i, feet(souls[i][0], souls[i][1]));
         int n = 0; for (House house : houses) if (house != noor && house.wear < 3) {
@@ -91,6 +112,46 @@ final class Town {
         return new BlockPos(x, y + 1, z);
     }
 
+    // ------------------------------------------------------------------ what a newcomer needs, proved on the finished map
+    /** How far to each side of the lantern road nobody may meet a bank or a hole, and how far off its lights must be seen. */
+    private static final int CORRIDOR = 14; private static final double SIGHT = 26;
+    static void check(ServerLevel level, Map<String, BlockPos> places, List<String> missing) {
+        List<double[]> road = lanternRoad(); Map<Long, Integer> land = new HashMap<>();
+        for (int x = PLAZA_X; x <= 56; x++) for (int z = 770; z <= 845; z++) {
+            int px = x, pz = z; if (road.stream().noneMatch(p -> Math.hypot(px + 0.5 - p[0], pz + 0.5 - p[1]) <= CORRIDOR)) continue;
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1; BlockState top = level.getBlockState(new BlockPos(x, y, z));
+            if (top.is(BlockTags.DIRT) || top.is(Blocks.GRASS_BLOCK) || top.is(Blocks.COARSE_DIRT) || top.is(Blocks.STONE) || top.is(Blocks.GRAVEL) || top.is(Blocks.SMOOTH_SANDSTONE) || top.is(Blocks.CUT_SANDSTONE) || top.is(Blocks.SANDSTONE)) land.put(Site.key(x, z), y);
+            else if (top.is(Blocks.SMOOTH_SANDSTONE_SLAB)) land.put(Site.key(x, z), y - 1);
+        }
+        List<String> banks = new ArrayList<>();
+        for (var e : land.entrySet()) {
+            int x = (int) (e.getKey() >> 32), z = e.getKey().intValue(); Integer east = land.get(Site.key(x + 1, z)), south = land.get(Site.key(x, z + 1));
+            if (east != null && Math.abs(east - e.getValue()) > 1 || south != null && Math.abs(south - e.getValue()) > 1) banks.add(x + " " + e.getValue() + " " + z);
+        }
+        if (!banks.isEmpty()) missing.add("banks two high beside the lantern road at " + banks.size() + " spots: " + banks.subList(0, Math.min(40, banks.size())));
+        // From where the player appears and from every step of the avenue, Noor's door.
+        BlockPos house = places.get("noor.house"), spawn = places.get("spawn"); Vec3 door = new Vec3(NOOR_X - 0.01, house.getY() + 1.6, 800.5);
+        for (int x = spawn.getX(); x < NOOR_X - 1; x++) { Vec3 eye = eye(level, x + 0.5, 800.5, house.getY()); if (!sees(level, eye, door)) missing.add("Noor's door is not in sight from " + BlockPos.containing(eye).toShortString()); }
+        // On the way to the mine there is always a lantern further on, or the frame of its mouth.
+        for (int part = 1; part < LANTERN_ROADS.length; part++) {
+            List<double[]> way = trace(LANTERN_ROADS[part]); double[] end = LANTERN_ROADS[1][LANTERN_ROADS[1].length - 1]; List<BlockPos> lights = new ArrayList<>();
+            for (BlockPos p : BlockPos.betweenClosed(12, house.getY() - 6, 794, 62, house.getY() + 16, 826)) if (level.getBlockState(p).is(Blocks.LANTERN)) lights.add(p.immutable());
+            for (int i = 0; i + 6 < way.size(); i++) {
+                double[] p = way.get(i); Vec3 eye = eye(level, p[0], p[1], house.getY()); double left = Math.hypot(end[0] - p[0], end[1] - p[1]);
+                if (left > 6 && lights.stream().noneMatch(l -> Math.hypot(end[0] - l.getX(), end[1] - l.getZ()) < left - 3 && eye.distanceTo(Vec3.atCenterOf(l)) < SIGHT && sees(level, eye, Vec3.atCenterOf(l)))) missing.add("no lantern ahead from " + BlockPos.containing(eye).toShortString());
+            }
+        }
+    }
+    private static Vec3 eye(ServerLevel level, double x, double z, int near) {
+        int y = near + 12; BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos((int) Math.floor(x), y, (int) Math.floor(z));
+        while (y > near - 12) { BlockState s = level.getBlockState(p.setY(y)); if (s.is(Blocks.SMOOTH_SANDSTONE_SLAB)) return new Vec3(x, y + 2.12, z); if (s.isSolidRender() && !s.is(BlockTags.PLANKS) && !s.is(BlockTags.LOGS)) break; y--; }
+        return new Vec3(x, y + 2.62, z);
+    }
+    private static boolean sees(ServerLevel level, Vec3 eye, Vec3 what) {
+        var hit = level.clip(new ClipContext(eye, what, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()));
+        return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(BlockPos.containing(what));
+    }
+
     // ------------------------------------------------------------------ ground
     private double plazaHeight(int x, int z) { return site.soft(x, z, 10); }
     private void plazaGround() {
@@ -101,12 +162,15 @@ final class Town {
             if (d > PLAZA_R) { site.shoulder(x, z, h, (d - PLAZA_R) / 8); continue; }
             site.take(x, z);
             double ring = Math.hypot(x - PLAZA_X, z - PLAZA_Z);
-            Block top = d > PLAZA_R - 2 ? Site.pick(x, 1, z, Blocks.COBBLESTONE, Blocks.GRAVEL, Blocks.GRASS_BLOCK, Blocks.MOSSY_COBBLESTONE)
+            // The lantern road begins under the feet of whoever arrives.
+            Block top = x > -64 && Math.abs(z - 800) <= 2 ? paving(x, z) : d > PLAZA_R - 2 ? Site.pick(x, 1, z, Blocks.COBBLESTONE, Blocks.GRAVEL, Blocks.GRASS_BLOCK, Blocks.MOSSY_COBBLESTONE)
                 : (int) ring % 7 == 0 ? Site.pick(x, 2, z, Blocks.POLISHED_ANDESITE, Blocks.POLISHED_ANDESITE, Blocks.ANDESITE)
                 : Site.pick(x, 3, z, Blocks.STONE_BRICKS, Blocks.STONE_BRICKS, Blocks.STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS, Blocks.STONE_BRICKS, Blocks.COBBLESTONE);
-            site.column(x, z, h, top, Blocks.STONE_BRICK_SLAB);
+            site.column(x, z, h, top, x > -64 && Math.abs(z - 800) <= 2 ? Blocks.SMOOTH_SANDSTONE_SLAB : Blocks.STONE_BRICK_SLAB);
         }
     }
+    /** Pale stone that only the lantern road has. */
+    private static Block paving(int x, int z) { return Site.pick(x, 5, z, Blocks.SMOOTH_SANDSTONE, Blocks.SMOOTH_SANDSTONE, Blocks.CUT_SANDSTONE, Blocks.SMOOTH_SANDSTONE, Blocks.SANDSTONE, Blocks.SMOOTH_SANDSTONE, Blocks.CUT_SANDSTONE, Blocks.GRAVEL); }
 
     static List<double[]> trace(double[][] points) {
         List<double[]> out = new ArrayList<>();
@@ -122,13 +186,18 @@ final class Town {
         return out;
     }
 
-    private void road(double[][] points, double half, boolean lanterns) {
+    /** @param start @param end the height of what the road leaves from and arrives at, or NaN where it follows the land. Returns its height near a point. */
+    private java.util.function.ToDoubleFunction<double[]> road(double[][] points, double half, boolean lanterns, double start, double end) {
         List<double[]> line = trace(points); double[] raw = new double[line.size()], h = new double[line.size()];
         for (int i = 0; i < raw.length; i++) raw[i] = site.soft(line.get(i)[0], line.get(i)[1], 4);
         for (int i = 0; i < raw.length; i++) {
             double sum = 0; int n = 0;
             for (int j = Math.max(0, i - 12); j <= Math.min(raw.length - 1, i + 12); j++) { sum += raw[j]; n++; }
             h[i] = sum / n;
+        }
+        for (int i = 0; i < raw.length; i++) {
+            double first = Math.clamp((i - 3) / 26.0, 0, 1), last = Math.clamp((raw.length - 4 - i) / 26.0, 0, 1);
+            if (!Double.isNaN(start)) h[i] = start + (h[i] - start) * first; if (!Double.isNaN(end)) h[i] = end + (h[i] - end) * last;
         }
         Map<Long, Cell> cells = new HashMap<>();
         for (int i = 0; i < raw.length; i++) {
@@ -142,24 +211,29 @@ final class Town {
             int x = (int) (e.getKey() >> 32), z = e.getKey().intValue(); Cell c = e.getValue();
             if (!site.free(x, z) || c.d > half + (Site.noise(x, 0, z, 3) - 0.5) * 1.3) continue;
             site.take(x, z);
-            site.column(x, z, c.h, Site.pick(x, 5, z, Blocks.DIRT_PATH, Blocks.DIRT_PATH, Blocks.GRAVEL, Blocks.COARSE_DIRT, Blocks.DIRT_PATH, Blocks.COBBLESTONE), Blocks.COBBLESTONE_SLAB);
+            site.column(x, z, c.h, lanterns ? paving(x, z) : Site.pick(x, 5, z, Blocks.DIRT_PATH, Blocks.DIRT_PATH, Blocks.GRAVEL, Blocks.COARSE_DIRT, Blocks.DIRT_PATH, Blocks.COBBLESTONE), lanterns ? Blocks.SMOOTH_SANDSTONE_SLAB : Blocks.COBBLESTONE_SLAB);
         }
         for (var e : cells.entrySet()) {
             int x = (int) (e.getKey() >> 32), z = e.getKey().intValue(); Cell c = e.getValue();
             if (c.d > half) site.shoulder(x, z, c.h, (c.d - half) / (7.5 - half));
         }
         int gap = lanterns ? 18 : 34;
-        for (int i = 8; i + 2 < raw.length; i += gap) {
+        // Lanterns stand in pairs, like an avenue. In every other street the lamps went out long ago: a post, and nothing on it.
+        for (int i = 8; i + 2 < raw.length; i += gap) for (int side = -1; side <= 1; side += 2) {
+            if (!lanterns && side != ((i / gap) % 2 == 0 ? 1 : -1)) continue;
             double[] p = line.get(i), q = line.get(i + 2); double len = Math.hypot(q[0] - p[0], q[1] - p[1]);
-            int side = (i / gap) % 2 == 0 ? 1 : -1;
             int x = (int) Math.floor(p[0] - (q[1] - p[1]) / len * side * (half + 1.6)), z = (int) Math.floor(p[1] + (q[0] - p[0]) / len * side * (half + 1.6));
             if (!site.free(x, z)) continue;
             site.take(x, z); int y = (int) Math.floor(h[i] + 0.25);
             site.column(x, z, h[i], Blocks.COBBLESTONE, null);
             site.set(x, y + 1, z, Blocks.COBBLESTONE_WALL); site.set(x, y + 2, z, Blocks.OAK_FENCE); site.set(x, y + 3, z, Blocks.OAK_FENCE);
-            if (lanterns || Site.hash(x, 0, z) > 0.45) site.set(x, y + 4, z, Blocks.LANTERN);
+            site.set(x, y + 4, z, lanterns ? Blocks.LANTERN.defaultBlockState() : glow());
         }
+        return at -> { int best = 0; for (int i = 1; i < h.length; i++) if (Math.hypot(line.get(i)[0] - at[0], line.get(i)[1] - at[1]) < Math.hypot(line.get(best)[0] - at[0], line.get(best)[1] - at[1])) best = i; return h[best]; };
     }
+
+    /** Enough light to see the ground by, from nowhere: only the lantern road may look lit. */
+    private static BlockState glow() { return Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, 9); }
 
     // ------------------------------------------------------------------ houses
     private int claims(double[][] street, int owner) {
@@ -255,14 +329,24 @@ final class Town {
             put(m, 1, 4, lectern); BlockPos at = new BlockPos(x(m, 4), base + 1, z(m, 4)); places.put("noor.diary", at);
             site.later(() -> { if (site.level.getBlockEntity(at) instanceof LecternBlockEntity book) book.setBook(Books.diary()); });
             for (int u = m - 1; u <= m + 1; u++) for (int v = 1; v <= 3; v++) put(u, 1, v, Blocks.CARPET.pick(DyeColor.RED));
+            // Seen from the plaza: light on both sides of the door and in the windows, her name over it, and a fire nobody tends.
+            for (int u : new int[] {m - 3, m - 2, m + 2, m + 3}) for (int y = 2; y <= 3; y++) for (int v : new int[] {0, d - 1}) put(u, y, v, Blocks.GLASS_PANE);
+            for (int v : new int[] {-1, d}) for (int side = -1; side <= 1; side += 2) put(m + side, 4, v, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
+            for (int u = 2; u < w; u += w - 5) { put(u, 4, 4, Blocks.OAK_PLANKS); put(u, 3, 4, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true)); }
+            for (int y = -2; y <= 11; y++) put(w, y, 4, Site.pick(w, y, 4, Blocks.BRICKS, Blocks.BRICKS, Blocks.GRANITE));
+            put(w, 12, 4, Blocks.HAY_BLOCK); put(w, 13, 4, Blocks.CAMPFIRE.defaultBlockState().setValue(BlockStateProperties.LIT, true).setValue(BlockStateProperties.SIGNAL_FIRE, true));
+            // The way on is straight ahead of whoever reads: a back door towards the mine.
+            for (int k = 0; k < 2; k++) put(m, 1 + k, d - 1, p.door.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front)
+                .setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, k == 0 ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER));
+            put(m, 3, d - 2, Blocks.AIR); site.wallSign(x(m, d - 2), base + 3, z(m, d - 2), front, "", "map.unallocated.road.1", "", "");
             put(m, 4, 4, Blocks.OAK_PLANKS); put(m, 3, 4, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
-            for (int y = 1; y <= 3; y++) { put(1, y, d - 2, Blocks.BOOKSHELF); put(2, y, d - 2, Blocks.BOOKSHELF); }
+            for (int y = 1; y <= 3; y++) put(1, y, d - 2, Blocks.BOOKSHELF); put(2, 1, d - 2, Blocks.BOOKSHELF);
             put(w - 2, 1, 3, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, along.getOpposite()));
             // The candles she did not take down the mine.
             BlockPos left = new BlockPos(x(w - 2, 3), base + 1, z(w - 2, 3)); site.later(() -> { if (site.level.getBlockEntity(left) instanceof ChestBlockEntity chest) chest.setItem(13, new ItemStack(Items.CANDLE, 3)); });
             put(w - 2, 1, 1, Blocks.BOOKSHELF);
             put(1, 1, 3, Blocks.CARTOGRAPHY_TABLE); put(1, 1, 4, Blocks.CANDLE);
-            site.wallSign(x(m + 1, -1), base + 2, z(m + 1, -1), front, "", "NOOR", "", "");
+            site.wallSign(x(m, -1), base + 3, z(m, -1), front, "", "NOOR", "", "");
             places.put("noor.bed", new BlockPos(x(w - 2, d - 3), base + 1, z(w - 2, d - 3)));
         }
     }
@@ -270,14 +354,15 @@ final class Town {
 
     // ------------------------------------------------------------------ plaza
     private void plazaBuildings() {
-        int py = feet(PLAZA_X + 6, PLAZA_Z).getY() - 1;
+        // Beside the way from the spawn to the gate, never on it.
+        int py = feet(PLAZA_X + 6, FOUNTAIN_Z).getY() - 1;
         for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
             double r = Math.hypot(x, z); if (r > 4.4) continue;
-            for (int y = py - 2; y <= py; y++) site.set(PLAZA_X + x, y, PLAZA_Z + z, Blocks.STONE_BRICKS);
-            site.set(PLAZA_X + x, py + 1, PLAZA_Z + z, r > 3.3 ? Blocks.STONE_BRICKS : Blocks.WATER);
-            for (int y = py + 2; y < py + 6; y++) site.set(PLAZA_X + x, y, PLAZA_Z + z, Blocks.AIR);
+            for (int y = py - 2; y <= py; y++) site.set(PLAZA_X + x, y, FOUNTAIN_Z + z, Blocks.STONE_BRICKS);
+            site.set(PLAZA_X + x, py + 1, FOUNTAIN_Z + z, r > 3.3 ? Blocks.STONE_BRICKS : Blocks.WATER);
+            for (int y = py + 2; y < py + 6; y++) site.set(PLAZA_X + x, y, FOUNTAIN_Z + z, Blocks.AIR);
         }
-        for (int y = 1; y <= 5; y++) site.set(PLAZA_X, py + y, PLAZA_Z, y == 5 ? Blocks.SEA_LANTERN : y == 4 ? Blocks.CHISELED_STONE_BRICKS : Blocks.STONE_BRICK_WALL);
+        for (int y = 1; y <= 5; y++) site.set(PLAZA_X, py + y, FOUNTAIN_Z, y == 5 ? Blocks.SEA_LANTERN : y == 4 ? Blocks.CHISELED_STONE_BRICKS : Blocks.STONE_BRICK_WALL);
         portal(-50, 784, Direction.SOUTH, Blocks.STAINED_GLASS.pick(DyeColor.LIGHT_BLUE), "map.unallocated.minigames");
         portal(-61, 787, Direction.SOUTH, Blocks.STAINED_GLASS.pick(DyeColor.YELLOW), "map.unallocated.plots");
         portal(-39, 787, Direction.SOUTH, Blocks.STAINED_GLASS.pick(DyeColor.MAGENTA), "map.unallocated.creative");
@@ -287,12 +372,13 @@ final class Town {
             double a = i * Math.PI / 5 + 0.31; int x = PLAZA_X + (int) Math.round(Math.cos(a) * 18), z = PLAZA_Z + (int) Math.round(Math.sin(a) * 18);
             BlockPos f = feet(x, z); if (f.getY() > py + 3) continue;
             for (int y = 0; y < 3; y++) site.set(x, f.getY() + y, z, y == 0 ? Blocks.STONE_BRICK_WALL : Blocks.OAK_FENCE);
-            site.set(x, f.getY() + 3, z, Blocks.LANTERN);
+            site.set(x, f.getY() + 3, z, x > PLAZA_X + 12 ? Blocks.LANTERN.defaultBlockState() : glow());
         }
         // Over the way out: the only sign anyone needs. The lantern road starts under it.
         for (int side = -1; side <= 1; side += 2) { BlockPos f = feet(-31, 800 + side * 4); for (int y = 0; y < 6; y++) site.set(-31, f.getY() + y, 800 + side * 4, Blocks.STRIPPED_OAK_LOG); }
         int beam = feet(-31, 796).getY(); int by = Math.max(feet(-31, 800).getY() + 4, beam - 1);
         for (int z = -4; z <= 4; z++) site.set(-31, by, 800 + z, z % 4 == 0 ? Blocks.STRIPPED_OAK_LOG : Blocks.OAK_PLANKS);
+        for (int z : new int[] {796, 804}) site.set(-31, feet(-31, z).getY(), z, Blocks.LANTERN);
         site.wallSign(-32, by, 799, Direction.WEST, "map.unallocated.survival.0", "map.unallocated.survival.1", "map.unallocated.survival.2");
         site.wallSign(-32, by, 801, Direction.WEST, "map.unallocated.road.0", "map.unallocated.road.1", "map.unallocated.road.2");
         for (int z : new int[] {797, 803}) site.set(-31, by - 1, z, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));

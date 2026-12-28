@@ -28,6 +28,8 @@ final class Site {
     static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS;
     final ServerLevel level;
     private final Map<Long, Integer> ground = new HashMap<>();
+    /** Where feet stand on a column that was reshaped, half blocks included. */
+    private final Map<Long, Double> surface = new HashMap<>();
     private final Set<Long> taken = new HashSet<>();
     private final Set<BlockPos> touched = new HashSet<>();
     private final List<Runnable> late = new ArrayList<>();
@@ -131,14 +133,44 @@ final class Site {
 
     /** Reshapes one column so its walking surface is at {@code h}; half blocks become slabs so roads never need a jump. */
     void column(int x, int z, double h, Block top, Block slab) {
-        int natural = ground(x, z), y = (int) Math.floor(h + 0.25);
+        int natural = ground(x, z), y = (int) Math.floor(h + 0.25), was = (int) Math.floor(surface(x, z)), low = Math.min(Math.min(natural, was), y);
         boolean half = slab != null && h + 0.25 - y >= 0.5;
-        clearAbove(x, z, Math.min(natural, y) + 1);
-        for (int i = y + 1; i <= natural; i++) set(x, i, z, Blocks.AIR);
-        for (int i = Math.min(natural, y) - 1; i < y; i++) set(x, i, z, Blocks.DIRT);
+        clearAbove(x, z, low + 1);
+        for (int i = y + 1; i <= Math.max(natural, was) + 1; i++) set(x, i, z, Blocks.AIR); // whatever an earlier pass left here
+        for (int i = low - 1; i < y; i++) set(x, i, z, Blocks.DIRT);
+        surface.put(key(x, z), half ? y + 0.5 : y);
         set(x, y, z, top);
         if (half) set(x, y + 1, z, slab.defaultBlockState().setValue(BlockStateProperties.SLAB_TYPE, SlabType.BOTTOM));
     }
+    /** Height of the ground as it is now: the natural one until something reshaped it. */
+    double surface(int x, int z) { Double h = surface.get(key(x, z)); return h == null ? ground(x, z) : h; }
+    /**
+     * Takes every bank, gully and pit out of the open land of a rectangle: from anywhere to anywhere the ground rises or
+     * drops at most one block every two. What is built stays as it is and the land goes to meet it; ponds stay ponds.
+     */
+    int relax(int minX, int maxX, int minZ, int maxZ) {
+        int w = maxX - minX + 1, d = maxZ - minZ + 1, changed = 0; double[] now = new double[w * d], up = new double[w * d], low = new double[w * d]; boolean[] pond = new boolean[w * d];
+        for (int i = 0; i < w; i++) for (int j = 0; j < d; j++) {
+            int k = i * d + j, x = minX + i, z = minZ + j; now[k] = surface(x, z); pond[k] = free(x, z) && !get(x, (int) Math.floor(now[k]) + 1, z).getFluidState().isEmpty();
+            boolean built = !free(x, z); up[k] = built ? now[k] : 1e6; low[k] = built ? now[k] : -1e6;
+        }
+        spread(up, low, w, d);
+        for (int k = 0; k < now.length; k++) { double to = pond[k] ? now[k] : low[k] > up[k] ? (low[k] + up[k]) / 2 : Math.clamp(now[k], low[k], up[k]); up[k] = pond[k] ? 1e6 : to; low[k] = pond[k] ? -1e6 : to; }
+        spread(up, low, w, d);
+        for (int i = 1; i < w - 1; i++) for (int j = 1; j < d - 1; j++) {
+            int k = i * d + j, x = minX + i, z = minZ + j; if (pond[k] || !free(x, z)) continue;
+            int want = (int) Math.round((up[k] + low[k]) / 2); if (want != (int) Math.floor(now[k])) { column(x, z, want, Blocks.GRASS_BLOCK, null); changed++; }
+        }
+        return changed;
+    }
+    /** The highest and the lowest each spot may be for what stands around it, half a block to every step away. */
+    private static void spread(double[] up, double[] low, int w, int d) {
+        for (int pass = 0; pass < 2; pass++) {
+            for (int i = 0; i < w; i++) for (int j = 0; j < d; j++) { if (i > 0) near(up, low, i * d + j, (i - 1) * d + j); if (j > 0) near(up, low, i * d + j, i * d + j - 1); }
+            for (int i = w - 1; i >= 0; i--) for (int j = d - 1; j >= 0; j--) { if (i < w - 1) near(up, low, i * d + j, (i + 1) * d + j); if (j < d - 1) near(up, low, i * d + j, i * d + j + 1); }
+        }
+    }
+    private static void near(double[] up, double[] low, int k, int from) { up[k] = Math.min(up[k], up[from] + 0.5); low[k] = Math.max(low[k], low[from] - 0.5); }
     /** Eases the land around something built at height {@code h}: {@code t} is 0 beside it and 1 where the land is untouched. */
     void shoulder(int x, int z, double h, double t) {
         if (!free(x, z)) return;

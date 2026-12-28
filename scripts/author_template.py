@@ -157,7 +157,7 @@ def author():
         'server-ip=127.0.0.1\nserver-port=25565\nonline-mode=false\nlevel-name=UNALLOCATED\n'
         'level-type=minecraft:normal\nlevel-seed=131\ngenerate-structures=false\n'
         'gamemode=adventure\nforce-gamemode=true\ndifficulty=normal\nview-distance=2\nsimulation-distance=2\n'
-        'max-players=1\npause-when-empty-seconds=-1\n')
+        'max-players=1\npause-when-empty-seconds=-1\nmax-tick-time=-1\n')  # the map is built and walked in one long tick
     override = ROOT / 'template/override/world.zip'
     if override.is_file():
         entries = read_world_zip(override.read_bytes())

@@ -65,10 +65,11 @@ public final class Builder {
         var missing = new java.util.ArrayList<String>(); town.unreachable(above).forEach(n -> missing.add("above " + n)); below.unreachable(under).forEach(n -> missing.add("below " + n));
         var easy = new LinkedHashMap<String, BlockPos>(); for (String name : java.util.List.of("noor.house", "noor.diary", "mine.mouth", "mine.inside", "mine.end")) easy.put(name, places.get(name));
         new Walk(level, -145, 128, 695, 905).noJump().from(places.get("spawn")).unreachable(easy).forEach(n -> missing.add("without jumping " + n));
-        arrow(town, below, places, missing);
+        arrow(town, below, places, missing); Town.check(level, places, missing);
         MineShape mine = new MineShape(places.get("mine.mouth").getY()); Cave.check(level, mine, "above", missing); Cave.check(pocket, mine, "below", missing);
         UnallocatedMod.LOGGER.info("UNALLOCATED walk above={} below={}", town.size(), below.size());
-        if (!missing.isEmpty()) throw new IllegalStateException("Cannot be reached on foot: " + missing);
+        if (!missing.isEmpty() && Boolean.getBoolean("unallocated.map.lenient")) UnallocatedMod.LOGGER.error("UNALLOCATED map would not ship: {}", missing); // to look at what is wrong
+        else if (!missing.isEmpty()) throw new IllegalStateException("Cannot be reached on foot: " + missing);
     }
     /** The arrow on screen can be followed from anywhere it is likely to be read. */
     private static void arrow(Walk town, Walk below, Map<String, BlockPos> places, java.util.List<String> missing) {
@@ -76,16 +77,16 @@ public final class Builder {
         java.util.function.BiConsumer<String, String> tell = (name, stop) -> { if (stop != null && !missing.contains("arrow to " + name + " " + stop)) missing.add("arrow to " + name + " " + stop); };
         Vec3 spawn = Vec3.atBottomCenterOf(places.get("spawn"));
         // From every single spot of the first walk: the plaza, the sides of the lantern road and round Noor's house.
-        var road = Town.trace(Town.LANTERN_ROAD);
-        java.util.function.Predicate<BlockPos> firstWalk = p -> Math.abs(p.getY() - house.getY()) <= 8 && (Math.hypot(p.getX() - Town.PLAZA_X, p.getZ() - Town.PLAZA_Z) <= Town.PLAZA_R
-            || Math.abs(p.getX() - house.getX()) <= 14 && Math.abs(p.getZ() - house.getZ()) <= 16 || road.stream().anyMatch(r -> Math.hypot(p.getX() - r[0], p.getZ() - r[1]) <= 10));
+        var road = Town.lanternRoad();
+        java.util.function.Predicate<BlockPos> firstWalk = p -> Math.abs(p.getY() - house.getY()) <= 9 && (Math.hypot(p.getX() - Town.PLAZA_X, p.getZ() - Town.PLAZA_Z) <= Town.PLAZA_R
+            || Math.abs(p.getX() - diary.getX()) <= 17 && Math.abs(p.getZ() - diary.getZ()) <= 15 || road.stream().anyMatch(r -> Math.hypot(p.getX() - r[0], p.getZ() - r[1]) <= 10));
         for (var goal : java.util.Map.of("house", house, "diary", diary, "mine", inside).entrySet()) {
             var strays = town.strays(way, goal.getValue(), true, firstWalk);
             if (!strays.isEmpty()) missing.add("arrow to " + goal.getKey() + " fails from " + strays.size() + " spots: " + strays.subList(0, Math.min(60, strays.size())));
         }
         for (double z = -6; z <= 6; z += 2) tell.accept("house", town.follow(way, spawn.add(0, 0, z), house, true));
         // All round Noor's house and inside it.
-        for (int x = -10; x <= 10; x += 2) for (int z = -16; z <= 6; z += 2) { Vec3 near = Vec3.atBottomCenterOf(house.offset(x, 0, z)); tell.accept("diary", town.follow(way, near, diary, true)); tell.accept("mine", town.follow(way, near, inside, true)); }
+        for (int x = -8; x <= 18; x += 2) for (int z = -14; z <= 14; z += 2) { Vec3 near = Vec3.atBottomCenterOf(house.offset(x, 0, z)); tell.accept("diary", town.follow(way, near, diary, true)); tell.accept("mine", town.follow(way, near, inside, true)); }
         BlockPos nearest = null;
         for (int n = 0; places.containsKey("bed." + n); n++) {
             BlockPos bed = places.get("bed." + n), step = places.get("home." + n + ".step"); if (nearest == null || bed.distToCenterSqr(spawn) < nearest.distToCenterSqr(spawn)) nearest = bed;

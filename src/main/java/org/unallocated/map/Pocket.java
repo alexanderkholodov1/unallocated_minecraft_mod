@@ -19,6 +19,7 @@ import org.unallocated.content.UnallocatedContent;
  * further it gets from the town. Under it there is nothing. The mine hangs from it as the shell of its own gallery.
  */
 final class Pocket {
+    private static final List<double[]> ROAD = Town.lanternRoad();
     static final int MIN_X = -150, MAX_X = 120, MIN_Z = 700, MAX_Z = 910;
     private final Site source; private final ServerLevel target; private final MineShape shape; private int written;
     private final Map<Block, Block[]> rot = new HashMap<>();
@@ -32,6 +33,7 @@ final class Pocket {
         for (Block b : List.of(Blocks.OAK_LOG, Blocks.BIRCH_LOG, Blocks.SPRUCE_LOG)) put(0.35, b, Blocks.STRIPPED_DARK_OAK_LOG, Blocks.MANGROVE_ROOTS);
         for (Block b : List.of(Blocks.OAK_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.BIRCH_PLANKS)) put(0.3, b, Blocks.DARK_OAK_PLANKS, Blocks.STRIPPED_DARK_OAK_WOOD, Blocks.AIR);
         for (Block b : List.of(Blocks.STONE_BRICKS, Blocks.POLISHED_ANDESITE)) put(0.45, b, Blocks.CRACKED_STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS, Blocks.TUFF);
+        for (Block b : List.of(Blocks.SMOOTH_SANDSTONE, Blocks.CUT_SANDSTONE, Blocks.SANDSTONE)) put(0.35, b, Blocks.COARSE_DIRT, Blocks.GRAVEL, UnallocatedContent.ROT);
         for (Block b : List.of(Blocks.STONE, Blocks.COBBLESTONE)) put(0.4, b, Blocks.COBBLED_DEEPSLATE, Blocks.TUFF, Blocks.MOSSY_COBBLESTONE);
         for (Block b : List.of(Blocks.GLASS_PANE, Blocks.WALL_TORCH, Blocks.WHEAT, Blocks.CARROTS)) put(0.6, b, Blocks.AIR);
         for (Block b : List.of(Blocks.WOOL.pick(DyeColor.RED), Blocks.WOOL.pick(DyeColor.BLUE), Blocks.WOOL.pick(DyeColor.LIME), Blocks.WOOL.pick(DyeColor.YELLOW), Blocks.WOOL.pick(DyeColor.WHITE))) put(0.5, b, Blocks.WOOL.pick(DyeColor.GRAY), Blocks.WOOL.pick(DyeColor.BLACK));
@@ -43,7 +45,7 @@ final class Pocket {
     /** 0 in the town and along the lantern road, growing to 1 and beyond where the world has fallen away. */
     static double decay(double x, double z) {
         double d = Math.hypot(x - Town.PLAZA_X, z - Town.PLAZA_Z) - 62;
-        for (double[] p : Town.LANTERN_ROAD) d = Math.min(d, Math.hypot(x - p[0], z - p[1]) - 20);
+        for (double[] p : ROAD) d = Math.min(d, Math.hypot(x - p[0], z - p[1]) - 20);
         return d / 46;
     }
 

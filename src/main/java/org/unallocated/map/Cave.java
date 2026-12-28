@@ -95,12 +95,17 @@ final class Cave {
         for (int x = 54; x <= 64; x++) for (int z = 811; z <= 817; z++) for (int y = mouth; y < mouth + 4; y++)
             if (Math.abs(z - 814) < 3 && x < 62) { BlockState b = site.get(x, y, z); if (!b.isAir() && !b.is(Blocks.SPRUCE_LOG) && !b.is(Blocks.SPRUCE_PLANKS) && !b.is(Blocks.LANTERN)) site.set(x, y, z, Blocks.AIR); }
         for (int x = 54; x < 60; x++) for (int z = 812; z <= 816; z++) if (site.get(x, mouth - 1, z).isAir()) site.set(x, mouth - 1, z, Blocks.COARSE_DIRT);
+        // One more pair of the road's lanterns, on both sides of the mouth: it is seen from Noor's back door on.
+        for (int z = 809; z <= 819; z += 10) {
+            int y = mouth + 6; while (!site.get(56, y, z).isSolidRender()) y--;
+            site.set(56, y + 1, z, Blocks.COBBLESTONE_WALL); site.set(56, y + 2, z, Blocks.OAK_FENCE); site.set(56, y + 3, z, Blocks.OAK_FENCE); site.set(56, y + 4, z, Blocks.LANTERN);
+        }
         site.wallSign(58, mouth + 3, 814, Direction.WEST, "map.unallocated.mine.0", "map.unallocated.mine.1", "map.unallocated.mine.2");
     }
     private void frame(int x, int y, int z, int half) {
         for (int side = -half; side <= half; side += 2 * half) for (int k = 0; k < 3; k++) site.set(x, y + k, z + side, Blocks.SPRUCE_LOG);
         for (int j = -half; j <= half; j++) site.set(x, y + 3, z + j, Blocks.SPRUCE_PLANKS);
-        site.set(x, y + 2, z - half + 1, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
+        for (int side = 1 - half; side <= half - 1; side += 2 * half - 2) site.set(x, y + 2, z + side, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
     }
 
     /** Three places to remember on the way down and to count on the way back, each with its own shape. None stands in the way. */
