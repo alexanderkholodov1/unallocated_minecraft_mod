@@ -98,7 +98,9 @@ public final class Route {
         BlockPos mouth = state.place("mine.mouth"); boolean deep = p.getX() > 66 && p.getY() < mouth.getY() - 2, still = Step.END.name().equals(t.step) && p.getX() > mouth.getX() + 2;
         if (t.mine && p.level() == server.overworld() && (deep || still) && Math.abs(p.getZ() - 844) < 44) return Step.END;
         if (t.diary || t.mine) return Step.MINE;
-        return p.level() == server.overworld() && state.place("noor.house").closerToCenterThan(p.position(), 14) ? Step.DIARY : Step.ROAD;
+        // Once at the house the goal is the diary, whichever way round the house its reader goes; only a real walk away gives the road back.
+        double near = Step.DIARY.name().equals(t.step) ? 48 : 14;
+        return p.level() == server.overworld() && state.place("noor.house").closerToCenterThan(p.position(), near) ? Step.DIARY : Step.ROAD;
     }
     private Step missing() {
         return !state.knows(RouteState.LIMIT, RouteState.CONTRACT) ? Step.PACT : !state.knows(RouteState.LOG, RouteState.NAME) ? Step.NAME : Step.PROCESS;
@@ -117,7 +119,9 @@ public final class Route {
         if (step == Step.END && t.early) help = Math.max(1, help);
         BlockPos at = switch (step) {
             case ROAD -> state.place("noor.house"); case DIARY -> state.place("noor.diary"); case MINE -> state.place("mine.inside");
-            case END -> t.early ? MineShape.again() : null;
+            // Down to where the same candles come round again. Inside the stretch that repeats the way left never gets shorter, and
+            // once the objective says there is no end the arrow points back.
+            case END -> MineShape.ahead(p.getX(), key.endsWith(".back"));
             case OUT -> state.place("mine.mouth"); case WHO -> state.place("self"); case RETURN -> bed(p); default -> null; };
         // The arrow leads to the next stretch that can be walked, so it is worked out again as the player moves.
         Way.Next next = null;
@@ -192,9 +196,8 @@ public final class Route {
         if (!t.away && t.deaths == 0 && !state.place("plaza").closerToCenterThan(p.position(), 27)) {
             t.away = true; state.setDirty(); Say.line(p, "route.unallocated.leave", Say.CYAN);
         }
-        // Up the road, whole and in sight, where the line says it is. From behind or among houses nobody ever found it.
-        if (!t.watched && t.away && t.deaths == 0 && !t.diary && time % 10 == 0 && p.getX() > state.place("plaza").getX() + 24 && p.getX() < state.place("noor.house").getX() - 14
-                && SpyglassBait.inSight(p, state.place("mine.mouth"))) { t.watched = true; state.setDirty(); Say.bar(p, "route.unallocated.someone"); }
+        // At Noor's door, where the road leads anyway, and only when it is in the middle of what the player is looking at.
+        if (!t.watched && t.away && t.deaths == 0 && !t.diary && time % 5 == 0 && SpyglassBait.stands(p, state.place("noor.house"))) { t.watched = true; state.setDirty(); Say.bar(p, "route.unallocated.someone"); }
         if (time % 20 == 0) {
             // Far from everything, or down some hole that is not the mine: the story quietly brings them back to the road.
             boolean lost = (p.getX() < -155 || p.getX() > 135 || p.getZ() < 685 || p.getZ() > 915) && !inStretch(p, MineShape.START_X) || p.getY() < 66 && !inStretch(p, MineShape.START_X - 30);
@@ -348,7 +351,7 @@ public final class Route {
         if (r.state.fight != Fight.NONE) { r.fight.toSquare(p); return; }
         boolean below = p.level() == r.pocket(); if (below && !t.dead) t.out = true;
         BlockPos at = r.state.place(below ? "self.road" : t.diary ? "noor.house" : "spawn"); Say.cover(p, 0, 1, 8, 14);
-        Say.move(p, below ? r.pocket() : r.server.overworld(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, -90, 0); r.state.setDirty();
+        Say.move(p, below ? r.pocket() : r.server.overworld(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, below ? 90 : -90, 0); r.state.setDirty();
     }
     /** Where the next body appears. Decided before it exists, so nobody ever sees the wrong place first. */
     public static @Nullable TeleportTransition respawn(ServerPlayer p) {
@@ -387,7 +390,7 @@ public final class Route {
         if (t.diary) return;
         t.diary = true; Books.give(p, Books.diary()); state.setDirty(); if (t.deaths == 0) command("time set 13400");
     }
-    public static boolean compass(ServerPlayer p, ItemStack stack) { Route r = of(p.level().getServer()); if (r == null || !stack.is(Items.COMPASS)) return false; Welcome.selector(p); return true; }
+    public static boolean compass(ServerPlayer p, ItemStack stack) { Route r = of(p.level().getServer()); if (r == null || !stack.is(Items.NETHER_STAR)) return false; Welcome.selector(p); return true; }
 
     // ------------------------------------------------------------------ the end
     void finish(List<ServerPlayer> players, String ending) {

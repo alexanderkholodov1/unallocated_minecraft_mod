@@ -70,7 +70,7 @@ final class Town {
         // Noor's house stands at the end of the lantern road, with its door on it, and no other house looks like it.
         House noor = new House(NOOR_X, NOOR_Z, NOOR_W, NOOR_D, Direction.WEST, NOOR_PALETTE, "Noor", 1, 0);
         noor.ground(); houses.add(noor); site.take(noor.x(NOOR_W, 4), noor.z(NOOR_W, 4));
-        road(LANTERN_ROADS[0], 2.1, true, Double.NaN, noor.base); double join = road(LANTERN_ROADS[1], 2.1, true, Double.NaN, Double.NaN).applyAsDouble(LANTERN_ROADS[2][3]); road(LANTERN_ROADS[2], 1.6, true, noor.base, join);
+        road(LANTERN_ROADS[0], 2.1, true, Double.NaN, noor.base); double join = road(LANTERN_ROADS[1], 2.1, true, Double.NaN, Double.NaN).applyAsDouble(LANTERN_ROADS[2][3]); road(LANTERN_ROADS[2], 2.1, true, noor.base, join);
         for (double[][] street : STREETS) road(street, 1.6, false, Double.NaN, Double.NaN);
         arena(-92, 836); farms(-22, 852); farms(-8, 852);
         int owner = 0;

@@ -95,8 +95,13 @@ public final class Builder {
         tell.accept("the nearest bed", town.follow(way, spawn, nearest, false));
         for (var s : new MineShape(mouth.getY()).samples()) {
             tell.accept("way out", below.follow(way, new Vec3(s.x(), s.y(), s.z()), mouth, false));
-            if (s.x() < MineShape.WRAP_X - MineShape.PERIOD) tell.accept("way on", below.follow(way, new Vec3(s.x(), s.y(), s.z()), MineShape.again(), true));
+            if (s.x() < MineShape.WRAP_X - MineShape.PERIOD) tell.accept("way on", below.follow(way, new Vec3(s.x(), s.y(), s.z()), MineShape.ahead(s.x(), false), true));
             if (s.x() < inside.getX()) tell.accept("mine", town.follow(way, new Vec3(s.x(), s.y(), s.z()), inside, true));
+        }
+        for (double side = -1; side <= 1; side += 0.5) for (var walk : java.util.List.of(new Object[] {"house", town, spawn, house}, new Object[] {"diary", town, Vec3.atBottomCenterOf(house), diary},
+                new Object[] {"mine", town, Vec3.atBottomCenterOf(places.get("noor.back")), inside}, new Object[] {"self", below, Vec3.atBottomCenterOf(mouth), places.get("self")})) {
+            var swings = ((Walk) walk[1]).swings(way, ((Vec3) walk[2]).add(0, 0, side), (BlockPos) walk[3], true);
+            if (!swings.isEmpty()) missing.add("arrow to " + walk[0] + " swings about: " + swings.subList(0, Math.min(12, swings.size())));
         }
         tell.accept("self", below.follow(way, Vec3.atBottomCenterOf(mouth), places.get("self"), true));
     }

@@ -196,6 +196,16 @@ class SpyglassBaitLogicTest {
     }
 
     @Test
+    void toldWhereItStandsItWaitsThereUntilTheFirstLook() {
+        SpyglassBaitLogic logic = placed(THREE);
+        logic.waitToBeSeen();
+        for (int i = 0; i < 20_000; i++) assertEquals(Action.NONE, logic.tick(hidden(i % 2 == 0 ? 20 : 110)).action());
+        useSpyglass(logic, 60, 40);
+        assertEquals(1, logic.sightings());
+        assertTrue(logic.pendingStep(), "after the first look it comes closer like any other");
+    }
+
+    @Test
     void walkingUpToItWhileWatchingEndsInTheScreamer() {
         SpyglassBaitLogic logic = placed(THREE);
         logic.tick(looking(18));

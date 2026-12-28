@@ -40,8 +40,8 @@ final class RouteSmokeTest {
     private static void freed(ClientGameTestContext context) {
         goal(context, "road"); shot(context, "hub"); reload(context, "road");
         cmd(context, "tp @p 0 95 400"); context.waitTicks(400); goal(context, "road"); // lost in the woods, brought back
-        cmd(context, "tp @p 28.5 93 813"); goal(context, "diary"); reload(context, "diary");
-        cmd(context, "tp @p 28.5 93.1 805.9 180 50"); context.waitTicks(10); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT); context.waitTicks(20);
+        cmd(context, "tp @p 14.5 94 800.5"); goal(context, "diary"); reload(context, "diary");
+        cmd(context, "tp @p 26.9 93.1 800.5 -90 40"); context.waitTicks(10); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT); context.waitTicks(20);
         shot(context, "diary"); context.getInput().pressKey(InputConstants.KEY_ESCAPE); goal(context, "mine"); reload(context, "mine"); stuck(context, "mine");
         descend(context, true); goal(context, "out"); reload(context, "out");
         cmd(context, "tp @p 57 102.5 814.5 90 0"); goal(context, "who"); shot(context, "corrupted"); reload(context, "who"); abyss(context, "who"); abyss(context, "who"); stuck(context, "who");
@@ -54,7 +54,7 @@ final class RouteSmokeTest {
         context.waitTicks(100); reload(context, "stop"); abyss(context, "stop"); stuck(context, "stop"); type(context, "kill 1104"); goal(context, "stop"); context.waitTicks(60);
         halt(context, "kill 7331"); shot(context, "held"); type(context, "set success_threshold 9"); goal(context, "decide"); reload(context, "decide");
         // The first stop is short: the watchdog turns it on again and it has to be stopped once more.
-        goal(context, "stop"); halt(context, "kill 7331"); if (number(context, "stops=") < 2) throw new AssertionError("It never woke up: " + report(context));
+        context.waitFor(client -> RouteClient.goal().equals("route.unallocated.stop"), 1200); halt(context, "kill 7331"); if (number(context, "stops=") < 2) throw new AssertionError("It never woke up: " + report(context));
         type(context, "set success_threshold 0.82"); context.waitTicks(160); shot(context, "kneels"); context.waitTicks(330); shot(context, "dawn");
     }
     /** Agrees to come back alive after every death, skips the diary, returns by bed and by the hole. */
@@ -78,7 +78,7 @@ final class RouteSmokeTest {
         for (int depth = 2; depth <= 3; depth++) { onServer(context, server -> { Route.cut(server.getPlayerList().getPlayers().getFirst()); return null; }); stay(context, false); }
         type(context, "ps"); goal(context, "stop"); context.waitTicks(900); goal(context, "stop"); shot(context, "caught");
         if (number(context, "captures=") < 1) throw new AssertionError("Standing still was never punished: " + report(context));
-        halt(context, "kill 7331"); context.waitTicks(250); shot(context, "countdown");
+        halt(context, "kill 7331"); context.waitTicks(420); shot(context, "countdown");
         int left = number(context, "countdown="); context.waitTicks(30); if (number(context, "countdown=") >= left) throw new AssertionError("The countdown does not run");
         onServer(context, server -> { set(server, "countdown", 260); return null; }); context.waitTicks(200); shot(context, "last-seconds");
     }
@@ -115,14 +115,14 @@ final class RouteSmokeTest {
         cmd(context, "tp @p " + hole); fallen(context); dies(context);
     }
     private static void approach(ClientGameTestContext context) {
-        cmd(context, "tp @p 6 91 812 90 0"); context.waitTicks(40); shot(context, "double"); cmd(context, "tp @p -1 89 809.5 90 0"); context.waitTicks(12); shot(context, "turns");
+        cmd(context, "tp @p 6 94 800.5 90 0"); context.waitTicks(40); shot(context, "double"); cmd(context, "tp @p -0.5 93 800.5 90 0"); context.waitTicks(12); shot(context, "turns");
     }
     private static void dies(ClientGameTestContext context) { context.waitFor(client -> client.gui.screen() instanceof DeathScreen, 700); context.waitTicks(50); }
     private static void stay(ClientGameTestContext context, boolean capture) { dies(context); if (capture) shot(context, "death"); context.clickScreenButton("death.unallocated.not_yet"); alive(context); }
     private static void agree(ClientGameTestContext context) { dies(context); context.clickScreenButton("death.unallocated.consent"); alive(context); }
     /** A slow machine shows the house late: click only once the bed is really in front. */
     private static void sleep(ClientGameTestContext context) {
-        cmd(context, "tp @p 32.5 93.1 804.4 180 45"); context.waitTicks(20);
+        cmd(context, "tp @p 30.5 93.1 802.4 0 45"); context.waitTicks(20);
         context.waitFor(client -> client.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && client.level.getBlockState(hit.getBlockPos()).getBlock() instanceof net.minecraft.world.level.block.BedBlock, 400);
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
     }

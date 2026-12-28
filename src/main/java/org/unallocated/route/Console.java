@@ -29,6 +29,8 @@ final class Console {
         Say.raw(p, "> " + raw.strip(), Say.WHITE);
         // Stopped, anything that carries one of the two answers is the answer.
         if (s.fight == Fight.HELD && !s.awake && route.fight.answer(p, line)) return;
+        // The right idea before its time: say so, and never "I do not understand".
+        if (line.contains("threshold") && s.fight != Fight.HELD) { Say.line(p, "shell.unallocated.locked", Say.RED); suggest(route, p, t); return; }
         String[] words = line.split(" "); String command = command(words[0]);
         if (command.isEmpty() && file(line) != null) command = "cat";
         if (command.isEmpty() && line.matches("\\d{2,5}")) command = "kill";

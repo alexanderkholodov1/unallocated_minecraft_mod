@@ -36,7 +36,7 @@ import org.unallocated.route.RouteState.Traveler;
  * fall on the spot it marks. A capture gives at least 8 s of rest.
  */
 final class Showdown {
-    static final int CORE = 32, COUNTDOWN = 150 * 20, NOTICE = 12 * 20, EACH_CAPTURE = 20 * 20, SLEEP = 32 * 20, FIRST_SLEEP = 16 * 20, CHARGE = 12 * 20;
+    static final int CORE = 32, COUNTDOWN = 150 * 20, NOTICE = 20 * 20, EACH_CAPTURE = 20 * 20, SLEEP = 40 * 20, FIRST_SLEEP = 50 * 20, CHARGE = 12 * 20;
     /** How far away it has to be for {@code kill} to work: typing always costs a run first. A person needs about 3 s to type it, standing still: 9 blocks. */
     static final double EARSHOT = 8;
     private static final double SIZE = 7;
@@ -85,7 +85,7 @@ final class Showdown {
         s.awake = false; s.held = 0; lashes.clear(); s.known.add(RouteState.STOP); s.setDirty();
         Say.raw(p, "[" + Console.PID + "] reclaim :: SIGSTOP", Say.YELLOW);
         Say.sound(world(), BlockPos.containing(s.x, s.y + 4, s.z), UnallocatedContent.RECLAIMER_CLICK, 3, 0.3F);
-        for (ServerPlayer each : route.dead()) { AudioSounds.stop(each); each.removeEffect(MobEffects.DARKNESS); Say.title(each, Component.translatable("fight.unallocated.stopped").withColor(Say.YELLOW), Component.empty(), 40); Say.line(each, "fight.unallocated.stopped.under", Say.YELLOW); choices(each); }
+        for (ServerPlayer each : route.dead()) { AudioSounds.stop(each); each.removeEffect(MobEffects.DARKNESS); Say.untitle(each); Say.bar(each, "fight.unallocated.stopped"); Say.line(each, "fight.unallocated.stopped.under", Say.YELLOW); choices(each); } // nothing in the middle of the screen: there are two lines to read and one to type
     }
     void choices(ServerPlayer p) {
         Say.line(p, "fight.unallocated.choose", Say.WHITE);

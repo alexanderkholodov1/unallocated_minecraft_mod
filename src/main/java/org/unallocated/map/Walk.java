@@ -125,6 +125,19 @@ final class Walk {
         }
         return "goes round in circles from " + foot.x + ", " + foot.half / 2 + ", " + foot.z;
     }
+    /** How often the arrow swings by more than a quarter turn from one step to the next while someone obeys it: each one looks like a goal that moves. */
+    List<String> swings(Way way, Vec3 from, BlockPos goal, boolean byRoad) {
+        List<String> out = new ArrayList<>(); Vec3 at = from; double before = Double.NaN;
+        for (int steps = 0; steps < 4000 && at != null; steps++) {
+            Way.Next next = way.next(this, at, goal, byRoad); Vec3 to = Vec3.atBottomCenterOf(next.at()); double far = Math.hypot(to.x - at.x, to.z - at.z);
+            if (Math.hypot(goal.getX() + 0.5 - at.x, goal.getZ() + 0.5 - at.z) < 3) break;
+            double turn = Math.toDegrees(Math.atan2(to.z - at.z, to.x - at.x));
+            if (!Double.isNaN(before) && far > 0.5 && Math.abs(net.minecraft.util.Mth.wrapDegrees(turn - before)) > 80) out.add(BlockPos.containing(at).toShortString() + " to " + next.at().toShortString());
+            before = turn; double go = Math.min(0.25, far) / Math.max(0.01, far), x = at.x + (to.x - at.x) * go, z = at.z + (to.z - at.z) * go;
+            Vec3 moved = stride(at, x, z); if (moved == null && Math.abs(x - at.x) > 0.001) moved = stride(at, x, at.z); if (moved == null && Math.abs(z - at.z) > 0.001) moved = stride(at, at.x, z); at = moved;
+        }
+        return out;
+    }
     /** Every spot inside an area from which a player who only obeys the arrow never gets to the goal, each with why. */
     List<String> strays(Way way, BlockPos goal, boolean byRoad, Predicate<BlockPos> area) {
         List<String> out = new ArrayList<>(); Set<Long> good = new HashSet<>();

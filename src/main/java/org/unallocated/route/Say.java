@@ -30,6 +30,7 @@ final class Say {
         p.connection.send(new ClientboundSetTitlesAnimationPacket(6, stay, 20));
         p.connection.send(new ClientboundSetSubtitleTextPacket(under)); p.connection.send(new ClientboundSetTitleTextPacket(title));
     }
+    static void untitle(ServerPlayer p) { p.connection.send(new net.minecraft.network.protocol.game.ClientboundClearTitlesPacket(false)); }
     static void effect(ServerPlayer p, String id, CompoundTag data, int ticks) { CoreNetworking.send(p, new EffectPayload("route." + id, data, ticks)); }
     /** Covers the screen with a colour: ticks to appear, to stay and to leave. */
     static void cover(ServerPlayer p, int color, int in, int hold, int out) {

@@ -53,8 +53,13 @@ public final class MineShape {
 
     /** Sideways displacement of the repeating stretch at distance {@code u} from its start. */
     public static double offset(double u) { return 7 * Math.sin(2 * Math.PI * u / PERIOD); }
-    /** Where the candles come round for the second time. */
-    public static BlockPos again() { return BlockPos.containing(START_X + 1.5 * PERIOD, START_Y, START_Z + offset(1.5 * PERIOD)); }
+    /**
+     * What the arrow leads to for someone going down: the second time the same candles come round, and from there on
+     * always one whole stretch further, so the distance on screen stops going down. Or one stretch back.
+     */
+    public static BlockPos ahead(double x, boolean back) {
+        double u = back ? Math.max(1, x - START_X - 12) : Math.max(1.5 * PERIOD, x - START_X + PERIOD); return BlockPos.containing(START_X + u, START_Y, START_Z + offset(u));
+    }
     private static double spline(double a, double b, double c, double d, double t) {
         return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
     }

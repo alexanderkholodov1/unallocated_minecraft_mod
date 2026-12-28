@@ -82,6 +82,7 @@ public final class SpyglassBaitLogic {
     private int phaseTicks;
     private int lostTicks;
     private boolean forceScare;
+    private boolean waiting;
     private String lastCause = "appear";
 
     public SpyglassBaitLogic(SpyglassBaitSpec spec) {
@@ -132,7 +133,8 @@ public final class SpyglassBaitLogic {
             if (spec.scare()) return scare(o.figureHurt() ? "hurt" : "forced");
             vanishWhenUnseen = true;
         }
-        if (unseen && (vanishWhenUnseen || age > spec.maxLifetimeTicks())) {
+        boolean stay = waiting && sightings == 0;
+        if (unseen && (vanishWhenUnseen || !stay && age > spec.maxLifetimeTicks())) {
             return end(vanishWhenUnseen ? "vanish" : "lifetime");
         }
         if (vanishWhenUnseen) return Decision.none(false);
@@ -169,7 +171,7 @@ public final class SpyglassBaitLogic {
         }
 
         double wanted = distanceOf(step);
-        if (!seen && !pendingStep && age - lastMove >= LURE_COOLDOWN_TICKS
+        if (!stay && !seen && !pendingStep && age - lastMove >= LURE_COOLDOWN_TICKS
                 && age - lastMoveAttempt >= RETRY_TICKS) {
             if (o.distance() < wanted - Math.max(6.0, wanted * 0.15)) {
                 pendingIsStep = false;
@@ -243,6 +245,11 @@ public final class SpyglassBaitLogic {
             finalLook = 0;
         }
         pendingIsStep = false;
+    }
+
+    /** The player has been told where it stands: it neither recedes, follows nor leaves before the first look at it. */
+    public void waitToBeSeen() {
+        waiting = true;
     }
 
     /** Director/act budget: bring the figure one step closer at the next unseen moment. */

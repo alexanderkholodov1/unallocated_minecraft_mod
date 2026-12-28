@@ -21,7 +21,7 @@ final class Welcome {
     static void first(MinecraftServer server, ServerPlayer p) {
         boolean kit = false; for (int i = 0; i < p.getInventory().getContainerSize(); i++) kit |= p.getInventory().getItem(i).is(Items.SPYGLASS);
         if (kit) return;
-        p.getInventory().add(named(Items.COMPASS, "item.unallocated.selector")); p.getInventory().add(named(Items.SPYGLASS, "item.unallocated.spyglass"));
+        p.getInventory().add(named(Items.NETHER_STAR, "item.unallocated.selector")); p.getInventory().add(named(Items.SPYGLASS, "item.unallocated.spyglass"));
         p.getInventory().add(Books.book("ValleCraft", "Staff", "book.unallocated.rules.", 2));
         boolean returning = arrival(server).size() > 2 && arrival(server).get(2).equals("returning");
         Say.title(p, Component.literal("ValleCraft Network"), Component.translatable("welcome.unallocated.back", p.getGameProfile().name()), 60);
