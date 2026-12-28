@@ -48,7 +48,7 @@ final class RouteSmokeTest {
         approach(context); stay(context, true); goal(context, "pact"); context.waitTicks(40); shot(context, "threads");
         for (String nonsense : new String[] {"hola", "que hago", "kill 7331", "ps", "cat noor.txt", "/help", "cat", "????"}) type(context, nonsense);
         goal(context, "pact"); chatShot(context, "console"); reload(context, "pact"); abyss(context, "pact");
-        type(context, "cat contract.txt"); type(context, "cat reclaim.cfg"); goal(context, ""); stay(context, false);
+        type(context, "cat contract.txt"); type(context, "cat reclaim.cfg"); goal(context, "coming"); stay(context, false);
         goal(context, "name"); reload(context, "name"); type(context, "leer noor"); type(context, "cat reclaim.log"); stay(context, false);
         goal(context, "process"); reload(context, "process"); type(context, "ps"); goal(context, "stop"); chatShot(context, "comes");
         context.waitTicks(100); reload(context, "stop"); abyss(context, "stop"); stuck(context, "stop"); type(context, "kill 1104"); goal(context, "stop"); context.waitTicks(60);
@@ -117,7 +117,8 @@ final class RouteSmokeTest {
     private static void approach(ClientGameTestContext context) {
         cmd(context, "tp @p 6 94 800.5 90 0"); context.waitTicks(40); shot(context, "double"); cmd(context, "tp @p -0.5 93 800.5 90 0"); context.waitTicks(12); shot(context, "turns");
     }
-    private static void dies(ClientGameTestContext context) { context.waitFor(client -> client.gui.screen() instanceof DeathScreen, 700); context.waitTicks(50); }
+    /** Death waits until what was typed could be read. */
+    private static void dies(ClientGameTestContext context) { context.waitFor(client -> client.gui.screen() instanceof DeathScreen, 3000); context.waitTicks(50); }
     private static void stay(ClientGameTestContext context, boolean capture) { dies(context); if (capture) shot(context, "death"); context.clickScreenButton("death.unallocated.not_yet"); alive(context); }
     private static void agree(ClientGameTestContext context) { dies(context); context.clickScreenButton("death.unallocated.consent"); alive(context); }
     /** A slow machine shows the house late: click only once the bed is really in front. */

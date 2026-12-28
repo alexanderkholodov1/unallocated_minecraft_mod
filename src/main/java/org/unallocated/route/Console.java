@@ -95,6 +95,7 @@ final class Console {
         if (depth(f) > t.depth()) { Say.line(p, "shell.unallocated.denied", Say.RED, f, depth(f), t.depth()); return; }
         String key = "shell.unallocated." + f.replace(".txt", "").replace(".", "_") + ".";
         int lines = switch (f) { case "readme" -> 3; case "reclaim.cfg" -> 4; case "contract.txt" -> 3; case "reclaim.log" -> 4; default -> 4; };
+        route.reads(t, java.util.stream.IntStream.range(0, lines).mapToObj(i -> key + i).toArray(String[]::new));
         for (int i = 0; i < lines; i++) Say.line(p, key + i, i == marked(f) ? Say.YELLOW : f.equals("noor.txt") || f.equals("readme") ? Say.WHITE : Say.GREY);
         switch (f) {
             case "reclaim.cfg" -> route.learn(p, RouteState.LIMIT); case "contract.txt" -> route.learn(p, RouteState.CONTRACT);
@@ -127,7 +128,7 @@ final class Console {
         String next = next(route.state, t); if (!next.isEmpty()) p.sendSystemMessage(Component.translatable("shell.unallocated.try", Component.literal(next).withColor(Say.YELLOW)).withColor(Say.GREY));
     }
     static String next(RouteState s, Traveler t) {
-        if (s.fight == Fight.HUNT || s.awake) return s.knows(RouteState.PID) ? "kill " + PID : "ps";
+        if (s.fight == Fight.LANDING || s.fight == Fight.HUNT || s.awake) return s.knows(RouteState.PID) ? "kill " + PID : "ps";
         if (s.fight == Fight.HELD) return "";
         List<String> files = new ArrayList<>();
         if (!s.knows(RouteState.LIMIT)) files.add("cat reclaim.cfg"); if (!s.knows(RouteState.CONTRACT)) files.add("cat contract.txt");

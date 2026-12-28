@@ -339,6 +339,7 @@
   "route.unallocated.name": "Find out why it never finishes",
   "route.unallocated.name.help1": "Its log and Noor's note explain it.",
   "route.unallocated.name.help2": "Read reclaim.log and noor.txt.",
+  "route.unallocated.coming": "It is coming. Finish reading",
   "route.unallocated.deeper": "Go deeper",
   "route.unallocated.deeper.help1": "Cut one of its red threads with the shears. It will come for you, and every death leaves you further in.",
   "route.unallocated.deeper.help2": "Hold the shears and hit a thread.",

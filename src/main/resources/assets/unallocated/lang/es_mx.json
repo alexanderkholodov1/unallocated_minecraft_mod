@@ -339,6 +339,7 @@
   "route.unallocated.name": "Averigua por qué nunca termina",
   "route.unallocated.name.help1": "Su registro y la nota de Noor lo explican.",
   "route.unallocated.name.help2": "Lee reclaim.log y noor.txt.",
+  "route.unallocated.coming": "Viene hacia ti. Termina de leer",
   "route.unallocated.deeper": "Baja más hondo",
   "route.unallocated.deeper.help1": "Corta uno de sus hilos rojos con las tijeras. Vendrá por ti, y cada muerte te deja más adentro.",
   "route.unallocated.deeper.help2": "Lleva las tijeras en la mano y golpea un hilo.",

@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.unallocated.client.route.RouteClient;
 
-/** An open chat reaches the top of the screen. The goal is what the player is typing for, so it goes over the old lines. */
+/** The goal is what the player is typing for, so it stays on screen with the chat open, over the screen's shade. */
 @Mixin(ChatScreen.class)
 abstract class RouteChatScreenMixin {
     @Inject(method = "extractRenderState", at = @At("TAIL"))

@@ -22,6 +22,7 @@ import org.unallocated.client.interfacefx.InterfaceTexts;
 import org.unallocated.content.ThreadEntity;
 import org.unallocated.core.Act;
 import org.unallocated.core.network.CorePayloads.EffectPayload;
+import org.unallocated.route.ReadingTime;
 
 /** What the route draws on this screen: the objective that never leaves, the dead player's view, covers and scares. */
 public final class RouteClient {
@@ -37,12 +38,23 @@ public final class RouteClient {
     public static String goal() { return objective.getStringOr("goal", ""); }
     public static String command() { return objective.getStringOr("command", ""); }
 
-    /** How long a text of the story needs on screen, in ticks: a second and a half to notice it, then about 75 words a minute. */
-    public static int readingTicks(int most, Component... texts) {
-        int words = 0;
-        for (Component text : texts) if (text != null && !text.getString().isBlank()) words += text.getString().strip().split("\\s+").length;
-        return Math.min(most, 30 + 16 * words);
+    /** How long a text of the story needs on screen, in ticks. */
+    public static int readingTicks(int most, Component... texts) { return Math.min(most, ReadingTime.ticks(java.util.Arrays.stream(texts).map(t -> t == null ? "" : t.getString()).toArray(String[]::new))); }
+
+    // ------------------------------------------------------------------ room for every text
+    private static int textBottom, panelBottom;
+    public static int panelBottom() { return panelBottom; }
+    private static boolean fighting() { return objective.getBooleanOr("locked", false); }
+    /** The chat gets what the panel, a title, a remark or the buttons of the death screen leave free, as they were in the last frame. */
+    public static int chatHeight(int wanted) {
+        if (!inSession()) return wanted; Minecraft client = Minecraft.getInstance();
+        return ChatRoom.height(wanted, dead, client.getWindow().getGuiScaledHeight(), textBottom, client.options.chatScale().get());
     }
+    public static int chatWidth(int wanted) { return inSession() ? ChatRoom.width(wanted, Minecraft.getInstance().getWindow().getGuiScaledWidth()) : wanted; }
+    /** How many times longer than usual a chat line stays. */
+    public static int chatStay() { return !inSession() ? 1 : dead && !fighting() ? 6 : 2; }
+    /** Top right, going down, under the fight's bar when there is one. */
+    public static float captionY(float y) { return inSession() ? Minecraft.getInstance().getWindow().getGuiScaledHeight() - 35 - y + (fighting() ? 30 : 10) : y; }
 
     public static void initialize() {
         ClientSession.onEffect(RouteClient::effect);
@@ -75,10 +87,16 @@ public final class RouteClient {
     private static void cover(int color, int in, int hold, int out) { coverColor = color; coverIn = in; coverHold = hold; coverOut = out; coverAt = System.nanoTime(); }
 
     // ------------------------------------------------------------------ drawing
-    public static void overlay(GuiGraphicsExtractor g) {
-        Minecraft client = Minecraft.getInstance(); if (client.level == null) return;
+    /** @param under where a title or a remark now on screen ends, or 0 */
+    public static void overlay(GuiGraphicsExtractor g, int under) {
+        Minecraft client = Minecraft.getInstance(); textBottom = panelBottom = 0; if (client.level == null) return;
         if (dead) vignette(g);
-        if (inSession() && client.player != null && !(client.gui.screen() instanceof net.minecraft.client.gui.screens.DeathScreen) && !(client.gui.screen() instanceof ChatScreen)) panel(g, client, 0x90000000);
+        if (inSession() && client.player != null) {
+            boolean died = client.gui.screen() instanceof net.minecraft.client.gui.screens.DeathScreen; Panel panel = died ? null : panel(g, client);
+            panelBottom = panel == null ? 0 : panel.bottom();
+            textBottom = Math.max(under, Math.max(panelBottom, died || client.gui.screen() instanceof ReviveScreen ? g.guiHeight() / 4 + 120 : 0));
+            if (panel != null && !(client.gui.screen() instanceof ChatScreen)) draw(g, client, panel, 0x90000000);
+        }
         if (coverAt == 0) return;
         double t = (System.nanoTime() - coverAt) / 50_000_000.0;
         if (t >= coverIn + coverHold + coverOut) { coverAt = 0; return; }
@@ -87,7 +105,8 @@ public final class RouteClient {
     }
     public static void overChat(GuiGraphicsExtractor g) {
         Minecraft client = Minecraft.getInstance(); if (client.level == null || client.player == null || !inSession()) return;
-        g.nextStratum(); panel(g, client, 0xF0100406);
+        Panel panel = panel(g, client); if (panel == null) return;
+        g.nextStratum(); draw(g, client, panel, 0xF0100406);
     }
     private static void vignette(GuiGraphicsExtractor g) {
         int w = g.guiWidth(), h = g.guiHeight();
@@ -96,11 +115,12 @@ public final class RouteClient {
             g.fill(0, a, w, b, color); g.fill(0, h - b, w, h - a, color); g.fill(a, 0, b, h, color); g.fill(w - b, 0, w - a, h, color);
         }
     }
-    /** Top left, where no chat, boss bar or board is drawn. The text comes from the language file, the way from here. */
-    private static void panel(GuiGraphicsExtractor g, Minecraft client, int back) {
-        String goal = goal(); if (goal.isEmpty()) return;
-        Font font = client.font; int help = objective.getIntOr("help", 0), width = Math.min(210, g.guiWidth() / 3 + 20);
-        record Row(FormattedCharSequence text, int color) {}
+    private record Row(FormattedCharSequence text, int color) {}
+    private record Panel(List<Row> rows, int top, int width) { int bottom() { return top + rows.size() * 10 + 6; } }
+    /** Top left, and the chat ends under it. The text comes from the language file, the way from here. A console needs the height, so there the panel is wide and low. */
+    private static Panel panel(GuiGraphicsExtractor g, Minecraft client) {
+        String goal = goal(); if (goal.isEmpty()) return null;
+        Font font = client.font; int help = objective.getIntOr("help", 0), narrow = Math.min(210, g.guiWidth() / 3 + 20), width = dead ? Math.max(narrow, Math.min(320, g.guiWidth() - 200)) : narrow;
         List<Row> rows = new ArrayList<>();
         java.util.function.BiConsumer<Component, Integer> add = (text, color) -> { for (var line : font.split((FormattedText) text, width - 12)) rows.add(new Row(line, color)); };
         long age = (System.nanoTime() - shownAt) / 1_000_000;
@@ -117,7 +137,11 @@ public final class RouteClient {
         var facts = objective.getListOrEmpty("facts");
         for (int i = 0; i < facts.size(); i++) add.accept(Component.translatable("fact.unallocated." + facts.getStringOr(i, "")), 0xFF9BE39B);
         if (dead) add.accept(Component.translatable(objective.getBooleanOr("locked", false) ? "puppet.unallocated.no_return" : "puppet.unallocated.revive_hint"), 0xFFE07070);
-        int top = objective.getBooleanOr("locked", false) ? 24 : 4, h = rows.size() * 10 + 6; g.fill(4, top, 4 + width, top + h, back); g.fill(4, top, 6, top + h, dead ? 0xFFB01020 : 0xFFFFE27A);
-        for (int i = 0; i < rows.size(); i++) g.text(font, rows.get(i).text, 11, top + 4 + i * 10, rows.get(i).color, true);
+        int longest = rows.stream().mapToInt(row -> font.width(row.text)).max().orElse(0);
+        return new Panel(rows, fighting() ? 24 : 4, dead ? Math.min(width, longest + 13) : width);
+    }
+    private static void draw(GuiGraphicsExtractor g, Minecraft client, Panel panel, int back) {
+        int top = panel.top; g.fill(4, top, 4 + panel.width, panel.bottom(), back); g.fill(4, top, 6, panel.bottom(), dead ? 0xFFB01020 : 0xFFFFE27A);
+        for (int i = 0; i < panel.rows.size(); i++) g.text(client.font, panel.rows.get(i).text, 11, top + 4 + i * 10, panel.rows.get(i).color, true);
     }
 }

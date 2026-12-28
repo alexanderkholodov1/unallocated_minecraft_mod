@@ -30,7 +30,7 @@ prevails. His words: `docs/intent/`. One player first; several players together 
 | 7 | Its village | Find out who is here | the fallen souls repeat recorded movements; one stands still, turned away, wearing the player's own skin. **Approaching it is the first death:** it turns, and the face is not theirs (a scare, never a chase) | standing still changes nothing: the objective stays |
 | 8 | Death screen | the screen itself: it lags, "I agree" slips away | "Not yet" (stay dead, where they fell) or "I agree" (alive again, at the hub) | both continue the story |
 | 8b | Alive again, night | Sleep in a bed to go back | sleeps (a scare and death), or goes down the mine again; a new note waits in the inventory each time, the third time from Zuri | either one works, as often as needed |
-| 9 | Dead, depth 1 | Use the chat: it is its console now | `help`, then the two files that do not agree (1.37 and 0.82). **Reading both is what it hears:** it comes and takes them deeper | wrong commands answer with what would work |
+| 9 | Dead, depth 1 | Use the chat: it is its console now | `help`, then the two files that do not agree (1.37 and 0.82). **Reading both is what it hears:** once there was time to read them, or the player walks away, it comes and takes them deeper | wrong commands answer with what would work |
 | 10 | Dead, depth 2 | Find out why it never ends | the log and Noor's second note: its name, and that it cannot finish. It hears that too | same |
 | 11 | Dead, depth 3 | Find its process number | `ps`. **Typing `ps` or `kill` is what brings it down from the sky**; it is the first time it is seen | `kill` before it lands answers that it is not here yet |
 | 12 | The fight | Stop it: `kill` and its number | runs, climbs, types; it wakes up again, after long enough to read and type an ending, and has to be stopped again | falls and captures return them to the fight, and each one makes it slower to come back |
@@ -77,7 +77,10 @@ way. What was not read at one depth can still be read at the next; the objective
 ## What a direction may do
 - An objective never changes back because the player walked round something, and its arrow never swings from one side to the other.
 - Every objective that has a place shows an arrow and a distance. An item never points anywhere by itself.
-- Nothing covers the lines a player has to read or type.
+- Nothing covers the lines a player has to read or type. The objective, the titles, the remarks and the captions of sounds each have their own
+  place, and the chat ends where they begin, open or closed: it shows fewer lines, and the older ones are reached by scrolling.
+- What the console answers stays long enough for a slow reader, and what comes because the player read something waits until it could be read.
+  Whoever walks away has finished reading.
 
 ## Accepted when
 A person who only reads the screen reaches an ending. The same holds for a player who stands still and then continues, leaves the road, dies at

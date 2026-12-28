@@ -59,7 +59,7 @@ His words are in those files; here each one is only named.
 | People standing still; where are the hundreds? (T2, T3) | Solved | fourteen souls with skins of others, each repeating its own movement |
 | The Reclaimer seen before the climax (T1, T2, M2) | Solved | at most a face for less than a second |
 | Heap screamer too close to read (Tour 1) | Solved | that scene no longer exists; the first death is the double, seen from ahead |
-| Objective or hint over the chat (Tour 4) | Solved | panel at the top left |
+| Objective or hint over the chat (Tour 4) | Solved | panel at the top left, and the chat, open or closed, ends under it and under any title or remark (`ChatRoom`) |
 
 ## The fight
 | Complaint | Status | Where |

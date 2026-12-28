@@ -55,8 +55,8 @@ final class Showdown {
         double a = random.nextDouble() * Math.PI * 2; gather(p);
         BlockPos plaza = s.place("plaza"); s.x = plaza.getX() + Math.cos(a) * 24; s.z = plaza.getZ() + Math.sin(a) * 24; s.y = plaza.getY() + 46;
         enter(Fight.LANDING);
-        Say.title(p, Component.literal("RECLAIMER").withColor(Say.RED), Component.translatable("fight.unallocated.comes"), 60);
-        Say.line(p, "fight.unallocated.typing", Say.RED); AudioSounds.play(p, "threads", p.position());
+        Say.title(p, Component.literal("RECLAIMER").withColor(Say.RED), Component.empty(), 60); // the rest goes in the chat: a second line would lie over what ps has just answered
+        Say.line(p, "fight.unallocated.typing", Say.RED); Say.line(p, "fight.unallocated.comes", Say.RED); AudioSounds.play(p, "threads", p.position());
         Say.sound(world(), p.blockPosition().above(20), UnallocatedContent.RECLAIMER_ROAR, 4, 0.5F);
     }
     /** The fight happens under the sky, in the square. Anyone inside the mine or far away is pulled there. */
@@ -196,7 +196,7 @@ final class Showdown {
         if (left <= 0) { closeBar(); enter(Fight.CONSUMED); return; }
         if (clock.again() == 0) {
             s.awake = true; rest = 50; nextLash = 120;
-            for (ServerPlayer p : prey) { Say.title(p, Component.translatable("fight.unallocated.woke").withColor(Say.RED), Component.translatable("fight.unallocated.woke.under"), 60); Say.raw(p, "watchdog :: [" + Console.PID + "] reclaim :: running", Say.RED); AudioSounds.play(p, "threads", p.position()); }
+            for (ServerPlayer p : prey) { Say.title(p, Component.translatable("fight.unallocated.woke").withColor(Say.RED), Component.empty(), 60); Say.raw(p, "watchdog :: [" + Console.PID + "] reclaim :: running", Say.RED); Say.line(p, "fight.unallocated.woke.under", Say.RED); AudioSounds.play(p, "threads", p.position()); }
         }
         showBar(prey);
     }

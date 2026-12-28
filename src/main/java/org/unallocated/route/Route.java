@@ -86,7 +86,8 @@ public final class Route {
 
     // ------------------------------------------------------------------ the step
     Step step(ServerPlayer p, Traveler t) {
-        if (state.fight.ordinal() >= Fight.COMPLETE.ordinal() || t.falling > 0 || t.heard >= 0 || t.taken >= 0 || !p.isAlive()) return Step.NONE;
+        if (state.fight.ordinal() >= Fight.COMPLETE.ordinal() || t.falling > 0 || t.heard >= 0 && t.heard <= HEARD || t.taken >= 0 || !p.isAlive()) return Step.NONE;
+        if (t.heard > HEARD) return Step.COMING;
         if (t.dead) {
             if (state.fight == Fight.HELD) return state.awake ? Step.STOP : Step.DECIDE;
             if (state.fight != Fight.NONE) return state.knows(RouteState.PID) ? Step.STOP : Step.PROCESS;
@@ -310,9 +311,22 @@ public final class Route {
     /** Something new was read. When nothing is left to read this deep, that is what it hears. */
     void learn(ServerPlayer p, String fact) {
         if (state.known.add(fact)) { state.setDirty(); p.level().playSound(null, p.blockPosition(), UnallocatedContent.TERMINAL, SoundSource.MASTER, 0.8F, 1.2F); Traveler t = traveler(p); t.stepTicks = 0; show(p, t, step(p, t), true); }
-        Traveler t = traveler(p); if (t.dead && t.depth() < 3 && state.fight == Fight.NONE && t.heard < 0 && t.taken < 0 && missing().depth() > t.depth()) { t.heard = 200; Say.line(p, "route.unallocated.heard", Say.RED); }
+        Traveler t = traveler(p); if (t.dead && t.depth() < 3 && state.fight == Fight.NONE && t.heard < 0 && t.taken < 0 && missing().depth() > t.depth()) {
+            Say.line(p, "route.unallocated.heard", Say.RED); reads(t, "route.unallocated.heard"); t.heard = Math.max(HEARD, t.reading - time); t.stood = p.position();
+        }
+    }
+    /** Ticks from the first sounds until it arrives. */
+    private static final int HEARD = 200;
+    /** What was put on the console and still has to be read. It waits for that, up in the sky. */
+    void reads(Traveler t, String... keys) {
+        t.reading = Math.max(t.reading, time) + ReadingTime.ticks(java.util.Arrays.stream(keys).map(key -> Component.translatable(key).getString()).toArray(String[]::new));
+        if (t.heard > HEARD) t.heard = Math.max(t.heard, t.reading - time);
     }
     private void hear(ServerPlayer p, Traveler t) {
+        if (t.heard > HEARD) { // still reading, and whoever walks away has finished
+            if (t.heard % 160 == 0) Say.sound(p.level(), p.blockPosition().above(31), UnallocatedContent.THREAD_VIBRATE, 2, 0.6F);
+            t.heard = p.position().distanceTo(t.stood) > 5 ? HEARD : t.heard - 1; return;
+        }
         if (t.heard >= 0) {
             if (t.heard % 40 == 0) Say.sound(p.level(), p.blockPosition().above(6 + t.heard / 8), UnallocatedContent.THREAD_VIBRATE, 2, 1.4F - t.heard / 250F);
             if (t.heard == 80) { p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 160, 0, true, false)); Say.sound(p.level(), p.blockPosition().above(24), UnallocatedContent.RECLAIMER_ROAR, 3, 0.45F); }
