@@ -6,7 +6,8 @@ prevails. His words: `docs/intent/`. One player first; several players together 
 
 ## Rules
 1. **A timer only adds guidance. The story advances through something the player did.** No timed death, no timed chapter change. The only
-   countdown that can end the game is the one in step 13: always visible, announced before it starts, with time to spare.
+   countdown that can end the game is the one in step 13: always visible, with time to spare. A number on screen is
+   always the time the player really has.
 2. **One objective is always on screen** and stays until it is met, with direction and distance when it is a place. An action bar line is
    flavour, never the only instruction.
 3. **What the player has found stays on screen** (the contract's number, the process number, its name).
@@ -33,7 +34,7 @@ prevails. His words: `docs/intent/`. One player first; several players together 
 | 10 | Dead, depth 2 | Find out why it never ends | the log and Noor's second note: its name, and that it cannot finish. It hears that too | same |
 | 11 | Dead, depth 3 | Find its process number | `ps`. **Typing `ps` or `kill` is what brings it down from the sky**; it is the first time it is seen | `kill` before it lands answers that it is not here yet |
 | 12 | The fight | Stop it: `kill` and its number | runs, climbs, types; it wakes up again, after long enough to read and type an ending, and has to be stopped again | falls and captures return them to the fight, and each one makes it slower to come back |
-| 13 | It is stopped | Decide how it ends | gives it the contract's number, or writes its name in its own list, before the countdown ends | waking up again is not a loss: stop it again; each capture adds time to the countdown |
+| 13 | It is stopped | Decide how it ends | gives it the contract's number, or writes its name in its own list, before the countdown ends. The bar empties when it wakes next, and its text says that moment first and then when it wakes for good; in the last stretch both are the same | waking up again is not a loss: stop it again; each capture adds time to the countdown, and the bar shows it |
 | 14 | Ending | none | COMPLETE, POISON or CONSUMED, each with its animation and the whole story told | — |
 
 CONSUMED is reached only by letting the visible countdown of step 13 run out. The objective says so while it runs.

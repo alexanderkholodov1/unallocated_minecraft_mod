@@ -383,7 +383,7 @@
   "fight.unallocated.choose": "Type one of these two lines.",
   "fight.unallocated.choose.complete": "     gives it back the number in the contract. it can finish.",
   "fight.unallocated.choose.poison": "     puts it on its own list. it will hunt itself forever.",
-  "fight.unallocated.soon": "The countdown to its restart begins in %s s",
+  "fight.unallocated.again": "It wakes in %s s · For good in %s s",
   "fight.unallocated.left": "It wakes for good in %s s",
   "fight.unallocated.paused": "Awake. The countdown is waiting at %s s",
   "fight.unallocated.woke": "It woke up",

@@ -68,8 +68,8 @@ His words are in those files; here each one is only named.
 | Must feel like a boss fight (M6, M7) | Solved | it charges when it lands, `kill` does nothing while it is close, it wakes up again and has to be stopped more than once; lashes marked on the ground, souls in the way, console shut mid-line |
 | Places to climb (M7) | Solved | two towers, their doors facing the square; it stops under them and `kill` works from the top |
 | World falling apart, red sky (M7, T3) | Solved | |
-| Visible countdown with enough time (T3, M3) | Solved | 150 s bar, longer after each capture, paused while it is awake |
-| Kill stops it for too long (T4) | Solved | wakes up after 16 s the first time and 32 s from then on; stop it again |
+| Visible countdown with enough time (T3, M3) | Solved | 150 s after a 20 s notice, longer after each capture, paused while it is awake; the bar gives first the time to type before it wakes again (`HoldClock`) |
+| Kill stops it for too long (T4) | Solved | wakes up after 50 s the first time and 40 s from then on, and the bar says when; stop it again |
 | Once stopped, the final commands and what they do must be clear (M7) | Solved | on screen while it is stopped |
 | Starts indoors, hides the giant (Tour 3) | Solved | the square, outdoors |
 

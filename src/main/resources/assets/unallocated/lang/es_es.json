@@ -383,7 +383,7 @@
   "fight.unallocated.choose": "Escribe una de estas dos líneas.",
   "fight.unallocated.choose.complete": "     le devuelve el número del contrato. podrá terminar.",
   "fight.unallocated.choose.poison": "     lo apunta en su propia lista. se buscará para siempre.",
-  "fight.unallocated.soon": "La cuenta para que despierte empieza en %s s",
+  "fight.unallocated.again": "Despierta en %s s · Para siempre en %s s",
   "fight.unallocated.left": "Despierta para siempre en %s s",
   "fight.unallocated.paused": "Despierto. La cuenta espera en %s s",
   "fight.unallocated.woke": "Despertó",

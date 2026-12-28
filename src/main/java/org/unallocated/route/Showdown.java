@@ -117,7 +117,7 @@ final class Showdown {
         for (ServerPlayer each : prey) if (each.getY() < s.place("plaza").getY() - 28) { Say.cover(each, 0, 2, 8, 12); toSquare(each); Say.line(each, "fight.unallocated.void", Say.RED); }
         if (s.fight == Fight.HELD && !s.awake) { held(prey); return; }
         if (s.fight == Fight.LANDING) { land(prey); return; }
-        hunt(p, prey);
+        hunt(p, prey); if (s.fight == Fight.HELD) showBar(prey);
     }
     private void land(List<ServerPlayer> prey) {
         double floor = floor(); s.y = Math.max(floor, s.y - (s.y - floor > 12 ? 0.7 : 0.35)); body();
@@ -189,21 +189,29 @@ final class Showdown {
     private void held(List<ServerPlayer> prey) {
         s.held++; body();
         if (s.held % 70 == 0) Say.sound(world(), BlockPos.containing(s.x, s.y + 4, s.z), UnallocatedContent.RECLAIMER_BREATH, 2.5F, 0.6F);
-        boolean announced = s.ticks > NOTICE; int left = Math.max(0, s.countdown / 20);
+        if (s.ticks > NOTICE) s.countdown--;
+        HoldClock clock = holding(); int left = clock.forGood();
+        if (clock.again() == 80) Say.sound(world(), BlockPos.containing(s.x, s.y + 6, s.z), UnallocatedContent.RECLAIMER_ROAR, 3, 0.5F);
+        if (left <= 20 * 20 && left % 20 == 0) for (ServerPlayer p : prey) p.level().playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_HAT.value(), net.minecraft.sounds.SoundSource.MASTER, 1, 0.8F);
+        if (left <= 0) { closeBar(); enter(Fight.CONSUMED); return; }
+        if (clock.again() == 0) {
+            s.awake = true; rest = 50; nextLash = 120;
+            for (ServerPlayer p : prey) { Say.title(p, Component.translatable("fight.unallocated.woke").withColor(Say.RED), Component.translatable("fight.unallocated.woke.under"), 60); Say.raw(p, "watchdog :: [" + Console.PID + "] reclaim :: running", Say.RED); AudioSounds.play(p, "threads", p.position()); }
+        }
+        showBar(prey);
+    }
+    private HoldClock holding() { return new HoldClock(s.countdown, s.held, s.stops <= 1 ? FIRST_SLEEP : SLEEP, NOTICE - s.ticks); }
+    /** The bar empties when the time to type is over, and its text gives that moment first. */
+    private void showBar(List<ServerPlayer> prey) {
         if (bar == null) bar = new ServerBossEvent(java.util.UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
         for (ServerPlayer p : prey) bar.addPlayer(p);
-        bar.setName(announced ? Component.translatable("fight.unallocated.left", left) : Component.translatable("fight.unallocated.soon", (NOTICE - s.ticks) / 20 + 1));
-        bar.setProgress(Math.clamp(s.countdown / (float) (COUNTDOWN + s.captures * EACH_CAPTURE), 0, 1)); bar.setColor(left <= 30 ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.YELLOW);
-        int sleep = s.stops <= 1 ? FIRST_SLEEP : SLEEP;
-        if (s.held == sleep - 80) Say.sound(world(), BlockPos.containing(s.x, s.y + 6, s.z), UnallocatedContent.RECLAIMER_ROAR, 3, 0.5F);
-        if (!announced) return;
-        s.countdown--;
-        if (left <= 20 && s.countdown % 20 == 0) for (ServerPlayer p : prey) p.level().playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_HAT.value(), net.minecraft.sounds.SoundSource.MASTER, 1, 0.8F);
-        if (s.countdown <= 0) { closeBar(); enter(Fight.CONSUMED); return; }
-        if (s.held < sleep || s.countdown < 25 * 20) return;
-        s.awake = true; rest = 50; nextLash = 120;
-        for (ServerPlayer p : prey) { Say.title(p, Component.translatable("fight.unallocated.woke").withColor(Say.RED), Component.translatable("fight.unallocated.woke.under"), 60); Say.raw(p, "watchdog :: [" + Console.PID + "] reclaim :: running", Say.RED); AudioSounds.play(p, "threads", p.position()); }
-        bar.setName(Component.translatable("fight.unallocated.paused", left)); bar.setColor(BossEvent.BossBarColor.PURPLE);
+        HoldClock clock = holding(); int left = HoldClock.seconds(clock.forGood());
+        if (s.awake) {
+            bar.setName(Component.translatable("fight.unallocated.paused", left)); bar.setColor(BossEvent.BossBarColor.PURPLE);
+            bar.setProgress(Math.clamp(s.countdown / (float) (COUNTDOWN + s.captures * EACH_CAPTURE), 0, 1)); return;
+        }
+        boolean last = clock.again() < 0; bar.setProgress(clock.share()); bar.setColor(last ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.YELLOW);
+        bar.setName(last ? Component.translatable("fight.unallocated.left", left) : Component.translatable("fight.unallocated.again", HoldClock.seconds(clock.again()), left));
     }
     void closeBar() { if (bar != null) bar.removeAllPlayers(); bar = null; }
     void leave(ServerPlayer p) { if (bar != null) bar.removePlayer(p); }
