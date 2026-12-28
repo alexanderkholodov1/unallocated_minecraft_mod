@@ -234,7 +234,7 @@ public final class Route {
             for (int copy = 0; copy < MineShape.COPIES; copy++) dig(server.overworld(), new BlockPos(MineShape.START_X + u + copy * MineShape.PERIOD, MineShape.START_Y, (int) Math.floor(ahead.z)), -MineShape.SHAFT_DEPTH, 1);
             p.level().playSound(null, p.blockPosition(), SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 1.6F, 0.5F); return;
         }
-        // Having recognised the candles is what opens it: turning back, or stopping to look at them. Someone who only ever walks on gets there too, later.
+        // Having recognised the candles is what opens it: turning back, or stopping beside them. Someone who only ever walks on gets there too, later.
         double along = p.getX() + t.wraps * MineShape.PERIOD, before = t.best - MineShape.START_X; t.best = Math.max(t.best, along); double now = t.best - MineShape.START_X;
         if (t.deaths == 0 && state.hole == null && before > 0) {
             if (before < Loop.SECOND && now >= Loop.SECOND) Say.bar(p, "route.unallocated.loop.again");
@@ -245,8 +245,8 @@ public final class Route {
             // They call: a blue fire over them and a whisper from them. No block changes, so every copy stays the same.
             if (time % 2 == 0) p.level().sendParticles(p, ParticleTypes.SOUL_FIRE_FLAME, false, false, flame.x, flame.y + 0.35, flame.z, 2, 0.12, 0.25, 0.12, 0.02);
             if (t.looped++ % 100 == 0) Say.sound(p.level(), candles, UnallocatedContent.RECLAIMER_WHISPER, 1.2F, 0.7F);
-            t.gazed = to.length() < 6 && to.normalize().dot(p.getLookAngle()) > 0.93 ? t.gazed + 1 : 0;
-            if (t.crack < 0 && p.onGround() && (t.best - along > 5 || t.gazed >= 25 || now >= Loop.OPENS)) t.crack = 0;
+            t.gazed = to.length() < 3 || to.length() < 6 && to.normalize().dot(p.getLookAngle()) > 0.93 ? t.gazed + 1 : 0; // walking past takes a second and a half
+            if (t.crack < 0 && p.onGround() && (t.best - along > 5 || t.gazed >= 40 || now >= Loop.OPENS)) t.crack = 0;
         }
         if (t.crack >= 0 && state.hole == null) {
             BlockPos under = p.blockPosition().below();
