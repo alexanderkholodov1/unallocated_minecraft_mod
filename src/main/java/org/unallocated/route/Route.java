@@ -246,7 +246,7 @@ public final class Route {
             if (time % 2 == 0) p.level().sendParticles(p, ParticleTypes.SOUL_FIRE_FLAME, false, false, flame.x, flame.y + 0.35, flame.z, 2, 0.12, 0.25, 0.12, 0.02);
             if (t.looped++ % 100 == 0) Say.sound(p.level(), candles, UnallocatedContent.RECLAIMER_WHISPER, 1.2F, 0.7F);
             t.gazed = to.length() < 3 || to.length() < 6 && to.normalize().dot(p.getLookAngle()) > 0.93 ? t.gazed + 1 : 0; // walking past takes a second and a half
-            if (t.crack < 0 && p.onGround() && (t.best - along > 5 || t.gazed >= 40 || now >= Loop.OPENS)) t.crack = 0;
+            if (t.crack < 0 && p.onGround() && (t.best - along > 5 || t.gazed >= 50 || now >= Loop.OPENS)) t.crack = 0;
         }
         if (t.crack >= 0 && state.hole == null) {
             BlockPos under = p.blockPosition().below();
