@@ -6,11 +6,12 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -26,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
 final class Walk {
     /** Lower than this the story itself brings a lost player back to the road. */
     private static final int LOST = 66;
-    private record Node(int x, int z, int half) {}
+    record Node(int x, int z, int half) {}
     private final ServerLevel level; private final int minX, maxX, minZ, maxZ; private double climb = 1.05;
     private final Map<Node, List<Node>> back = new HashMap<>(); private final Set<Node> seen = new HashSet<>(), edges = new HashSet<>();
 
@@ -77,31 +78,88 @@ final class Walk {
         for (Node n : seen) if (Math.abs(n.x - place.getX()) <= 1 && Math.abs(n.z - place.getZ()) <= 1 && Math.abs(n.half / 2.0 - place.getY()) <= 2.1) return n;
         return null;
     }
-    /** What stops legs that go in a straight line from one place to another, up to {@code close} blocks before it, or null. */
-    private @Nullable String blocked(Vec3 from, Vec3 to, double close) {
-        double far = Math.hypot(to.x - from.x, to.z - from.z), feet = from.y;
-        for (double d = 0; d <= far - close; d += 0.2) {
-            int x = (int) Math.floor(from.x + (to.x - from.x) * d / far), z = (int) Math.floor(from.z + (to.z - from.z) * d / far); double best = 1e9;
-            for (int half = (int) Math.round(feet * 2) + 2; half >= feet * 2 - 5; half--) if (seen.contains(new Node(x, z, half)) && Math.abs(half / 2.0 - feet) < Math.abs(best - feet)) best = half / 2.0;
-            if (best > 1e8 && (at(x, (int) feet, z).is(BlockTags.LOGS) || at(x, (int) feet + 1, z).is(BlockTags.LOGS))) continue; // a tree: anyone walks round it
-            if (best > 1e8) return x + ", " + (int) feet + ", " + z; feet = best;
+    /**
+     * Where a body, shoulders and all, stands after moving its feet to a point nearby, or null when something stops it:
+     * it walks on the highest ground under it and jumps up one block only when walking does not get it there.
+     */
+    private @Nullable Vec3 stride(Vec3 at, double x, double z) {
+        for (double climb : new double[] {0.55, 1.05}) {
+            double floor = Double.NaN;
+            for (int k = 0; k < 4; k++) {
+                int cx = (int) Math.floor(x + ((k & 1) == 0 ? -0.29 : 0.29)), cz = (int) Math.floor(z + ((k & 2) == 0 ? -0.29 : 0.29));
+                for (int half = (int) Math.floor((at.y + climb) * 2); half >= at.y * 2 - 7; half--) if (seen.contains(new Node(cx, cz, half))) { if (!(half / 2.0 <= floor)) floor = half / 2.0; break; }
+            }
+            if (Double.isNaN(floor)) continue;
+            boolean room = true;
+            for (int k = 0; k < 4 && room; k++) room = room((int) Math.floor(x + ((k & 1) == 0 ? -0.29 : 0.29)), floor + 0.07, (int) Math.floor(z + ((k & 2) == 0 ? -0.29 : 0.29)), 1.73); // a carpet or a bed's edge is not a wall
+            if (room) return new Vec3(x, floor, z);
         }
         return null;
     }
+    /** Whether walking straight from one point gets to another. */
+    boolean straight(Vec3 from, Vec3 to) {
+        double far = Math.hypot(to.x - from.x, to.z - from.z); Vec3 at = from;
+        for (double d = 0.2; d <= far && at != null; d += 0.2) at = stride(at, from.x + (to.x - from.x) * d / far, from.z + (to.z - from.z) * d / far);
+        return at != null;
+    }
     /** Follows the arrow from a place to its goal. Returns what stopped it, or null when it gets there. */
     @Nullable String follow(Way way, Vec3 from, BlockPos goal, boolean byRoad) {
-        Vec3 at = from; Node foot = reached(BlockPos.containing(at)); if (foot == null) return null; // nobody can stand there
-        at = new Vec3(foot.x + 0.5, foot.half / 2.0, foot.z + 0.5);
-        for (int steps = 0; steps < 2000; steps++) {
-            Way.Next next = way.next(at, goal, byRoad); Vec3 to = Vec3.atBottomCenterOf(next.at()); double far = Math.hypot(to.x - at.x, to.z - at.z);
-            boolean last = next.at().getX() == goal.getX() && next.at().getZ() == goal.getZ(); if (last && far < 1.8) return null;
-            String stop = blocked(at, to, last ? 1.6 : 0); if (stop != null) return "blocked by " + stop + " at " + BlockPos.containing(at).toShortString() + " towards " + next.at().toShortString();
-            // One stride, on the ground that is there.
-            double go = Math.min(0.5, far) / Math.max(0.01, far); double x = at.x + (to.x - at.x) * go, z = at.z + (to.z - at.z) * go, y = at.y;
-            for (int half = (int) Math.round(at.y * 2) + 2; half >= at.y * 2 - 5; half--) if (seen.contains(new Node((int) Math.floor(x), (int) Math.floor(z), half))) { y = half / 2.0; break; }
-            at = new Vec3(x, y, z);
+        Node foot = reached(BlockPos.containing(from)); if (foot == null) return null; // nobody can stand there
+        return follow(way, foot, goal, byRoad, new HashSet<>());
+    }
+    /** @param good positions, to a quarter of a block, from which this goal is already known to be reached */
+    private @Nullable String follow(Way way, Node foot, BlockPos goal, boolean byRoad, Set<Long> good) {
+        Set<Long> passed = new HashSet<>(); int again = 0;
+        Vec3 at = new Vec3(foot.x + 0.5, foot.half / 2.0, foot.z + 0.5);
+        for (int steps = 0; steps < 4000; steps++) {
+            long here = (Math.round(at.x * 4) & 0xFFFFFF) << 40 | (Math.round(at.z * 4) & 0xFFFFFF) << 16 | (Math.round(at.y * 2) & 0xFFFF);
+            if (good.contains(here)) { good.addAll(passed); return null; }
+            if (!passed.add(here) && ++again > 500) break;
+            Way.Next next = way.next(this, at, goal, byRoad); Vec3 to = Vec3.atBottomCenterOf(next.at()); double far = Math.hypot(to.x - at.x, to.z - at.z);
+            boolean last = next.at().getX() == goal.getX() && next.at().getZ() == goal.getZ(); if (last && far < 1.8) { good.addAll(passed); return null; }
+            // One step towards the arrow, sliding along whatever is in the way as the game does.
+            double go = Math.min(0.25, far) / Math.max(0.01, far); double x = at.x + (to.x - at.x) * go, z = at.z + (to.z - at.z) * go;
+            Vec3 moved = stride(at, x, z); if (moved == null && Math.abs(x - at.x) > 0.001) moved = stride(at, x, at.z); if (moved == null && Math.abs(z - at.z) > 0.001) moved = stride(at, at.x, z);
+            if (moved == null) return "stops at " + BlockPos.containing(at).toShortString() + " towards " + next.at().toShortString();
+            at = moved;
         }
-        return "goes nowhere from " + BlockPos.containing(from).toShortString();
+        return "goes round in circles from " + foot.x + ", " + foot.half / 2 + ", " + foot.z;
+    }
+    /** Every spot inside an area from which a player who only obeys the arrow never gets to the goal, each with why. */
+    List<String> strays(Way way, BlockPos goal, boolean byRoad, Predicate<BlockPos> area) {
+        List<String> out = new ArrayList<>(); Set<Long> good = new HashSet<>();
+        for (Node n : seen) {
+            BlockPos here = new BlockPos(n.x, n.half >> 1, n.z); if (!area.test(here)) continue;
+            String stop = follow(way, n, goal, byRoad, good); if (stop != null) out.add("from " + here.toShortString() + ": " + stop);
+        }
+        out.sort(null); return out;
+    }
+    /**
+     * For every spot that can reach a goal, the next spot on the cheapest walk there; a spot at the goal leads to itself.
+     * A road is cheaper than open ground, a step up costs a little, and a fall that would hurt is never worth it.
+     */
+    Map<Node, Node> toward(BlockPos goal, @Nullable Predicate<BlockPos> road) {
+        record Step(Node node, double cost) {}
+        Map<Node, Node> toward = new HashMap<>(); Map<Node, Double> costs = new HashMap<>();
+        var queue = new PriorityQueue<Step>((a, b) -> Double.compare(a.cost, b.cost));
+        for (Node n : seen) if (Math.abs(n.x - goal.getX()) <= 1 && Math.abs(n.z - goal.getZ()) <= 1 && Math.abs(n.half / 2.0 - goal.getY()) <= 2.1) { toward.put(n, n); costs.put(n, 0.0); queue.add(new Step(n, 0)); }
+        while (!queue.isEmpty()) {
+            Step s = queue.poll(); if (s.cost > costs.get(s.node)) continue;
+            double price = road == null || road.test(new BlockPos(s.node.x, s.node.half >> 1, s.node.z)) ? 1 : 1.7;
+            for (Node m : back.getOrDefault(s.node, List.of())) {
+                int up = s.node.half - m.half; double cost = s.cost + price + (up > 0 ? 0.6 : 0) + (up < -6 ? 1000 : 0);
+                if (cost < costs.getOrDefault(m, 1e18)) { costs.put(m, cost); toward.put(m, s.node); queue.add(new Step(m, cost)); }
+            }
+        }
+        return toward;
+    }
+    /** The spots from where a player stands to the goal, or none for one who is off the map of legs. */
+    List<Vec3> path(Map<Node, Node> toward, Vec3 from) {
+        List<Vec3> out = new ArrayList<>(); int x = (int) Math.floor(from.x), z = (int) Math.floor(from.z); Node n = null;
+        for (int r = 0; r <= 1 && n == null; r++) for (int dx = -r; dx <= r && n == null; dx++) for (int dz = -r; dz <= r && n == null; dz++)
+            for (int half = (int) Math.round(from.y * 2) + 1; half >= from.y * 2 - 4 && n == null; half--) if (toward.containsKey(new Node(x + dx, z + dz, half))) n = new Node(x + dx, z + dz, half);
+        while (n != null && out.size() < 800) { out.add(new Vec3(n.x + 0.5, n.half / 2.0, n.z + 0.5)); Node next = toward.get(n); n = n.equals(next) ? null : next; }
+        return out;
     }
     int size() { return seen.size(); }
     List<String> unreachable(Map<String, BlockPos> places) { return places.entrySet().stream().filter(e -> reached(e.getValue()) == null).map(e -> e.getKey() + " " + e.getValue().toShortString()).toList(); }

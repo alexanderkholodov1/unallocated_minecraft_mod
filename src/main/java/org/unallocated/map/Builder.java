@@ -51,10 +51,10 @@ public final class Builder {
         places.forEach((name, pos) -> UnallocatedMod.LOGGER.info("UNALLOCATED place {} = {}", name, pos.toShortString()));
         return places;
     }
-    private static Walk under(ServerLevel pocket) {
+    static Walk under(ServerLevel pocket) {
         return new Walk(pocket, -150, 280, 690, 910).from(new BlockPos(MineShape.START_X + 30, MineShape.START_Y, (int) (MineShape.START_Z + MineShape.offset(30))));
     }
-    private static Walk town(ServerLevel level, Map<String, BlockPos> places) { return new Walk(level, -145, 128, 695, 905).from(places.get("spawn")); }
+    static Walk town(ServerLevel level, Map<String, BlockPos> places) { return new Walk(level, -145, 128, 695, 905).from(places.get("spawn")); }
     /** The map does not ship unless a player can walk the whole story in it. */
     private static void check(ServerLevel level, ServerLevel pocket, Map<String, BlockPos> places) {
         var above = new LinkedHashMap<>(places); above.keySet().removeIf(name -> name.startsWith("soul.") || name.endsWith(".low") || name.endsWith(".high") || name.equals("self"));
@@ -75,6 +75,14 @@ public final class Builder {
         Way way = new Way(places); BlockPos house = places.get("noor.house"), diary = places.get("noor.diary"), inside = places.get("mine.inside"), mouth = places.get("mine.mouth");
         java.util.function.BiConsumer<String, String> tell = (name, stop) -> { if (stop != null && !missing.contains("arrow to " + name + " " + stop)) missing.add("arrow to " + name + " " + stop); };
         Vec3 spawn = Vec3.atBottomCenterOf(places.get("spawn"));
+        // From every single spot of the first walk: the plaza, the sides of the lantern road and round Noor's house.
+        var road = Town.trace(Town.LANTERN_ROAD);
+        java.util.function.Predicate<BlockPos> firstWalk = p -> Math.abs(p.getY() - house.getY()) <= 8 && (Math.hypot(p.getX() - Town.PLAZA_X, p.getZ() - Town.PLAZA_Z) <= Town.PLAZA_R
+            || Math.abs(p.getX() - house.getX()) <= 14 && Math.abs(p.getZ() - house.getZ()) <= 16 || road.stream().anyMatch(r -> Math.hypot(p.getX() - r[0], p.getZ() - r[1]) <= 10));
+        for (var goal : java.util.Map.of("house", house, "diary", diary, "mine", inside).entrySet()) {
+            var strays = town.strays(way, goal.getValue(), true, firstWalk);
+            if (!strays.isEmpty()) missing.add("arrow to " + goal.getKey() + " fails from " + strays.size() + " spots: " + strays.subList(0, Math.min(60, strays.size())));
+        }
         for (double z = -6; z <= 6; z += 2) tell.accept("house", town.follow(way, spawn.add(0, 0, z), house, true));
         // All round Noor's house and inside it.
         for (int x = -10; x <= 10; x += 2) for (int z = -16; z <= 6; z += 2) { Vec3 near = Vec3.atBottomCenterOf(house.offset(x, 0, z)); tell.accept("diary", town.follow(way, near, diary, true)); tell.accept("mine", town.follow(way, near, inside, true)); }

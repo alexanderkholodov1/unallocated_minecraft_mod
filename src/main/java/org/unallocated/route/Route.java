@@ -58,6 +58,8 @@ public final class Route {
     }
     public static void initialize() {
         ServerLifecycleEvents.SERVER_STOPPED.register(SERVERS::remove);
+        // The arrow's maps are read as the first player comes in, still behind the loading screen.
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> { Route r = of(server); if (r != null && r.state.places.containsKey("spawn")) { r.way().warm(server.overworld()); r.way().warm(r.pocket()); } });
         ServerTickEvents.END_SERVER_TICK.register(server -> { Route r = of(server); if (r != null) r.tick(); });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> { Route r = SERVERS.get(server); if (r != null) { r.traveler(handler.getPlayer()).fresh = true; r.fight.leave(handler.getPlayer()); } });
     }
@@ -117,7 +119,7 @@ public final class Route {
             case OUT -> state.place("mine.mouth"); case WHO -> state.place("self"); case RETURN -> bed(p); default -> null; };
         // The arrow leads to the next stretch that can be walked, so it is worked out again as the player moves.
         Way.Next next = null;
-        if (at != null && (force || t.stepTicks % 5 == 0)) next = way().next(p.position(), at, step != Step.OUT && step != Step.RETURN);
+        if (at != null && (force || t.stepTicks % 5 == 0)) next = way().next(p.level(), p.position(), at, step != Step.OUT && step != Step.RETURN);
         if (t.stepTicks % 100 != 0 && !force && (next == null || next.equals(t.arrow))) return;
         t.arrow = next;
         CompoundTag tag = new CompoundTag(); tag.putString("goal", step == Step.NONE ? "" : key); tag.putInt("help", help);
