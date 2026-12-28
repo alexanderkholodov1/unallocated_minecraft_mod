@@ -20,10 +20,10 @@ prevails. His words: `docs/intent/`. One player first; several players together 
 | # | Place | Objective on screen | What the player does | If it goes wrong |
 | --- | --- | --- | --- | --- |
 | 0 | Black screen, then the server list | none | reads who they are and why they join; presses "Join server" | Esc skips the text |
-| 1 | Hub | Follow the lantern road to Noor's house | walks; road, lanterns and signs lead there; someone stands far away, closer each time the spyglass is used | straying: direction and distance |
-| 2 | Noor's house | Read Noor's diary | opens the diary on the lectern: the living world's clues (the mine, the chat after death) | the diary stays on the lectern; a copy goes to the inventory |
-| 3 | Mine | Go down into Noor's mine | walks down a long natural cave | same direction and distance |
-| 4 | Repeating stretch | Reach the end of the mine | walks on, until they notice it is the same stretch and turn back | turning back before anything has repeated: the mine answers and the objective says to go on; passing the same place again: "I have been here"; if they never turn back, the objective ends up saying it; it opens either way |
+| 1 | Hub | Follow the lantern road to Noor's house | walks; from the spawn the road runs straight through the arch to her lit door; someone stands at that door until looked at with the spyglass, then closer each time | straying: direction and distance |
+| 2 | Noor's house | Go into Noor's house and read her diary | opens the diary on the lectern: the living world's clues (the mine, the chat after death) | walking round the house keeps this objective; the diary stays on the lectern, a copy goes to the inventory |
+| 3 | Mine | Go down into Noor's mine | leaves by the back door, up the lit steps, and walks down a long natural cave | same direction and distance |
+| 4 | Repeating stretch | Reach the end of the mine | walks on; the distance on screen stops going down; notices it is the same stretch and turns back | turning back before anything has repeated: the mine answers and the objective says to go on; passing the same place again: "I have been here"; if they never turn back, the objective ends up saying it; it opens either way |
 | 5 | The fall | none | the floor breaks under them after the turn; they fall down a real shaft, in the dark | the landing never hurts |
 | 6 | Corrupted copy of the mine | Get out of the mine | walks out by the way they know, into the corrupted world | falling into the void returns them to the last ground |
 | 7 | Its village | Find out who is here | the fallen souls repeat recorded movements; one stands still, turned away, wearing the player's own skin. **Approaching it is the first death:** it turns, and the face is not theirs (a scare, never a chase) | standing still changes nothing: the objective stays |
@@ -32,7 +32,7 @@ prevails. His words: `docs/intent/`. One player first; several players together 
 | 9 | Dead, depth 1 | Use the chat: it is its console now | `help`, then the two files that do not agree (1.37 and 0.82). **Reading both is what it hears:** it comes and takes them deeper | wrong commands answer with what would work |
 | 10 | Dead, depth 2 | Find out why it never ends | the log and Noor's second note: its name, and that it cannot finish. It hears that too | same |
 | 11 | Dead, depth 3 | Find its process number | `ps`. **Typing `ps` or `kill` is what brings it down from the sky**; it is the first time it is seen | `kill` before it lands answers that it is not here yet |
-| 12 | The fight | Stop it: `kill` and its number | runs, climbs, types; it wakes up again after a while and has to be stopped again | falls and captures return them to the fight, and each one makes it slower to come back |
+| 12 | The fight | Stop it: `kill` and its number | runs, climbs, types; it wakes up again, after long enough to read and type an ending, and has to be stopped again | falls and captures return them to the fight, and each one makes it slower to come back |
 | 13 | It is stopped | Decide how it ends | gives it the contract's number, or writes its name in its own list, before the countdown ends | waking up again is not a loss: stop it again; each capture adds time to the countdown |
 | 14 | Ending | none | COMPLETE, POISON or CONSUMED, each with its animation and the whole story told | — |
 
@@ -66,6 +66,17 @@ way. What was not read at one depth can still be read at the next; the objective
 - The world outside the built area is generated from the same seed, so it has no edge.
 - The corrupted world is a copy of the same place that breaks up into the void with distance. The change of dimension hides inside the fall, in
   the dark: no loading screen, same speed, same look.
+
+- **The first walk needs no arrow.** Spawn, arch, lantern road and Noor's door are on one straight line with nothing in the way; behind her house
+  the same lanterns go on to the mine. That road is the only one lit and the only one with pale paving; no other street may look like it.
+  Her house has the only green roof and the only smoking chimney.
+- **Nobody gets stuck beside the road.** No bank two blocks high within reach of it, no pit. Building the map fails if one appears, if her door
+  or the next lantern is out of sight from the road, or if the arrow fails from any spot near it, in either world.
+
+## What a direction may do
+- An objective never changes back because the player walked round something, and its arrow never swings from one side to the other.
+- Every objective that has a place shows an arrow and a distance. An item never points anywhere by itself.
+- Nothing covers the lines a player has to read or type.
 
 ## Accepted when
 A person who only reads the screen reaches an ending. The same holds for a player who stands still and then continues, leaves the road, dies at

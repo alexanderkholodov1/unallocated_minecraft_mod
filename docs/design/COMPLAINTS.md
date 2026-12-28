@@ -31,7 +31,7 @@ His words are in those files; here each one is only named.
 | You must fall into the copy and come out at the same place, rotten (T2, T3) | Solved | the change of world hides inside the fall |
 | The corrupted world was patches of blocks changing before your eyes with their sound (T1) | Solved | a whole separate copy, built beforehand |
 | Purple room as "kernel" (T1, T2) | Solved | removed; the console is the chat |
-| Which hill? The figure through the spyglass is never found (T1, T3) | Solved | it used to appear behind the player, across the town; now it stands about 50 blocks ahead, in full sight, and the line says where (`SpyglassBait.inSight`) |
+| Which hill? The figure through the spyglass is never found (T1, T3) | Solved | it stands at Noor's door, at the end of the road, in the middle of the view, and waits there until it is looked at; the line says where (`SpyglassBait.stands`) |
 
 ## Story and clues
 | Complaint | Status | Where |

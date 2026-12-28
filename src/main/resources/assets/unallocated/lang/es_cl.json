@@ -379,7 +379,6 @@
   "fight.unallocated.void": "te escupe de vuelta. todavía no te deja ir.",
   "fight.unallocated.captured": "Te soltó lejos. Tardará en volver a alcanzarte.",
   "fight.unallocated.captured.time": "Te soltó lejos, y su reinicio se atrasó 20 segundos.",
-  "fight.unallocated.stopped": "Está detenido. Escribe cómo termina.",
   "fight.unallocated.stopped.under": "Ahora puedes cambiar lo que es",
   "fight.unallocated.choose": "Escribe una de estas dos líneas.",
   "fight.unallocated.choose.complete": "     le devuelve el número del contrato. podrá terminar.",

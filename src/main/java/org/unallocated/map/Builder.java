@@ -84,6 +84,9 @@ public final class Builder {
             var strays = town.strays(way, goal.getValue(), true, firstWalk);
             if (!strays.isEmpty()) missing.add("arrow to " + goal.getKey() + " fails from " + strays.size() + " spots: " + strays.subList(0, Math.min(60, strays.size())));
         }
+        // The same ground in the rotten copy, where people come out of the mine and look for who is left.
+        var lost = below.strays(way, places.get("self"), true, p -> firstWalk.test(p) && p.getX() > places.get("plaza.gate").getX());
+        if (!lost.isEmpty()) missing.add("arrow to self fails from " + lost.size() + " spots: " + lost.subList(0, Math.min(60, lost.size())));
         for (double z = -6; z <= 6; z += 2) tell.accept("house", town.follow(way, spawn.add(0, 0, z), house, true));
         // All round Noor's house and inside it.
         for (int x = -8; x <= 18; x += 2) for (int z = -14; z <= 14; z += 2) { Vec3 near = Vec3.atBottomCenterOf(house.offset(x, 0, z)); tell.accept("diary", town.follow(way, near, diary, true)); tell.accept("mine", town.follow(way, near, inside, true)); }
@@ -103,7 +106,6 @@ public final class Builder {
             var swings = ((Walk) walk[1]).swings(way, ((Vec3) walk[2]).add(0, 0, side), (BlockPos) walk[3], true);
             if (!swings.isEmpty()) missing.add("arrow to " + walk[0] + " swings about: " + swings.subList(0, Math.min(12, swings.size())));
         }
-        tell.accept("self", below.follow(way, Vec3.atBottomCenterOf(mouth), places.get("self"), true));
     }
     private static void log(String part, long start) { UnallocatedMod.LOGGER.info("UNALLOCATED map {} t={}s", part, (System.currentTimeMillis() - start) / 1000); }
 

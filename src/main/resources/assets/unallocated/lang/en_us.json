@@ -379,7 +379,6 @@
   "fight.unallocated.void": "it spits you back out. it is not letting you go yet.",
   "fight.unallocated.captured": "It threw you clear. It will take a while to reach you again.",
   "fight.unallocated.captured.time": "It threw you clear, and its restart was set back 20 seconds.",
-  "fight.unallocated.stopped": "It is stopped. Type how it ends.",
   "fight.unallocated.stopped.under": "Now you can change what it is",
   "fight.unallocated.choose": "Type one of these two lines.",
   "fight.unallocated.choose.complete": "     gives it back the number in the contract. it can finish.",
