@@ -354,10 +354,14 @@ public final class Route {
             if (self.distanceTo(p) < 2.4) { Say.scare(p); t.taken = 46; }
         }
     }
-    /** An artefact: says its one sentence to whoever comes near, over and over. */
+    /** An artefact: says its one sentence to whoever comes near, again and again, three times a visit: enough to
+     *  hear that it only has one, and not so many that the chat loses what matters. */
     private void echo(ServerPlayer p, String spot, String name, String key, int every) {
         BlockPos at = state.places.get(spot);
-        if (at != null && time % every == 0 && at.closerToCenterThan(p.position(), 12))
+        if (at == null) return;
+        var heard = traveler(p).echoes;
+        if (!at.closerToCenterThan(p.position(), 18)) heard.remove(name);
+        else if (time % every == 0 && at.closerToCenterThan(p.position(), 12) && heard.merge(name, 1, Integer::sum) <= 3)
             p.sendSystemMessage(Component.literal("<" + name + "> ").append(Component.translatable(key)).withColor(Say.GREY));
     }
     private boolean firm(ServerPlayer p) {

@@ -46,6 +46,7 @@ public final class RouteState extends SavedData {
         String step = "";
         BlockPos grave, safe;
         // Not saved: what is happening to this player right now.
+        final Map<String, Integer> echoes = new HashMap<>();
         double best = -1e9; int crack = -1, looped, gazed, falling, taken = -1, settle, lost, fallen = -9999, deepest, knock = -9999, level, stalkTicks, steps; boolean fresh = true, early, stalked; org.unallocated.map.Way.Next arrow; String shown = "";
     }
 

@@ -218,6 +218,7 @@
   "menu.unallocated.continue.yes": "Continue",
   "menu.unallocated.continue.new": "New session",
   "menu.unallocated.error": "The world could not be opened. Extract UNALLOCATED-world.zip into saves/ and open it from Singleplayer.",
+  "entity.unallocated.thread": "Thread",
   "entity.unallocated.reclaimer": "The Reclaimer",
   "block.unallocated.thread": "Thread",
   "block.unallocated.web": "Tangle",
