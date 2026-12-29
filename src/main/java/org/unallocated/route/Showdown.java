@@ -171,7 +171,7 @@ final class Showdown {
         Say.scare(p); Say.cover(p, 0x300000, 1, 16, 16);
         BlockPos plaza = s.place("plaza"); double a = random.nextDouble() * Math.PI * 2;
         s.x = plaza.getX() + Math.cos(a) * 27; s.z = plaza.getZ() + Math.sin(a) * 27; s.y = floor(); toSquare(p); body();
-        Say.line(p, s.fight == Fight.HELD ? "fight.unallocated.captured.time" : "fight.unallocated.captured", Say.RED); Console.suggest(route, p);
+        Say.line(p, s.fight == Fight.HELD ? "fight.unallocated.captured.time" : "fight.unallocated.captured", Say.RED);
     }
     /** The world comes down around the square, never in it, and never the two towers. */
     private void crumble() {

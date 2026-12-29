@@ -45,7 +45,7 @@ final class Console {
             case "set", "echo" -> Say.line(p, s.fight == Fight.HELD ? s.awake ? "shell.unallocated.awake" : "shell.unallocated." + command + ".wrong" : "shell.unallocated.locked", Say.RED);
             case "whoami" -> Say.line(p, "shell.unallocated.whoami", Say.GREY, p.getGameProfile().name());
             case "exit" -> Say.line(p, "shell.unallocated.exit", Say.RED);
-            default -> { Say.line(p, "shell.unallocated.unknown", Say.GREY, words[0]); suggest(route, p); }
+            default -> { Say.line(p, "shell.unallocated.unknown", Say.GREY, words[0]); if (s.fight == Fight.NONE) suggest(p); }
         }
     }
 
@@ -110,9 +110,9 @@ final class Console {
         Say.line(p, line.matches(".*\\d.*") ? "shell.unallocated.kill.wrong" : "shell.unallocated.kill.which", Say.RED);
     }
 
-    /** After anything that led nowhere: one line that would work right now. */
-    static void suggest(Route route, ServerPlayer p) {
-        String next = next(route.state); if (!next.isEmpty()) p.sendSystemMessage(Component.translatable("shell.unallocated.try", Component.literal(next).withColor(Say.YELLOW)).withColor(Say.GREY));
+    /** After something it does not understand: the one command that tells the others. */
+    private static void suggest(ServerPlayer p) {
+        p.sendSystemMessage(Component.translatable("shell.unallocated.try", Component.literal("help").withColor(Say.YELLOW)).withColor(Say.GREY));
     }
     static String next(RouteState s) {
         if (s.fight == Fight.LANDING || s.fight == Fight.HUNT || s.awake) return s.knows(RouteState.PID) ? "kill " + PID : "ps";

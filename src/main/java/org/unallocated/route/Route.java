@@ -68,9 +68,13 @@ public final class Route {
     public static void initialize() {
         ServerLifecycleEvents.SERVER_STOPPED.register(SERVERS::remove);
         // The arrow's maps are read as the first player comes in, still behind the loading screen.
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> { Route r = of(server); if (r != null && r.state.places.containsKey("spawn")) { r.way().warm(server.overworld()); r.way().warm(r.pocket()); } });
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> { Route r = of(server); if (r != null && r.state.places.containsKey("spawn")) r.warm(); });
         ServerTickEvents.END_SERVER_TICK.register(server -> { Route r = of(server); if (r != null) r.tick(); });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> { Route r = SERVERS.get(server); if (r != null) { r.traveler(handler.getPlayer()).fresh = true; r.fight.leave(handler.getPlayer()); } });
+    }
+    private void warm() {
+        long start = System.nanoTime(); way().warm(server.overworld()); way().warm(pocket());
+        UnallocatedMod.LOGGER.info("UNALLOCATED arrow maps read in {} ms", (System.nanoTime() - start) / 1_000_000);
     }
     /** The running story of an UNALLOCATED world, or null in any other world. */
     public static @Nullable Route of(MinecraftServer server) {

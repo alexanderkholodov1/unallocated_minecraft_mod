@@ -41,6 +41,7 @@ final class RouteSmokeTest {
         goal(context, "road"); shot(context, "arrival"); reload(context, "road");
         cmd(context, "tp @p 0 95 400"); context.waitTicks(400); goal(context, "road"); // lost in the woods, brought back
         unbreakable(context);
+        figure(context); yourName(context);
         cmd(context, "tp @p 14.5 94 800.5"); goal(context, "diary"); reload(context, "diary");
         cmd(context, "tp @p 26.9 93.1 800.5 -90 40"); context.waitTicks(10); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT); context.waitTicks(20);
         shot(context, "diary"); context.getInput().pressKey(InputConstants.KEY_ESCAPE); goal(context, "mine"); reload(context, "mine"); stuck(context, "mine"); shot(context, "asked-for-help");
@@ -126,6 +127,25 @@ final class RouteSmokeTest {
     private static void dies(ClientGameTestContext context) { context.waitFor(client -> client.gui.screen() instanceof DeathScreen, 3000); context.waitTicks(60); }
     private static void stay(ClientGameTestContext context, boolean capture) { dies(context); if (capture) shot(context, "death"); context.clickScreenButton("death.unallocated.glitch"); alive(context); }
     private static void back(ClientGameTestContext context) { dies(context); context.clickScreenButton("deathScreen.respawn"); alive(context); }
+    /** Away from the square, someone stands at Noor's door wearing your face. */
+    private static void figure(ClientGameTestContext context) {
+        cmd(context, "tp @p -4 94 800.5 -90 0"); context.waitTicks(80); shot(context, "figure");
+        if (!onServer(context, server -> org.unallocated.bait.SpyglassBait.isActive(server.getPlayerList().getPlayers().getFirst()))) throw new AssertionError("No figure in front of Noor's house: " + report(context));
+        onServer(context, server -> org.unallocated.bait.SpyglassBait.clear(server.getPlayerList().getPlayers().getFirst(), "test"));
+    }
+    /** The third house of the street carries the name of whoever joined. */
+    private static void yourName(ClientGameTestContext context) {
+        String sign = onServer(context, server -> {
+            try {
+                var f = Class.forName("org.unallocated.route.RouteState").getDeclaredField("places"); f.setAccessible(true);
+                var at = (net.minecraft.core.BlockPos) ((java.util.Map<?, ?>) f.get(state(server))).get("you.sign");
+                if (at == null) return "no sign";
+                return ((net.minecraft.world.level.block.entity.SignBlockEntity) server.overworld().getBlockEntity(at)).getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT).getMessages(false).get(1).getString()
+                    + "|" + server.getPlayerList().getPlayers().getFirst().getGameProfile().name();
+            } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+        });
+        String[] both = sign.split("\\|"); if (both.length != 2 || !both[0].equals(both[1])) throw new AssertionError("The player's house does not say their name: " + sign);
+    }
     /** Survival, but the town stays: a whole minute of punching the ground takes nothing from it. */
     private static void unbreakable(ClientGameTestContext context) {
         cmd(context, "tp @p -50 100 800 0 90"); context.waitTicks(60);
@@ -136,8 +156,11 @@ final class RouteSmokeTest {
     }
     /** A slow machine shows the house late: click only once the bed is really in front. */
     private static void sleep(ClientGameTestContext context) {
-        cmd(context, "tp @p 30.5 93.1 802.4 0 45"); context.waitTicks(20); goal(context, "return.near");
-        context.waitFor(client -> client.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && client.level.getBlockState(hit.getBlockPos()).getBlock() instanceof net.minecraft.world.level.block.BedBlock, 400);
+        cmd(context, "tp @p 30.5 93.1 802.4 0 40"); context.waitTicks(20); goal(context, "return.near");
+        try { context.waitFor(client -> client.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && client.level.getBlockState(hit.getBlockPos()).getBlock() instanceof net.minecraft.world.level.block.BedBlock, 400); }
+        catch (AssertionError failure) {
+            shot(context, "no-bed"); throw new AssertionError("No bed in front: player " + context.computeOnClient(client -> client.player.position() + " aims " + (client.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit ? hit.getBlockPos() + " " + client.level.getBlockState(hit.getBlockPos()) : String.valueOf(client.hitResult))), failure);
+        }
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
     }
     /** Falling out of the world gives the player back with the same goal. */

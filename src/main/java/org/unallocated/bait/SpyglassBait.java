@@ -63,7 +63,7 @@ public final class SpyglassBait {
         if (distance < 24 || distance > 48 || SpyglassBaitFigure.angle(player.getLookAngle(), spot.add(0, 1, 0).subtract(eye)) > Math.toRadians(18)) return false;
         if (!SpyglassBaitFigure.clear(player.level(), eye, spot.add(0, 1.7, 0)) || !SpyglassBaitFigure.clear(player.level(), eye, spot.add(0, 0.6, 0))) return false;
         clear(player, "replaced"); SpyglassBaitSpec base = SpyglassBaitSpec.defaults();
-        Active active = new Active(player.level().getServer(), new SpyglassBaitSpec(SpyglassBaitSpec.geometric(4, distance, 13), true, base.dwellTicks(), base.scareDelayTicks(),
+        Active active = new Active(player.level().getServer(), new SpyglassBaitSpec(SpyglassBaitSpec.geometric(3, distance, 9), true, base.dwellTicks(), base.scareDelayTicks(),
                 base.scareJitterTicks(), base.fallbackAfterTicks(), 0, base.maxLifetimeTicks(), base.seed()), null, false);
         active.post = spot; active.logic.waitToBeSeen(); ACTIVE.put(player.getUUID(), active);
         UnallocatedMod.LOGGER.info("UNALLOCATED bait in sight at {} distance={}", where.toShortString(), Math.round(distance)); return true;
