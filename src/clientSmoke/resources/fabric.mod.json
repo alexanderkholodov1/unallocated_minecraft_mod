@@ -7,7 +7,8 @@
   "environment": "client",
   "mixins": [
     "unallocated-interface-smoke.mixins.json",
-    "unallocated-ending-smoke.mixins.json"
+    "unallocated-ending-smoke.mixins.json",
+    "unallocated-window-smoke.mixins.json"
   ],
   "entrypoints": {
     "fabric-client-gametest": [

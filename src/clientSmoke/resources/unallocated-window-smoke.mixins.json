@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "org.unallocated.client.mixin.smokewindow",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["HiddenWindowMixin"],
+  "injectors": {"defaultRequire": 1}
+}

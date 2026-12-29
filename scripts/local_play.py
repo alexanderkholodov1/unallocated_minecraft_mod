@@ -27,14 +27,14 @@ def run(command, **extra):
     subprocess.run(command, cwd=ROOT, check=True, **extra)
 
 
-def start(gradle, ending):
+def start(gradle, ending, hidden):
     folder = ROOT / f'.tmp/smoke/client-{ending}'
     shutil.rmtree(folder, ignore_errors=True)
     (folder / 'unallocated').mkdir(parents=True)
     (folder / 'unallocated/contract.properties').write_text(RECEIPT, encoding='utf-8')
     log = open(folder / 'run.log', 'w', encoding='utf-8')
     return subprocess.Popen(gradle + ['runClientSmoke', '-x', 'jar', '-x', 'downloadAssets', '-PcontractSmokePhase=route',
-                                      f'-ProuteEndings={ending}', f'-PsmokeRun={ending}'], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
+                                      f'-ProuteEndings={ending}', f'-PsmokeRun={ending}'] + (['-PsmokeHidden'] if hidden else []), cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
 
 
 def finish(ending, game, silence=150):
@@ -56,6 +56,7 @@ def main():
     parser.add_argument('--gradle', default=os.environ.get('GRADLE', shutil.which('gradle') or 'gradle'))
     parser.add_argument('--skip-build', action='store_true', help='reuse the JAR already authored in build/libs')
     parser.add_argument('--ending', choices=ENDINGS, action='append', help='only this ending (repeatable)')
+    parser.add_argument('--hidden', action='store_true', help='never show the game windows')
     args = parser.parse_args()
     if not os.environ.get('JAVA_HOME'):
         sys.exit('Set JAVA_HOME to a Java 25 JDK first')
@@ -68,7 +69,7 @@ def main():
     failed = False
     pending = {ending: 0 for ending in args.ending or ENDINGS}
     while pending:
-        games = {ending: start(gradle, ending) for ending in pending}
+        games = {ending: start(gradle, ending, args.hidden) for ending in pending}
         again = {}
         for ending, game in games.items():
             code = finish(ending, game); folder = ROOT / f'.tmp/smoke/client-{ending}'
