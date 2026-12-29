@@ -48,9 +48,20 @@ public final class Builder {
         }
         check(level, pocket, places); log("walked", start);
         Town.life(level, places); log("life", start);
+        panes(level);
         configure(server, places.get("spawn"));
         places.forEach((name, pos) -> UnallocatedMod.LOGGER.info("UNALLOCATED place {} = {}", name, pos.toShortString()));
         return places;
+    }
+    /** A pane joined to nothing, or on one side only, reads as broken glass: the log says where. */
+    private static void panes(ServerLevel level) {
+        int lone = 0; var where = new java.util.ArrayList<String>();
+        for (BlockPos p : BlockPos.betweenClosed(-150, 80, 690, 130, 125, 910)) {
+            var state = level.getBlockState(p); if (!state.is(net.minecraft.world.level.block.Blocks.GLASS_PANE)) continue;
+            int joined = 0; for (var side : net.minecraft.world.level.block.CrossCollisionBlock.PROPERTY_BY_DIRECTION.values()) if (state.getValue(side)) joined++;
+            if (joined < 2) { lone++; if (where.size() < 8) where.add(p.toShortString() + " (" + joined + ")"); }
+        }
+        UnallocatedMod.LOGGER.info("UNALLOCATED map lone panes={} {}", lone, where);
     }
     static Walk under(ServerLevel pocket) {
         return new Walk(pocket, -150, 280, 690, 910).from(new BlockPos(MineShape.START_X + 30, MineShape.START_Y, (int) (MineShape.START_Z + MineShape.offset(30))));

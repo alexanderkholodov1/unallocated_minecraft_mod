@@ -488,7 +488,8 @@ final class Town {
             animal.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, i * 120, 0); animal.setPersistenceRequired(); level.addFreshEntity(animal);
         }
         BlockPos arena = places.get("arena");
-        double[][] path = {{-66, 811}, {-72, 822}, {-77, 832}, {arena.getX() + 12, arena.getZ()}, {arena.getX() + 4, arena.getZ() - 1}, {arena.getX() - 3, arena.getZ() - 2}};
+        // Round to the east gate and in through it, never over the wall.
+        double[][] path = {{-66, 811}, {-70, 823}, {arena.getX() + 19, arena.getZ() - 3}, {arena.getX() + 17, arena.getZ()}, {arena.getX() + 5, arena.getZ()}, {arena.getX() - 3, arena.getZ() - 2}};
         var crumbs = new net.minecraft.world.item.Item[] {Items.PORKCHOP, Items.CHICKEN, Items.FEATHER};
         int k = 0;
         for (int i = 0; i + 1 < path.length; i++) {

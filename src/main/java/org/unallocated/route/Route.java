@@ -68,14 +68,17 @@ public final class Route {
         for (int i = 0; state.places.containsKey("soul." + i); i++) souls.add(state.places.get("soul." + i));
     }
     public static void initialize() {
-        ServerLifecycleEvents.SERVER_STOPPED.register(SERVERS::remove);
-        // The arrow's maps are read as the first player comes in, still behind the loading screen.
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> { Route r = of(server); if (r != null && r.state.places.containsKey("spawn")) r.warm(); });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> { SERVERS.remove(server); WARMED.remove(server); });
+        // The arrow's maps take seconds to read: that happens while the world opens, before anybody is in it to feel it.
+        ServerLifecycleEvents.SERVER_STARTED.register(Route::warm);
         ServerTickEvents.END_SERVER_TICK.register(server -> { Route r = of(server); if (r != null) r.tick(); });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> { Route r = SERVERS.get(server); if (r != null) { r.traveler(handler.getPlayer()).fresh = true; r.fight.leave(handler.getPlayer()); } });
     }
-    private void warm() {
-        long start = System.nanoTime(); way().warm(server.overworld()); way().warm(pocket());
+    private static final Map<MinecraftServer, Way> WARMED = new IdentityHashMap<>();
+    private static void warm(MinecraftServer server) {
+        var places = RouteState.get(server).places; ServerLevel pocket = server.getLevel(Builder.POCKET);
+        if (!places.containsKey("spawn") || pocket == null) return;
+        long start = System.nanoTime(); Way ready = new Way(places); ready.warm(server.overworld()); ready.warm(pocket); WARMED.put(server, ready);
         UnallocatedMod.LOGGER.info("UNALLOCATED arrow maps read in {} ms", (System.nanoTime() - start) / 1_000_000);
     }
     /** The running story of an UNALLOCATED world, or null in any other world. */
@@ -159,7 +162,7 @@ public final class Route {
         tag.putBoolean("dead", t.dead); tag.putBoolean("locked", state.fight != Fight.NONE);
         Say.effect(p, "objective", tag, 0);
     }
-    private Way way() { if (way == null) way = new Way(state.places); return way; }
+    private Way way() { if (way == null) way = WARMED.containsKey(server) ? WARMED.remove(server) : new Way(state.places); return way; }
     /** The bed under the player's eyes, whichever it is. From further away the one that needs no search: Noor's. */
     private BlockPos bed(ServerPlayer p) {
         for (var e : state.places.entrySet()) if (e.getKey().startsWith("bed.") && beside(p, e.getValue())) return e.getValue();
