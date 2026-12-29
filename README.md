@@ -71,7 +71,7 @@ Si aparece un error de versión o de dependencias, comprueba que el perfil usa *
 
 El texto editable y los guiños de lore propuestos están en [Apéndice C — El contrato](docs/plan/CONTRACT-TEXT.md). La lista distingue el registro de aceptación de otros usos previstos. Esta integración conserva las herramientas de efectos y audio; no incorpora micrófono, clonación de voz ni un servicio de inferencia.
 
-Los cambios de percepción de sensibilidad/FOV/oscuridad viven sólo en memoria y terminan al salir o reiniciar; no escriben `options.txt`. Los sonidos respetan el volumen y el silencio elegidos por el jugador. Sigue pendiente la prueba humana en casa y la experiencia narrativa completa de 10–15 minutos. Las respuestas del dueño sobre opciones reales y recursos de audio están conservadas sin cambios en [DECISIONS.md](docs/plan/DECISIONS.md); este hito conserva las herramientas existentes.
+Los cambios de percepción de sensibilidad/FOV/oscuridad viven sólo en memoria y terminan al salir o reiniciar; no escriben `options.txt`. Los sonidos respetan el volumen y el silencio elegidos por el jugador. Sigue pendiente la prueba humana en casa y la experiencia narrativa completa de 10–15 minutos. Este hito conserva las herramientas existentes.
 
 ## Equipo y créditos
 
@@ -93,13 +93,13 @@ Successful clean jobs upload `unallocated-<commit SHA>` containing the JAR, its 
 
 Common sources live in `src/main/java/org/unallocated`; client sources in `src/client/java/org/unallocated/client`. Non-remapping Loom uses ordinary `implementation`, without a mappings dependency or `remapJar`. The reviewed module lock in `fabric-api-modules.json` drives inclusion and generated dependencies. `scripts/verify_jar.py` checks exact nested files, resolved-input hashes, module identities, dependency ranges/conflicts, licenses, Java 25 entrypoints, all mixin configurations, absence of helper code and a 2 MiB budget. The final artifact receives its own SHA-256. Toolchain sources and installation details remain in [TOOLCHAIN.md](docs/plan/TOOLCHAIN.md).
 
-Package APIs and review notes: [core](docs/core/INTEGRATION.md), [contract](docs/plan/CONTRACT-TEXT.md), [interface](docs/plan/INTERFACE.md), [bait](docs/plan/SPYGLASS-BAIT.md), [map](docs/map/INTEGRATION.md), [ending](docs/ending/INTEGRATION.md), [audio](docs/audio/AUDIO.md), and [milestone reconciliation](docs/integration/MILESTONE-v0.1.0.md). The [story/design document](docs/design/HISTORIA-Y-DISENO.md) remains a proposal alongside the owner's verbatim decisions.
+Package APIs and review notes: [core](docs/core/INTEGRATION.md), [contract](docs/plan/CONTRACT-TEXT.md), [interface](docs/plan/INTERFACE.md), [bait](docs/plan/SPYGLASS-BAIT.md), [map](docs/map/INTEGRATION.md), [ending](docs/ending/INTEGRATION.md), [audio](docs/audio/AUDIO.md), and [milestone reconciliation](docs/integration/MILESTONE-v0.1.0.md).
 
 Original repository description (preserved):
 
 A first-person horror mod for Minecraft Java 26.3 (Fabric) by NULL_Threshold Interactive, for the jam "Terror en Primera Persona" (USFQ, 2026-10-21 to 2026-10-28).
 
-The owner's intent lives, verbatim, in `docs/intent/`. Every word there is deliberate: read the documents themselves, never a summary.
+The owner's own words, designs, plans and records are kept in a private knowledge base, never in this repository.
 
 ## Herramientas de interfaz reversibles
 
