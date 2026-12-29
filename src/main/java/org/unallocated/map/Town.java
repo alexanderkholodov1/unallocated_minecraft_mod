@@ -314,7 +314,7 @@ final class Town {
             if (wear < 3) { put(door, 3, d - 2, Blocks.WALL_TORCH.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front)); put(w - 2, 1, 1, Blocks.BARREL); }
             else for (int k = 0; k < 4; k++) { int u = 1 + (int) (Site.hash(k, x0, z0) * (w - 2)), v = 1 + (int) (Site.hash(z0, k, x0) * (d - 2)); put(u, 1, v, k % 2 == 0 ? Blocks.COBWEB : p.roofSlab); }
             if (owner.equals("Noor")) return;
-            put(door, 4, d / 2, p.floor); put(door, 3, d / 2, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
+            beam(4, d / 2); put(door, 3, d / 2, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
             int sx = x(door + 2, -2), sz = z(door + 2, -2);
             if (site.get(sx, feetY(sx, sz), sz).isAir()) {
                 BlockPos sign = new BlockPos(sx, feetY(sx, sz), sz);
@@ -337,6 +337,11 @@ final class Town {
             if (site.get(hx, feetY(hx, hz), hz).isAir()) site.post(hx, feetY(hx, hz), hz, front, "map.unallocated." + who + ".0", "map.unallocated." + who + ".1", "map.unallocated." + who + ".2", "");
             table(who, door, owner.equals("Kai") ? Books::kai : Books::zuri);
         }
+        /** A ceiling beam from wall to wall, so that nothing hangs from a block in mid air. */
+        private void beam(int y, int v) {
+            BlockState wood = p.post.defaultBlockState(); if (wood.hasProperty(BlockStateProperties.AXIS)) wood = wood.setValue(BlockStateProperties.AXIS, along.getAxis());
+            for (int u = 1; u < w - 1; u++) if (site.get(x(u, v), base + y, z(u, v)).isAir()) put(u, y, v, wood);
+        }
         private void table(String id, int door, java.util.function.Supplier<ItemStack> written) {
             put(door, 1, d - 2, tableTop());
             onTable(id, new BlockPos(x(door, d - 2), base + 1, z(door, d - 2)), written);
@@ -354,14 +359,15 @@ final class Town {
             // Seen from the plaza: light on both sides of the door and in the windows, her name over it, and a fire nobody tends.
             for (int u : new int[] {m - 3, m - 2, m + 2, m + 3}) for (int y = 2; y <= 3; y++) for (int v : new int[] {0, d - 1}) put(u, y, v, Blocks.GLASS_PANE);
             for (int v : new int[] {-1, d}) for (int side = -1; side <= 1; side += 2) put(m + side, 4, v, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
-            for (int u = 2; u < w; u += w - 5) { put(u, 4, 4, Blocks.OAK_PLANKS); put(u, 3, 4, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true)); }
+            beam(4, 4);
+            for (int u = 2; u < w; u += w - 5) put(u, 3, 4, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
             for (int y = -2; y <= 11; y++) put(w, y, 4, Site.pick(w, y, 4, Blocks.BRICKS, Blocks.BRICKS, Blocks.GRANITE));
             put(w, 12, 4, Blocks.HAY_BLOCK); put(w, 13, 4, Blocks.CAMPFIRE.defaultBlockState().setValue(BlockStateProperties.LIT, true).setValue(BlockStateProperties.SIGNAL_FIRE, true));
             // The way on is straight ahead of whoever reads: a way out towards the mine. It has no door: she left it so,
             // and nobody can shut it on themselves or catch on it.
             put(m, 1, d - 1, Blocks.AIR); put(m, 2, d - 1, Blocks.AIR);
             put(m, 3, d - 2, Blocks.AIR);
-            put(m, 4, 4, Blocks.OAK_PLANKS); put(m, 3, 4, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
+            put(m, 3, 4, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
             for (int y = 1; y <= 3; y++) put(1, y, d - 2, Blocks.BOOKSHELF); put(2, 1, d - 2, Blocks.BOOKSHELF);
             put(m + 2, 1, d - 2, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front));
             // The candles she did not take down the mine, beside the way out.

@@ -586,7 +586,7 @@ public final class Route {
             if (house == null || window == null || p.entityTags().contains("faced." + who)) continue;
             if (Math.abs(p.getX() - house.getX() - 0.5) > 3 || Math.abs(p.getZ() - house.getZ() - 0.5) > 3 || Math.abs(p.getY() - house.getY()) > 1.5) continue;
             Vec3 there = Vec3.atBottomCenterOf(window).add(0, 1.6, 0).subtract(p.getEyePosition()).normalize(); if (p.getLookAngle().dot(there) < 0.75) continue;
-            p.addTag("faced." + who); bodies.peek(p.level(), window, p); p.level().playSound(null, window, SoundEvents.WOOD_STEP, SoundSource.HOSTILE, 1.2F, 0.6F);
+            p.addTag("faced." + who); bodies.peek(p.level(), window, house, p); p.level().playSound(null, window, SoundEvents.WOOD_STEP, SoundSource.HOSTILE, 1.2F, 0.6F);
         }
     }
     /** "I'm stuck" in the pause menu: open ground on the same side, with the same goal. Never skips anything. */

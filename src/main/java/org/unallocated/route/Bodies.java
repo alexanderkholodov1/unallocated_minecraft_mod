@@ -134,8 +134,11 @@ public final class Bodies {
     // ------------------------------------------------------------------ the face at the window
     private Mannequin peek; private int peekTicks;
     /** For a moment someone stands outside a window of the house they are in, looking. */
-    void peek(ServerLevel level, BlockPos at, ServerPlayer seen) {
-        clearPeek(); peek = figure(level, null, "soul_" + (1 + level.getRandom().nextInt(5)), at.getX() + 0.5, at.getY(), at.getZ() + 0.5); face(peek, seen); peekTicks = 36;
+    void peek(ServerLevel level, BlockPos at, BlockPos inside, ServerPlayer seen) {
+        // Close to the glass, so that the frame does not hide the face: a step from where they stand towards the wall.
+        int dx = inside.getX() - at.getX(), dz = inside.getZ() - at.getZ(); boolean alongX = Math.abs(dx) >= Math.abs(dz);
+        double x = at.getX() + 0.5 + (alongX ? Math.signum(dx) * 0.55 : 0), z = at.getZ() + 0.5 + (alongX ? 0 : Math.signum(dz) * 0.55);
+        clearPeek(); peek = figure(level, null, "soul_" + (1 + level.getRandom().nextInt(5)), x, at.getY(), z); face(peek, seen); peekTicks = 40;
     }
     /** It is gone soon, and at once if they walk up to it. */
     void peeking(ServerPlayer player) { if (peek != null && (--peekTicks <= 0 || peek.level() != player.level() || peek.distanceToSqr(player) < 5)) clearPeek(); }
