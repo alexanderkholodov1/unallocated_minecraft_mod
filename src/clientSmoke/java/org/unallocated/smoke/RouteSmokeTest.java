@@ -178,7 +178,8 @@ final class RouteSmokeTest {
         String after = context.computeOnClient(client -> client.level.getBlockState(client.player.blockPosition().below()).toString());
         if (!before.equals(after)) throw new AssertionError("The protected ground broke: " + before + " -> " + after);
         // The one thing that can be put down: a candle to mark the way.
-        cmd(context, "item replace entity @p weapon.mainhand with minecraft:candle 2"); context.waitTicks(10); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT); context.waitTicks(20);
+        cmd(context, "execute at @p align xyz run setblock ~ ~2 ~ minecraft:stone"); cmd(context, "execute at @p align xyz run tp @p ~0.5 ~3 ~0.5 0 90");
+        cmd(context, "item replace entity @p weapon.mainhand with minecraft:candle 2"); context.waitTicks(30); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT); context.waitTicks(20);
         shot(context, "candle");
         if (!context.computeOnClient(client -> client.level.getBlockState(client.player.blockPosition()).getBlock() == net.minecraft.world.level.block.Blocks.CANDLE)) throw new AssertionError("The candle was not put down");
     }

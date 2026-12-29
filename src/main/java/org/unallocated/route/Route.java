@@ -491,8 +491,8 @@ public final class Route {
     public static boolean candle(ServerPlayer p, BlockPos clicked, net.minecraft.core.Direction face, ItemStack stack) {
         Route r = of(p.level().getServer()); if (r == null || !stack.is(Items.CANDLE) || face != net.minecraft.core.Direction.UP) return false;
         ServerLevel level = p.level(); BlockPos at = clicked.above();
-        if (!level.getBlockState(at).isAir() || !level.getBlockState(clicked).isFaceSturdy(level, clicked, face)) return false;
         var lit = Blocks.CANDLE.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, true);
+        if (!level.getBlockState(at).isAir() || !lit.canSurvive(level, at)) return false; // where the game itself would let it stand
         if (level == r.server.overworld() && at.getX() >= MineShape.START_X && at.getX() < MineShape.START_X + MineShape.PERIOD * MineShape.COPIES && Math.abs(at.getZ() - MineShape.START_Z) < 14 && at.getY() < STRETCH_TOP) {
             int u = Math.floorMod(at.getX() - MineShape.START_X, MineShape.PERIOD);
             for (int copy = 0; copy < MineShape.COPIES; copy++) level.setBlock(new BlockPos(MineShape.START_X + u + copy * MineShape.PERIOD, at.getY(), at.getZ()), lit, Block.UPDATE_ALL);
