@@ -15,7 +15,8 @@ it: things they see and read are.
 
 - No word before the moment that shows what it means.
 - Nothing on screen says what to do while the player is getting somewhere. A player who is not gets, in this order and
-  minutes apart: the goal, then where it is, then the exact command. "I'm stuck" in the pause menu gives the next one at once.
+  minutes apart: the goal, then where it is, then (only to the dead) the exact command. "I'm stuck" in the pause menu gives
+  the next one at once. The console answers what it does not understand with one word: `help`.
 - No screen holds more than a few lines.
 - Every death has someone visible who kills.
 - No soft locks. The console never needs knowledge from outside the game.
@@ -33,11 +34,11 @@ it: things they see and read are.
 | 5 | `OUT`, `WHO` | The same town, rotten. Kai digs and repeats one sentence; Zuri calls for him. Your double stands in the road, turns, comes and kills you | Get out / find your friends |
 | 6 | death screen | The ordinary death menu, plus one button that looks like a fault: «De acuerdo». Respawn brings you back to life; the odd button leaves you dead | — |
 | 7 | `RETURN` (alive again) | A bed: the double is there when you close your eyes | Sleep in a bed |
-| 8 | `FICHA`, `ORDERS` (dead) | The chat answers. `help`, then four numbered files: what it is, its three orders, its records, Noor's note | Type in the chat / read the files |
+| 8 | `FILES` (dead) | The chat answers. `help`, then four numbered files: what it is, its three orders, its records, Noor's note | Type in the chat / read the files |
 | 9 | `PROCESS` | `ps` shows what runs. Once files 1 and 2 are read, it comes down | Look at what is running |
 | 10 | `STOP` | It hunts with your friends' faces around it; the world falls apart; `kill` stops it for a while | Stop it |
-| 11 | `DECIDE` | Help it (the number of its first order) or condemn it (its name) | Choose before the bar empties |
-| 12 | ending | Friends leave one by one; a few lines; the ending says there was another way | — |
+| 11 | `DECIDE` | Help it (how much fear its first order asked for) or condemn it (its name). "1" is answered with what is meant | Choose before the bar empties |
+| 12 | ending | Helped: it kneels in the square, the three it held step out in front of you, and they leave one by one at dawn. Condemned: it cannot find itself. The ending says there was another way | — |
 
 ## The fight does not come early
 

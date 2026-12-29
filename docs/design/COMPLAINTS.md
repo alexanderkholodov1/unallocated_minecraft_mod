@@ -1,8 +1,21 @@
 # Every complaint, and where it stands
 
-**2026-12-29:** his run of the whole game reopens the story, clue, server and death-menu rows below.
+**2026-12-29:** his run of the whole game reopened the story, clue, server and death-menu rows. The story was rebuilt
+the same day from the page he approved ([LORE.md](LORE.md), [ROUTE.md](ROUTE.md)); where a row below describes the older
+build, the next table is what holds.
 
-Sources: the owner's playtests and chats of 2026-11-01 (T1 = 0.3.0, T2 = 0.4.0; T3, T4 and messages M1–M20), in the private knowledge base (`caspian-kb/projects/unallocated/`); the
+| Now | Status |
+| --- | --- |
+| No goal on screen until the player is lost; then goal, place, command | Built; the builder's tests only |
+| The server is four friends' (no sidebar, no crowd); each house holds one thing about its owner | Seen in pictures |
+| The death menu is the game's own, plus one button that looks like a fault | Seen in pictures |
+| One required death; then four numbered files tell what it is, its orders, its records and Noor's note | Seen in pictures, Spanish, at his screen's layout |
+| The number to type is asked as an amount of fear, not as "the number of its first order" | Seen |
+| The helped ending happens in front of the player, with the three it held | Seen in pictures |
+| A world made for an earlier story is not offered to continue | Tested with a copy of his world |
+
+
+Sources: the owner's playtests and chats of 2026-11-01 (T1 = 0.3.0, T2 = 0.4.0; T3, T4 and messages M1–M20), in the private knowledge base (`caspian-kb/projects/unallocated/`).
 
 **Solved** = built and seen working in the running game. **Built** = in the code, not yet seen in the running game. **Pending** = not done.
 "Solved" is the builder's check, never his approval.
@@ -86,8 +99,12 @@ Sources: the owner's playtests and chats of 2026-11-01 (T1 = 0.3.0, T2 = 0.4.0; 
 | The map must be inside the JAR (M10) | Solved | |
 
 ## What is still wrong or unknown
-- Nobody who does not know the game has played it. Only the builder has, and he knows the answers.
+- Nobody has played the rebuilt story from start to end. The automated walks teleport between places; only the builder
+  has seen it, and he knows the answers. His acceptance rule (a tester ends knowing the whole story) is untested.
 - Sound was only checked as "it plays"; nobody has listened to it.
-- Under the test harness only, the client sometimes dies at the title screen on Hearth (0xC0000005, no Java report) or freezes in the harness's
-  own threads. Neither happened in the normal starts through the play tool. Cause unknown. `scripts/local_play.py` starts that game again and says so.
-- The dedicated server and other Fabric API versions have not been tried with 0.7.0 (CI, on demand).
+- Under the test harness only, the client often dies on Hearth (0xC0000005, no Java report), at the title screen or
+  just after joining the world, or freezes in the harness's own threads. It did not happen in his recorded run through
+  the play tool. Cause unknown. `scripts/local_play.py` starts that game again, says so and keeps the log.
+- The lag he saw in play is unexplained: the arrow maps take about 3.5 s, but only while the world loads.
+- The README still describes 0.5.0; rewrite its player sections before a release.
+- The dedicated server and other Fabric API versions have not been tried with this build (CI, on demand).
