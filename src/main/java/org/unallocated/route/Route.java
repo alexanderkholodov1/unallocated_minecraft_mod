@@ -381,7 +381,7 @@ public final class Route {
         if (Math.abs(at.getY() - p.getY()) > 6) return;
         for (BlockPos each : BlockPos.betweenClosed(at, at.offset(1, 0, 1))) if (level.getBlockState(each).isSolidRender() && level.getBlockEntity(each) == null)
             level.setBlock(each, Blocks.CONCRETE.pick((each.getX() + each.getZ() & 1) == 0 ? DyeColor.MAGENTA : DyeColor.BLACK).defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-        t.miscopied++; p.level().playSound(null, at, SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 0.7F, 0.5F);
+        t.miscopied++; // without a sound: it is found on turning round, never watched being swapped
     }
     /** A candle a few steps back, in every copy of the stretch, with the sound of being set down. */
     private void strayCandle(ServerPlayer p) {

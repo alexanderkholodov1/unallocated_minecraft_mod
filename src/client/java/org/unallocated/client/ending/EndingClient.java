@@ -34,6 +34,6 @@ public final class EndingClient {
         splash = true;
         if (id.isEmpty()) return new DisconnectedScreen(new TitleScreen(), EndingText.title(), EndingText.component(ContractReceiptLookup.read(Minecraft.getInstance().gameDirectory.toPath())), EndingText.returnButton());
         String key = "ending.unallocated." + id;
-        return new EndingScreen(Component.translatable(key + ".title"), Component.empty().append(Component.translatable(key + ".text")).append("\n").append(Component.translatable(key + ".last")), EndingText.returnButton(), id);
+        return new EndingScreen(Component.translatable(key + ".title"), Component.empty().append(Component.translatable("ending.unallocated.story")).append("\n").append(Component.translatable(key + ".text")).append("\n").append(Component.translatable(key + ".last")), EndingText.returnButton(), id);
     }
 }

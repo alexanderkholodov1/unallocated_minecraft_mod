@@ -137,7 +137,14 @@ final class RouteSmokeTest {
     }
     /** Death waits until what was typed could be read, and the odd button until it has flickered in. */
     private static void dies(ClientGameTestContext context) { context.waitFor(client -> client.gui.screen() instanceof DeathScreen, 3000); context.waitTicks(60); }
-    private static void stay(ClientGameTestContext context, boolean capture) { dies(context); if (capture) shot(context, "death"); context.clickScreenButton("death.unallocated.glitch"); alive(context); }
+    private static void stay(ClientGameTestContext context, boolean capture) { dies(context); if (capture) shot(context, "death"); context.clickScreenButton("death.unallocated.glitch"); alive(context); upright(context); }
+    /** Staying dead must not leave the eyes where a sleeper's or a corpse's were. */
+    private static void upright(ClientGameTestContext context) {
+        context.waitTicks(40);
+        String body = context.computeOnClient(client -> client.player.getPose() + " eyes " + client.player.getEyeHeight());
+        if (!body.startsWith("STANDING") || context.computeOnClient(client -> client.player.getEyeHeight()) < 1.6F) throw new AssertionError("The dead player is not standing: " + body);
+        org.slf4j.LoggerFactory.getLogger("unallocated-smoke").info("UNALLOCATED smoke dead body={}", body);
+    }
     private static void back(ClientGameTestContext context) { dies(context); context.clickScreenButton("deathScreen.respawn"); alive(context); }
     /** Her diary lies on the table: it is looked at and picked up with one click. */
     private static void readDiary(ClientGameTestContext context) {
