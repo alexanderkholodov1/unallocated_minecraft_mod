@@ -526,5 +526,7 @@
   "fight.unallocated.says.0": "i need 137. give me 137.",
   "fight.unallocated.says.1": "don't move. i am measuring you.",
   "fight.unallocated.says.2": "measure measure measure meas1re",
-  "fight.unallocated.says.3": "i can't stop. i can't st▒p."
+  "fight.unallocated.says.3": "i can't stop. i can't st▒p.",
+  "item.unallocated.arena.bow": "The champion's bow",
+  "item.unallocated.arena.arrows": "Arrows left over"
 }

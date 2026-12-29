@@ -230,6 +230,7 @@ public final class Route {
     private void above(ServerPlayer p, Traveler t) {
         if (!t.away && t.deaths == 0 && !state.place("plaza").closerToCenterThan(p.position(), 27)) { t.away = true; state.setDirty(); }
         watch(p, t);
+        window(p, t);
         if (time % 10 == 0) ritual(p, t);
         glass(p, t);
         if (time % 20 == 0) {
@@ -362,6 +363,15 @@ public final class Route {
         }
         t.spied = "";
     }
+    /** Behind their back a patch of ground stops being what it was. It stays just as solid. */
+    private void miscopy(ServerPlayer p) {
+        ServerLevel level = pocket(); Vec3 back = Vec3.directionFromRotation(0, p.getYRot() + p.getRandom().nextInt(101) - 50).scale(-(6 + p.getRandom().nextInt(10)));
+        BlockPos at = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(p.position().add(back))).below();
+        if (Math.abs(at.getY() - p.getY()) > 6) return;
+        for (BlockPos each : BlockPos.betweenClosed(at, at.offset(1, 0, 1))) if (level.getBlockState(each).isSolidRender() && level.getBlockEntity(each) == null)
+            level.setBlock(each, Blocks.CONCRETE.pick((each.getX() + each.getZ() & 1) == 0 ? DyeColor.MAGENTA : DyeColor.BLACK).defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        p.level().playSound(null, at, UnallocatedContent.THREAD_VIBRATE, SoundSource.BLOCKS, 0.6F, 1.8F);
+    }
     /** A candle a few steps back, in every copy of the stretch, with the sound of being set down. */
     private void strayCandle(ServerPlayer p) {
         ServerLevel level = p.level(); Vec3 back = Vec3.directionFromRotation(0, p.getYRot()).scale(-4);
@@ -442,6 +452,7 @@ public final class Route {
         if (!t.out && t.fell && !t.dead && p.getY() < mouth.getY() - 3 && time % 140 == 0)
             Say.sound(pocket(), p.blockPosition().offset(8, 0, 0), time % 280 == 0 ? UnallocatedContent.RECLAIMER_CLICK : UnallocatedContent.RECLAIMER_BREATH, 1.2F, 0.6F);
         if (!t.out && t.fell && !t.dead) passing(p, t);
+        if (t.fell && !t.dead && state.fight == Fight.NONE && time % 50 == 0) miscopy(p);
         glass(p, t);
         if (!t.dead && !t.seen) { BlockPos kai = state.places.get("kai.spot"); if (kai != null && kai.closerToCenterThan(p.position(), 16)) { t.seen = true; Say.line(p, "route.unallocated.seen", Say.WHITE); } }
         if (!t.out && p.getX() < mouth.getX() + 3 && p.getY() > mouth.getY() - 5) { t.out = true; state.setDirty(); Say.bar(p, "route.unallocated.same"); }
@@ -519,7 +530,7 @@ public final class Route {
         for (var thread : level.getEntities(UnallocatedContent.THREAD_ENTITY, p.getBoundingBox().inflate(48), e -> true))
             for (int y = 0; y < 40; y += 4) level.sendParticles(p, new net.minecraft.core.particles.DustParticleOptions(0xFF1020, 1.4F), false, false, thread.getX(), thread.getY() + y, thread.getZ(), 1, 0.05, 1, 0.05, 0);
         Say.sound(level, p.blockPosition().above(20), UnallocatedContent.RECLAIMER_ROAR, 3, 0.5F); Say.sound(level, p.blockPosition(), UnallocatedContent.HEARTBEAT, 1.5F, 1.3F);
-        Say.cover(p, 0x550000, 1, 4, 30); p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 70, 0, true, false)); Say.screen(p, "FOV", 30, 3);
+        Say.cover(p, 0x550000, 1, 4, 30); p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 70, 0, true, false)); Say.screen(p, "FOV", 30, 1);
     }
     /** The last moments of a life. There is always someone to see: in bed, it is there when the eyes close. */
     private void taken(ServerPlayer p, Traveler t) {
@@ -559,6 +570,18 @@ public final class Route {
         if (r.traveler(p).deaths > 0) { r.traveler(p).staying = true; r.state.setDirty(); }
         // Asked for here and not by the client: two messages may be handled in the other order, and the player would wake up alive.
         p.connection.handleClientCommand(new net.minecraft.network.protocol.game.ServerboundClientCommandPacket(net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
+    }
+    /** Inside one of the four's houses, once for each: a face at the window, for as long as it takes to turn. */
+    private void window(ServerPlayer p, Traveler t) {
+        bodies.peeking(p);
+        if (!t.diary || t.dead || time % 5 != 0 || state.fight != Fight.NONE) return;
+        for (String who : new String[] {"kai", "zuri", "you"}) {
+            BlockPos house = state.places.get("house." + who), window = state.places.get("window." + who);
+            if (house == null || window == null || p.entityTags().contains("faced." + who)) continue;
+            if (Math.abs(p.getX() - house.getX() - 0.5) > 3 || Math.abs(p.getZ() - house.getZ() - 0.5) > 3 || Math.abs(p.getY() - house.getY()) > 1.5) continue;
+            Vec3 there = Vec3.atBottomCenterOf(window).add(0, 1.6, 0).subtract(p.getEyePosition()).normalize(); if (p.getLookAngle().dot(there) < 0.75) continue;
+            p.addTag("faced." + who); bodies.peek(p.level(), window, p); p.level().playSound(null, window, SoundEvents.WOOD_STEP, SoundSource.HOSTILE, 1.2F, 0.6F);
+        }
     }
     /** "I'm stuck" in the pause menu: open ground on the same side, with the same goal. Never skips anything. */
     public static void stuck(ServerPlayer p) {

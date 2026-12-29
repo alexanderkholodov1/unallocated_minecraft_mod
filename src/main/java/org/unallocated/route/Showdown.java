@@ -176,7 +176,7 @@ final class Showdown {
         for (ServerPlayer each : prey) bar.addPlayer(each);
         if (s.ticks % 5 == 0) { bar.setColor(BossEvent.BossBarColor.RED); bar.setName(Component.translatable("fight.unallocated.bar", fear)); bar.setProgress(Math.clamp(fear / 137F, 0, 1)); }
         // One thing at a time, each when it is of use.
-        if (far < 11) { tip(prey, 2, "fight.unallocated.tip.near"); if (s.ticks % 60 == 0) for (ServerPlayer each : prey) { Say.screen(each, "FOV", 20, random.nextBoolean() ? 3 : -3); Say.screen(each, "SENSITIVITY", 20, random.nextBoolean() ? 2 : -2); } }
+        if (far < 11) { tip(prey, 2, "fight.unallocated.tip.near"); if (s.ticks % 60 == 0) for (ServerPlayer each : prey) { Say.screen(each, "FOV", 20, random.nextBoolean() ? 1 : -1); Say.screen(each, "SENSITIVITY", 20, random.nextBoolean() ? 1 : -1); } }
         if (s.ticks > 300) tip(prey, 4, "fight.unallocated.tip.kill");
         if (s.captures > 0) tip(prey, 8, "fight.unallocated.tip.tower");
         // It talks while it hunts, worse every time.

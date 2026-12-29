@@ -131,6 +131,16 @@ public final class Bodies {
         face.getAttribute(Attributes.SCALE).setBaseValue(scale); return face;
     }
 
+    // ------------------------------------------------------------------ the face at the window
+    private Mannequin peek; private int peekTicks;
+    /** For a moment someone stands outside a window of the house they are in, looking. */
+    void peek(ServerLevel level, BlockPos at, ServerPlayer seen) {
+        clearPeek(); peek = figure(level, null, "soul_" + (1 + level.getRandom().nextInt(5)), at.getX() + 0.5, at.getY(), at.getZ() + 0.5); face(peek, seen); peekTicks = 36;
+    }
+    /** It is gone soon, and at once if they walk up to it. */
+    void peeking(ServerPlayer player) { if (peek != null && (--peekTicks <= 0 || peek.level() != player.level() || peek.distanceToSqr(player) < 5)) clearPeek(); }
+    private void clearPeek() { if (peek != null) peek.discard(); peek = null; }
+
     // ------------------------------------------------------------------ the one that looks like you
     Mannequin self(ServerLevel level, ServerPlayer player, BlockPos at, float yaw) {
         if (self != null && !self.isRemoved() && self.level() == level) return self;
@@ -192,7 +202,7 @@ public final class Bodies {
     ReclaimerEntity giant() { return giant; }
     void clearGiant() { if (giant != null) giant.discard(); giant = null; clearFaces(); }
     void clearFaces() { for (int i = 0; i < 3; i++) { if (faces[i] != null) faces[i].discard(); faces[i] = null; } }
-    void clear() { souls.values().forEach(Entity::discard); souls.clear(); named.values().forEach(Entity::discard); named.clear(); clearSelf(); clearGiant(); }
+    void clear() { souls.values().forEach(Entity::discard); souls.clear(); named.values().forEach(Entity::discard); named.clear(); clearSelf(); clearGiant(); clearPeek(); }
 
     // ------------------------------------------------------------------ threads
     /** Where its programs do something: her door, her diary, the mine, the friends who repeat, the one with your face. */
@@ -205,7 +215,7 @@ public final class Bodies {
             String tag = "unallocated.thread." + place; if (player.entityTags().contains("cut." + place) || near.stream().anyMatch(t -> t.entityTags().contains(tag))) continue;
             BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.offset(1, 0, 1)); if (top.getY() < 40) continue;
             var thread = UnallocatedContent.THREAD_ENTITY.create(level, EntitySpawnReason.TRIGGERED); if (thread == null) return;
-            thread.addTag(TAG); thread.addTag(tag); thread.stretch(0, 30, 0);
+            thread.addTag(TAG); thread.addTag(tag); thread.stretch(0, 90, 0);
             // The knot hangs at the height of a hand; the rest goes up out of sight.
             thread.snapTo(top.getX() + 0.5, top.getY() + 1.2, top.getZ() + 0.5, 0, 0); level.addFreshEntity(thread);
         }

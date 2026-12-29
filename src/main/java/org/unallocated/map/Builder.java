@@ -47,6 +47,7 @@ public final class Builder {
             log("hollows=" + hollows.size(), start);
         }
         check(level, pocket, places); log("walked", start);
+        Town.life(level, places); log("life", start);
         configure(server, places.get("spawn"));
         places.forEach((name, pos) -> UnallocatedMod.LOGGER.info("UNALLOCATED place {} = {}", name, pos.toShortString()));
         return places;

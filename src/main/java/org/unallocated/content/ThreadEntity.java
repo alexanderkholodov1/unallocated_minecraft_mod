@@ -120,6 +120,7 @@ public final class ThreadEntity extends Mob {
     private void cut(ServerLevel level, ServerPlayer player) {
         level.playSound(null, blockPosition(), UnallocatedContent.THREAD_SNAP, SoundSource.BLOCKS, 1.2F, 0.9F + random.nextFloat() * 0.2F);
         level.sendParticles(new DustParticleOptions(0x8A1020, 1.0F), getX(), getY() + 0.3, getZ(), 24, 0.4, 0.2, 0.4, 0.0);
+        for (String tag : entityTags()) if (tag.startsWith("unallocated.thread.")) player.addTag("cut." + tag.substring("unallocated.thread.".length()));
         Route.cut(player);
         discard();
     }

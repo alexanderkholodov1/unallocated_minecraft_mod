@@ -37,6 +37,7 @@ final class Say {
         CompoundTag tag = new CompoundTag(); tag.putInt("color", color); tag.putInt("in", in); tag.putInt("hold", hold); tag.putInt("out", out); effect(p, "cover", tag, in + hold + out);
     }
     static void screen(ServerPlayer p, String effect, int ticks, double strength) {
+        strength = Math.clamp(strength, -1, 1); // the client refuses anything else and leaves the world
         CompoundTag tag = new CompoundTag(); tag.putString("effect", effect); tag.putDouble("strength", strength); effect(p, "interface", tag, ticks);
     }
     /** A scare: the face, the hit, and the console closes. */

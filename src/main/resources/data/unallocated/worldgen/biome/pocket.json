@@ -28,7 +28,10 @@
   "carvers": [],
   "downfall": 0.0,
   "effects": {
-    "water_color": "#3f76e4"
+    "water_color": "#3f76e4",
+    "grass_color": "#6b6f7c",
+    "foliage_color": "#565a68",
+    "dry_foliage_color": "#565a68"
   },
   "features": [
     [],

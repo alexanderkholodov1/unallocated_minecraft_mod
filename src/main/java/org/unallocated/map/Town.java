@@ -416,6 +416,8 @@ final class Town {
         int door = z > PLAZA_Z ? -1 : 1; // towards the square: whoever comes running from it must see the way in
         for (int k = 1; k <= 3; k++) site.set(x, y + k, z + 2 * door, Blocks.AIR);
         for (int k : new int[] {height / 2, height - 3}) for (int s = -2; s <= 2; s += 4) { site.set(x, y + k, z + s, Blocks.AIR); site.set(x + s, y + k, z, s == 2 ? Blocks.STONE_BRICKS : Blocks.AIR); }
+        // Lit all the way up: nobody climbs a black pipe to see what is there.
+        for (int k = 2; k < height; k += 3) if (k != height / 2 && k != height - 3) site.set(x - 1, y + k, z, Blocks.WALL_TORCH.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
         site.set(x - 1, y + height + 1, z - 1, Blocks.LANTERN);
         String short_ = name.substring(name.indexOf('.') + 1);
         site.post(x + 2, feet(x + 2, z + 4 * door).getY(), z + 4 * door, door < 0 ? Direction.NORTH : Direction.SOUTH, "", "map.unallocated." + short_ + ".0", "map.unallocated." + short_ + ".1", "");
@@ -456,14 +458,48 @@ final class Town {
         }
     }
     /** Three flat stones behind her house, beside the way: whoever lights a candle on each is answered. */
+    /** Three stones in a row on level ground beside the way from her back door to the mine, and the sign that says what they are. */
     private void ritualStones() {
-        for (int i = 0; i < 3; i++) {
-            int x = NOOR_X + NOOR_W + 3, z = NOOR_Z - 1 + i * 2; BlockPos at = feet(x, z);
-            site.take(x, z); site.set(x, at.getY(), z, Blocks.CHISELED_STONE_BRICKS);
-            for (int y = 1; y < 4; y++) site.set(x, at.getY() + y, z, Blocks.AIR);
-            places.put("ritual." + i, at);
+        int floor = feet(NOOR_X + NOOR_W, NOOR_Z + NOOR_D / 2).getY(), bestX = NOOR_X + NOOR_W + 3, bestZ = NOOR_Z + NOOR_D / 2 + 3; double best = Double.MAX_VALUE;
+        for (int x = NOOR_X + NOOR_W + 2; x <= NOOR_X + NOOR_W + 9; x++) for (int z = NOOR_Z - 8; z <= NOOR_Z + NOOR_D + 6; z++) {
+            double cost = Math.hypot(x - (NOOR_X + NOOR_W + 3), z - (NOOR_Z + NOOR_D / 2 + 3)); boolean clear = true;
+            for (int dz = -2; dz <= 4 && clear; dz++) { BlockPos at = feet(x, z + dz); clear = site.free(x, z + dz) && Math.abs(z + dz - (NOOR_Z + NOOR_D / 2)) >= 3; cost += Math.abs(at.getY() - floor) * 6; }
+            if (clear && cost < best) { best = cost; bestX = x; bestZ = z; }
         }
-        site.post(NOOR_X + NOOR_W + 3, feet(NOOR_X + NOOR_W + 3, NOOR_Z - 3).getY(), NOOR_Z - 3, Direction.EAST, "", "map.unallocated.ritual.0", "map.unallocated.ritual.1", "");
+        int y = feet(bestX, bestZ + 2).getY();
+        for (int dz = -2; dz <= 4; dz++) { site.take(bestX, bestZ + dz); site.set(bestX, y - 1, bestZ + dz, Blocks.COARSE_DIRT); for (int up = 0; up < 4; up++) site.set(bestX, y + up, bestZ + dz, Blocks.AIR); }
+        for (int i = 0; i < 3; i++) { BlockPos at = new BlockPos(bestX, y, bestZ + i * 2); site.set(bestX, y, at.getZ(), Blocks.CHISELED_STONE_BRICKS); places.put("ritual." + i, at); }
+        site.post(bestX, y, bestZ - 2, Direction.WEST, "", "map.unallocated.ritual.0", "map.unallocated.ritual.1", "");
+        org.unallocated.UnallocatedMod.LOGGER.info("UNALLOCATED map ritual={}, {}, {} level={}", bestX, y, bestZ, floor);
+    }
+
+    /**
+     * The animals of a survival server, and nothing left lying by accident: whatever died while the ground was being
+     * made is cleared, the animals are in their pens, and a trail of meat leads from the plaza into the arena.
+     */
+    static void life(net.minecraft.server.level.ServerLevel level, java.util.Map<String, BlockPos> places) {
+        for (var entity : com.google.common.collect.Lists.newArrayList(level.getAllEntities()))
+            if (entity instanceof net.minecraft.world.entity.animal.Animal || entity instanceof net.minecraft.world.entity.item.ItemEntity) entity.discard();
+        int[][] pens = {{-22, 852}, {-8, 852}};
+        for (int[] pen : pens) for (int i = 0; i < 3; i++) {
+            var animal = (pen == pens[0] ? net.minecraft.world.entity.EntityTypes.PIG : net.minecraft.world.entity.EntityTypes.CHICKEN).create(level, net.minecraft.world.entity.EntitySpawnReason.STRUCTURE);
+            if (animal == null) continue;
+            BlockPos at = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(pen[0] + 2 + i * 3, 0, pen[1] + 2 + i * 2));
+            animal.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, i * 120, 0); animal.setPersistenceRequired(); level.addFreshEntity(animal);
+        }
+        BlockPos arena = places.get("arena");
+        double[][] path = {{-66, 811}, {-72, 822}, {-77, 832}, {arena.getX() + 12, arena.getZ()}, {arena.getX() + 4, arena.getZ() - 1}, {arena.getX() - 3, arena.getZ() - 2}};
+        var crumbs = new net.minecraft.world.item.Item[] {Items.PORKCHOP, Items.CHICKEN, Items.FEATHER};
+        int k = 0;
+        for (int i = 0; i + 1 < path.length; i++) {
+            double dx = path[i + 1][0] - path[i][0], dz = path[i + 1][1] - path[i][1], length = Math.hypot(dx, dz);
+            for (double d = 0; d < length; d += 2.6, k++) {
+                double x = path[i][0] + dx * d / length + (Site.hash(k, 1, i) - 0.5), z = path[i][1] + dz * d / length + (Site.hash(k, 2, i) - 0.5);
+                BlockPos at = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(x, 0, z));
+                var drop = new net.minecraft.world.entity.item.ItemEntity(level, x, at.getY() + 0.1, z, new ItemStack(crumbs[k % crumbs.length]), 0, 0, 0);
+                drop.setUnlimitedLifetime(); level.addFreshEntity(drop);
+            }
+        }
     }
 
     private void arena(int cx, int cz) {
@@ -476,6 +512,8 @@ final class Town {
             if (r > 10 && !gate) for (int k = 1; k <= Math.min(5, (int) (r - 9)); k++) site.set(x, y + k, z, k == Math.min(5, (int) (r - 9)) ? Blocks.STONE_BRICK_SLAB : Blocks.STONE_BRICKS);
         }
         site.post(cx + 16, feet(cx + 16, cz + 3).getY(), cz + 3, Direction.EAST, "map.unallocated.arena", "", "", "");
+        // What the crumbs lead to: the bow nobody took with them.
+        kept(new BlockPos(cx - 4, y + 1, cz - 3), Direction.SOUTH, named(Items.BOW, 1, "item.unallocated.arena.bow"), named(Items.ARROW, 12, "item.unallocated.arena.arrows"));
         places.put("arena", new BlockPos(cx, y + 1, cz));
     }
     private void farms(int x0, int z0) {

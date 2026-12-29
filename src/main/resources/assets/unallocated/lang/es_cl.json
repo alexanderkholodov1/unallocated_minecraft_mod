@@ -526,5 +526,7 @@
   "fight.unallocated.says.0": "necesito 137. dame 137.",
   "fight.unallocated.says.1": "no te muevas. te estoy midiendo.",
   "fight.unallocated.says.2": "medir medir medir med1r",
-  "fight.unallocated.says.3": "no puedo parar. no puedo par▒r."
+  "fight.unallocated.says.3": "no puedo parar. no puedo par▒r.",
+  "item.unallocated.arena.bow": "Arco del campeón",
+  "item.unallocated.arena.arrows": "Flechas que sobraron"
 }

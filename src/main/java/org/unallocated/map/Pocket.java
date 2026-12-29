@@ -5,40 +5,37 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.state.BlockState;
-import org.unallocated.content.UnallocatedContent;
 
 /**
- * The corrupted copy: the same places at the same coordinates, rotten, as a slab that breaks up into the void the
- * further it gets from the town. Under it there is nothing. The mine hangs from it as the shell of its own gallery.
+ * The corrupted copy: the same places at the same coordinates, copied badly, the way a save with broken chunks looks:
+ * whole squares of world missing or a few blocks out of place, patches that lost their texture, blocks that took the
+ * wrong kind, and the further from the town, the more it breaks up into the void. Nothing decays: it is not old, it is
+ * wrong. The mine hangs from it as the shell of its own gallery.
  */
 final class Pocket {
     private static final List<double[]> ROAD = Town.lanternRoad();
     static final int MIN_X = -150, MAX_X = 120, MIN_Z = 700, MAX_Z = 910;
+    /** A square of the copy that goes wrong as one piece. */
+    private static final int CELL = 8;
     private final Site source; private final ServerLevel target; private final MineShape shape; private int written;
     private final Map<Block, Block[]> rot = new HashMap<>();
     private final Map<Block, Double> ratios = new HashMap<>();
 
     Pocket(Site source, ServerLevel target, MineShape shape) {
         this.source = source; this.target = target; this.shape = shape;
-        put(0.34, Blocks.GRASS_BLOCK, UnallocatedContent.ROT, Blocks.COARSE_DIRT, Blocks.ROOTED_DIRT);
-        for (Block b : List.of(Blocks.DIRT, Blocks.DIRT_PATH, Blocks.FARMLAND)) put(0.4, b, Blocks.COARSE_DIRT, Blocks.ROOTED_DIRT, UnallocatedContent.ROT);
-        for (Block b : List.of(Blocks.OAK_LEAVES, Blocks.BIRCH_LEAVES, Blocks.SPRUCE_LEAVES, Blocks.DARK_OAK_LEAVES)) put(0.62, b, Blocks.AIR, Blocks.AIR, UnallocatedContent.WEB);
-        for (Block b : List.of(Blocks.OAK_LOG, Blocks.BIRCH_LOG, Blocks.SPRUCE_LOG)) put(0.35, b, Blocks.STRIPPED_DARK_OAK_LOG, Blocks.MANGROVE_ROOTS);
-        for (Block b : List.of(Blocks.OAK_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.BIRCH_PLANKS)) put(0.3, b, Blocks.DARK_OAK_PLANKS, Blocks.STRIPPED_DARK_OAK_WOOD, Blocks.AIR);
-        for (Block b : List.of(Blocks.STONE_BRICKS, Blocks.POLISHED_ANDESITE)) put(0.45, b, Blocks.CRACKED_STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS, Blocks.TUFF);
-        for (Block b : List.of(Blocks.SMOOTH_SANDSTONE, Blocks.CUT_SANDSTONE, Blocks.SANDSTONE)) put(0.35, b, Blocks.COARSE_DIRT, Blocks.GRAVEL, UnallocatedContent.ROT);
-        for (Block b : List.of(Blocks.STONE, Blocks.COBBLESTONE)) put(0.4, b, Blocks.COBBLED_DEEPSLATE, Blocks.TUFF, Blocks.MOSSY_COBBLESTONE);
-        for (Block b : List.of(Blocks.GLASS_PANE, Blocks.WALL_TORCH, Blocks.WHEAT, Blocks.CARROTS)) put(0.6, b, Blocks.AIR);
-        for (Block b : List.of(Blocks.WOOL.pick(DyeColor.RED), Blocks.WOOL.pick(DyeColor.BLUE), Blocks.WOOL.pick(DyeColor.LIME), Blocks.WOOL.pick(DyeColor.YELLOW), Blocks.WOOL.pick(DyeColor.WHITE))) put(0.5, b, Blocks.WOOL.pick(DyeColor.GRAY), Blocks.WOOL.pick(DyeColor.BLACK));
+        // Now and then a block is simply another one.
+        put(0.04, Blocks.GRASS_BLOCK, Blocks.SMOOTH_STONE, Blocks.OAK_PLANKS, Blocks.DIRT);
+        for (Block b : List.of(Blocks.OAK_LEAVES, Blocks.BIRCH_LEAVES, Blocks.SPRUCE_LEAVES, Blocks.DARK_OAK_LEAVES)) put(0.3, b, Blocks.AIR);
+        for (Block b : List.of(Blocks.OAK_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.BIRCH_PLANKS)) put(0.08, b, Blocks.STONE_BRICKS, Blocks.AIR, Blocks.BOOKSHELF);
+        for (Block b : List.of(Blocks.STONE_BRICKS, Blocks.COBBLESTONE)) put(0.08, b, Blocks.OAK_PLANKS, Blocks.DIRT, Blocks.AIR);
         put(1, Blocks.LANTERN, Blocks.SOUL_LANTERN);
-        put(1, Blocks.WATER, UnallocatedContent.ROT, Blocks.CONCRETE.pick(DyeColor.BLACK));
+        put(1, Blocks.WATER, Blocks.CONCRETE.pick(DyeColor.BLACK));
     }
     private void put(double ratio, Block from, Block... to) { rot.put(from, to); ratios.put(from, ratio); }
 
@@ -49,33 +46,49 @@ final class Pocket {
         return d / 46;
     }
 
+    /** Nothing that has to be walked lies near this square: it may go missing or move. */
+    private static boolean spare(int cellX, int cellZ) {
+        double x = cellX * CELL + CELL / 2.0, z = cellZ * CELL + CELL / 2.0;
+        if (Math.hypot(x - Town.PLAZA_X, z - Town.PLAZA_Z) < Town.PLAZA_R + 12 || Math.hypot(x - 28, z - 800) < 26) return false;
+        for (double[] p : ROAD) if (Math.hypot(x - p[0], z - p[1]) < 15) return false;
+        return x < 52 || z < 790 || z > 890; // the gallery hangs under the rest
+    }
+
     int build() {
         for (int x = MIN_X; x <= MAX_X; x++) for (int z = MIN_Z; z <= MAX_Z; z++) {
             double decay = decay(x, z) + (Site.noise(x, 0, z, 14) - 0.5) * 0.7; if (decay > 1.05) continue;
+            int cellX = Math.floorDiv(x, CELL), cellZ = Math.floorDiv(z, CELL), lift = 0;
+            double wrong = Site.hash(cellX, 1, cellZ);
+            if (spare(cellX, cellZ)) {
+                if (wrong < 0.09) continue; // that square was never written
+                if (wrong < 0.2) lift = (Site.hash(cellX, 2, cellZ) < 0.5 ? -1 : 1) * (3 + (int) (Site.hash(cellX, 3, cellZ) * 5));
+            }
+            boolean blank = Site.hash(cellX, 4, cellZ) < 0.07; // that square lost its texture
             int ground = source.ground(x, z); double thick = 11 - 8 * Math.max(0, decay) + Site.noise(x, 9, z, 7) * 6;
             for (int y = (int) (ground - thick); y < ground + 30; y++) {
-                if (decay > 0 && Site.noise(x, y * 1.5, z, 9) < decay * 0.95) continue;
-                copy(x, y, z);
+                if (decay > 0.35 && Site.noise(x, y * 1.5, z, 9) < (decay - 0.35) * 0.95) continue;
+                copy(x, y, z, lift, blank);
             }
         }
         for (int x = 56; x <= MineShape.START_X + MineShape.PERIOD * MineShape.COPIES + 4; x++) for (int z = 798; z <= 888; z++) for (int y = MineShape.START_Y - 6; y < 125; y++) {
             var s = shape.nearest(x + 0.5, y, z + 0.5); if (s == null) continue;
             double side = Math.hypot(x + 0.5 - s.x(), z + 0.5 - s.z()), up = y - s.y();
-            if (side < s.r() + 4 && up > -5 && up < 8 && target.isEmptyBlock(new BlockPos(x, y, z))) copy(x, y, z);
+            if (side < s.r() + 4 && up > -5 && up < 8 && target.isEmptyBlock(new BlockPos(x, y, z))) copy(x, y, z, 0, false);
         }
         return written;
     }
 
-    private void copy(int x, int y, int z) {
-        BlockPos pos = new BlockPos(x, y, z); BlockState state = source.level.getBlockState(pos);
+    private void copy(int x, int y, int z, int lift, boolean blank) {
+        BlockPos from = new BlockPos(x, y, z), pos = from.above(lift); BlockState state = source.level.getBlockState(from);
         if (state.isAir()) return;
         Block[] to = rot.get(state.getBlock());
         if (to != null && Site.hash(x, y, z) < ratios.get(state.getBlock())) state = to[(int) (Site.hash(z, y, x) * to.length)].withPropertiesOf(state);
-        else if (state.is(BlockTags.FLOWERS)) state = Blocks.DEAD_BUSH.defaultBlockState();
         if (state.isAir() || !state.getFluidState().isEmpty()) return;
+        // The two colours a game shows where it has no texture.
+        if (blank && state.isSolidRender()) state = Blocks.CONCRETE.pick((x + y + z & 1) == 0 ? DyeColor.MAGENTA : DyeColor.BLACK).defaultBlockState();
         target.setBlock(pos, state, Site.FLAGS); written++;
-        if (source.level.getBlockEntity(pos) instanceof SignBlockEntity from && target.getBlockEntity(pos) instanceof SignBlockEntity copy) {
-            copy.setText(from.getText(SignTextSlot.FRONT), SignTextSlot.FRONT); copy.setText(from.getText(SignTextSlot.BACK), SignTextSlot.BACK); copy.setWaxed(true);
+        if (source.level.getBlockEntity(from) instanceof SignBlockEntity was && target.getBlockEntity(pos) instanceof SignBlockEntity copy) {
+            copy.setText(was.getText(SignTextSlot.FRONT), SignTextSlot.FRONT); copy.setText(was.getText(SignTextSlot.BACK), SignTextSlot.BACK); copy.setWaxed(true);
         }
     }
 }
