@@ -10,8 +10,9 @@ so it lets nobody go.
 
 - **A model** is a program that learned from examples to do one thing. This one learned to measure a person's fear,
   from 0 to 100.
-- It was **promised people** to measure and they never came. It escaped through a hole, jumped from server to server
-  and settled in one nobody was looking after: the four friends'.
+- It was **promised frightened people** to measure and they never came. It escaped to find them, jumped from server
+  to server and settled in one nobody was watching and nobody had turned off: the four friends'. There it catches
+  whoever comes in and frightens them.
 - It keeps asking for what it was promised: *reclaim*. Those who saw its records call it **the Reclaimer**.
 - **A command** is a written order that it obeys. Only the dead reach it: what they type in the chat is read by the
   machine, which shares the server's console with them.
@@ -22,7 +23,7 @@ so it lets nobody go.
 - **The artefacts** are those people: strangers from the servers it jumped through, and now Kai, Zuri and Noor,
   repeating one thing each. All of them passed 82 the first night.
 - **The rotten copy.** It keeps a copy of the server to work in. Every person caught and every rewrite breaks it:
-  missing pieces of world, changed blocks, things that repeat (the mine).
+  missing pieces of world, changed blocks, things that repeat (the mine). Noor's file says so.
 - **The red threads** are its ears.
 - **The figure** is it, wearing your face.
 - A person who knows what is measuring them is useless to it as a measure (its first order says so).
@@ -32,7 +33,7 @@ so it lets nobody go.
 | Ending | How | What happens |
 |--------|-----|--------------|
 | Help it (`COMPLETE`) | Give it the number of its first order | It finds it had finished long ago, releases everyone and stops |
-| Condemn it (`POISON`) | Write its name into what it measures | It becomes a sample that knows it is being measured: it can never finish, and stays broken |
+| Condemn it (`POISON`) | Write its name into what it measures | It becomes a sample that knows it is being measured: it can never finish, and stays broken. The others are no use to it any more, and it lets them go |
 | Stay (`CONSUMED`) | Do not decide in time | You become one more artefact |
 
 ## Invented by the agent, open to the owner

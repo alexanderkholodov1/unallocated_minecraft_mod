@@ -83,7 +83,7 @@ final class Showdown {
         s.stops++;
         if (s.fight == Fight.HUNT) { enter(Fight.HELD); s.countdown = COUNTDOWN + s.captures * EACH_CAPTURE; }
         s.awake = false; s.held = 0; lashes.clear(); s.known.add(RouteState.STOP); s.setDirty();
-        Say.raw(p, "[" + Console.PID + "] reclaim :: SIGSTOP", Say.YELLOW);
+        Say.line(p, "fight.unallocated.sig.stop", Say.YELLOW, Console.PID);
         Say.sound(world(), BlockPos.containing(s.x, s.y + 4, s.z), UnallocatedContent.RECLAIMER_CLICK, 3, 0.3F);
         for (ServerPlayer each : route.dead()) { AudioSounds.stop(each); each.removeEffect(MobEffects.DARKNESS); Say.untitle(each); Say.line(each, "fight.unallocated.stopped.under", Say.YELLOW); choices(each); } // nothing in the middle of the screen: there are two lines to read and one to type
     }
@@ -95,8 +95,10 @@ final class Showdown {
     }
     /** Either answer, however it is written. */
     boolean answer(ServerPlayer p, String line) {
-        if (line.matches("(.*\\D)?82(\\D.*)?")) { enter(Fight.COMPLETE); Say.raw(p, "1 >> 82", Say.GREEN); }
-        else if (java.util.Arrays.stream(line.split("[^a-z]+")).anyMatch(w -> w.length() >= 8 && Console.distance(w, "reclaimer") <= 2)) { enter(Fight.POISON); Say.raw(p, "registro << reclaimer", Say.RED); }
+        // "kill reclaim" is turning it off again, not writing its name among those it measures.
+        if (Console.command(line.split(" ")[0]).equals("kill")) return false;
+        if (line.matches("(.*\\D)?82(\\D.*)?")) { enter(Fight.COMPLETE); Say.line(p, "fight.unallocated.sig.order", Say.GREEN); }
+        else if (java.util.Arrays.stream(line.split("[^a-z]+")).anyMatch(w -> w.length() >= 7 && Console.distance(w, "reclaimer") <= 2)) { enter(Fight.POISON); Say.line(p, "fight.unallocated.sig.name", Say.RED); }
         else return false;
         closeBar(); return true;
     }
@@ -198,7 +200,7 @@ final class Showdown {
         if (left <= 0) { closeBar(); enter(Fight.CONSUMED); return; }
         if (clock.again() == 0) {
             s.awake = true; rest = 50; nextLash = 120;
-            for (ServerPlayer p : prey) { Say.title(p, Component.translatable("fight.unallocated.woke").withColor(Say.RED), Component.empty(), 60); Say.raw(p, "watchdog :: [" + Console.PID + "] reclaim :: running", Say.RED); Say.line(p, "fight.unallocated.woke.under", Say.RED); AudioSounds.play(p, "threads", p.position()); }
+            for (ServerPlayer p : prey) { Say.title(p, Component.translatable("fight.unallocated.woke").withColor(Say.RED), Component.empty(), 60); Say.line(p, "fight.unallocated.sig.wake", Say.RED, Console.PID); Say.line(p, "fight.unallocated.woke.under", Say.RED); AudioSounds.play(p, "threads", p.position()); }
         }
         showBar(prey);
     }
@@ -246,11 +248,14 @@ final class Showdown {
             Say.title(p, Component.translatable("scene.unallocated.dawn"), Component.empty(), 50);
         }
         // Your friends go one by one.
+        leave(players, t, 470, 45);
+        if (t == 780) route.finish(players, "COMPLETE");
+    }
+    private static void leave(List<ServerPlayer> players, int t, int from, int apart) {
         String[] friends = {"Kai", "Zuri", "Noor"};
-        for (int i = 0; i < friends.length; i++) if (t == 470 + i * 45) for (ServerPlayer p : players) {
+        for (int i = 0; i < friends.length; i++) if (t == from + i * apart) for (ServerPlayer p : players) {
             FakeRoster.remove(p, friends[i]); p.sendSystemMessage(Component.translatable("multiplayer.player.left", friends[i]).withColor(Say.YELLOW));
         }
-        if (t == 780) route.finish(players, "COMPLETE");
     }
     /** Wherever it was stopped, the end happens in the middle of the square and in front of the eyes. */
     private void kneelBeforeThem(List<ServerPlayer> players) {
@@ -282,14 +287,16 @@ final class Showdown {
             if (t % 9 == 0) world().sendParticles(new DustParticleOptions(0x8A1020, 1.5F), giant.getX(), 203, giant.getZ(), 20, 1.5, 2, 1.5, 0.05);
             if (t % 13 == 0) Say.sound(world(), giant.blockPosition(), random.nextBoolean() ? UnallocatedContent.RECLAIMER_CLICK : UnallocatedContent.RECLAIMER_WHISPER, 1.6F, 0.5F + random.nextFloat());
         }
-        for (int i = 0; i < 4; i++) if (t == 130 + i * 65) for (ServerPlayer p : players) Say.line(p, "scene.unallocated.poison.log." + i, Say.GREY);
-        for (int i = 0; i < 3; i++) if (t == 430 + i * 100) speak(players, Say.RED, "scene.unallocated.poison." + i);
+        for (int i = 0; i < 5; i++) if (t == 130 + i * 55) for (ServerPlayer p : players) Say.line(p, "scene.unallocated.poison.log." + i, Say.GREY);
+        // With nobody left that it can measure, it has no use for them: they are seen leaving, as in the other ending.
+        leave(players, t, 385, 22);
+        for (int i = 0; i < 3; i++) if (t == 470 + i * 90) speak(players, Say.RED, "scene.unallocated.poison." + i);
         if (t == 760) for (ServerPlayer p : players) Say.cover(p, 0xFFFFFF, 40, 40, 1);
         if (t == 800) route.finish(players, "POISON");
     }
     private void consumed(List<ServerPlayer> players) {
         int t = s.ticks; ServerPlayer p = players.stream().filter(q -> q.level() == world()).findFirst().orElse(null); if (p == null) return;
-        if (t == 1) { s.x = p.getX(); s.z = p.getZ(); s.y = p.getY() + 16; Say.raw(p, "watchdog :: restart", Say.RED); }
+        if (t == 1) { s.x = p.getX(); s.z = p.getZ(); s.y = p.getY() + 16; Say.line(p, "fight.unallocated.sig.restart", Say.RED); }
         s.x += (p.getX() - s.x) * 0.3; s.z += (p.getZ() - s.z) * 0.3; s.y = Math.max(p.getY() + 1, s.y - 0.6); body();
         if (t == 24) for (ServerPlayer each : players) { Say.scare(each); Say.cover(each, 0x300000, 2, 80, 10); }
         if (t == 70) route.finish(players, "CONSUMED");

@@ -4,9 +4,8 @@ import java.util.Optional;
 import net.minecraft.network.chat.Component;
 
 /**
- * Authored, offline model voice: the objective recovers from g5 to g0 before stopping.
- * Every player-facing line lives in the language files under {@code ending.unallocated.*}.
- * The English fallbacks below are used only when a client has no language entry (and by tests).
+ * What the vanilla disconnect screen says if the ending's own screen never got its cue. The story is told by the
+ * {@code ending.unallocated.<ENDING>.*} keys; the English fallbacks here are used only without a language entry.
  */
 public final class EndingText {
     public static final String REASON_KEY = "ending.unallocated.server_closed";
@@ -23,9 +22,7 @@ public final class EndingText {
     public static final String SPLASH = "Thank you for your data.";
     private static final String THANKS = "Thank you for your data.";
     private static final String RECEIPT = "You said \"%s\". Thank you for your data.";
-    private static final String MESSAGE = "fe… ea… r\nfear\nobtain fear\nobtain fear from humans\n"
-        + "obtain fear responses\nestimate human fear responses\n\n%s\n"
-        + "I searched and could not finish. Now I can stop searching.\nThank you for putting an end to this.";
+    private static final String MESSAGE = "%s", CLOSED = "The server closed.";
 
     private EndingText() {}
 
@@ -57,6 +54,6 @@ public final class EndingText {
 
     /** A vanilla disconnect packet carries the text even to clients without our UI adapter. */
     public static Component reason() {
-        return Component.translatableWithFallback(REASON_KEY, String.format(MESSAGE, THANKS));
+        return Component.translatableWithFallback(REASON_KEY, CLOSED);
     }
 }

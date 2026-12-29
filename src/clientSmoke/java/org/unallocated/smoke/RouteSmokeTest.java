@@ -59,6 +59,7 @@ final class RouteSmokeTest {
         descend(context, true); goal(context, "out"); reload(context, "out");
         cmd(context, "tp @p 57 102.5 814.5 90 0"); goal(context, "who"); shot(context, "corrupted"); reload(context, "who"); abyss(context, "who"); abyss(context, "who"); stuck(context, "who");
         cmd(context, "tp @p 28 95 815 90 0"); context.waitTicks(140); shot(context, "kai"); goal(context, "who");
+        cmd(context, "tp @p 41.5 95 803.5 90 0"); context.waitTicks(160); shot(context, "noor"); goal(context, "who");
         approach(context); stay(context, true); goal(context, "files"); context.waitTicks(40); shot(context, "dead");
         for (String nonsense : new String[] {"hola", "que hago", "kill 7331", "cat nada.txt", "/help", "cat", "????", "82"}) type(context, nonsense);
         goal(context, "files"); chatShot(context, "console"); reload(context, "files"); abyss(context, "files");
@@ -66,7 +67,7 @@ final class RouteSmokeTest {
         type(context, "noor"); goal(context, "process"); chatShot(context, "noor"); reload(context, "process");
         type(context, "ps"); goal(context, "stop"); chatShot(context, "comes");
         context.waitTicks(100); shot(context, "faces"); reload(context, "stop"); abyss(context, "stop"); stuck(context, "stop"); type(context, "kill 1104"); goal(context, "stop"); context.waitTicks(60);
-        halt(context, "kill 7331"); shot(context, "held"); type(context, "set success_threshold 9"); goal(context, "decide"); type(context, "1"); chatShot(context, "which-order"); goal(context, "decide"); reload(context, "decide");
+        halt(context, "kill 7331"); shot(context, "held"); type(context, "set success_threshold 9"); goal(context, "decide"); type(context, "100"); goal(context, "decide"); chatShot(context, "wrong-amount"); type(context, "1"); chatShot(context, "which-order"); goal(context, "decide"); reload(context, "decide");
         // The first stop is short: the watchdog turns it on again and it has to be stopped once more.
         context.waitFor(client -> RouteClient.goal().equals("route.unallocated.stop"), 1200); halt(context, "kill 7331"); if (number(context, "stops=") < 2) throw new AssertionError("It never woke up: " + report(context));
         type(context, "82"); context.waitTicks(160); shot(context, "kneels"); context.waitTicks(360); shot(context, "leaving");
@@ -83,12 +84,13 @@ final class RouteSmokeTest {
         context.getInput().pressKey(InputConstants.KEY_R); context.waitTicks(10); context.clickScreenButton("death.unallocated.consent"); goal(context, "return");
         sleep(context); stay(context, false);
         goal(context, "process"); type(context, "ps"); goal(context, "stop"); halt(context, "kill reclaim");
-        type(context, "reclaimer"); context.waitTicks(230); shot(context, "white-room"); context.waitTicks(420); shot(context, "searching");
+        // Turning it off again is not writing its name; the name ps shows is.
+        type(context, "kill reclaimer"); goal(context, "decide"); type(context, "reclaim"); context.waitTicks(230); shot(context, "white-room"); context.waitTicks(420); shot(context, "searching");
     }
     /** Cuts threads until it comes by itself, never moves and never decides: only the countdown can end it. */
     private static void late(ClientGameTestContext context) {
         descend(context, false); cmd(context, "tp @p 57 102.5 814.5 90 0"); approach(context); stay(context, false);
-        type(context, "1"); type(context, "2");
+        for (String file : new String[] {"1", "2", "3", "4"}) type(context, file);
         for (int cut = 0; cut < 3; cut++) { onServer(context, server -> { Route.cut(server.getPlayerList().getPlayers().getFirst()); return null; }); context.waitTicks(30); }
         context.waitTicks(560); if (report(context).startsWith("fight=NONE")) throw new AssertionError("Bothered this much it never came: " + report(context));
         type(context, "ps"); goal(context, "stop"); context.waitTicks(900); goal(context, "stop"); shot(context, "caught");
@@ -175,6 +177,10 @@ final class RouteSmokeTest {
         context.getInput().holdMouseFor(InputConstants.MOUSE_BUTTON_LEFT, 120); context.waitTicks(10);
         String after = context.computeOnClient(client -> client.level.getBlockState(client.player.blockPosition().below()).toString());
         if (!before.equals(after)) throw new AssertionError("The protected ground broke: " + before + " -> " + after);
+        // The one thing that can be put down: a candle to mark the way.
+        cmd(context, "item replace entity @p weapon.mainhand with minecraft:candle 2"); context.waitTicks(10); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT); context.waitTicks(20);
+        shot(context, "candle");
+        if (!context.computeOnClient(client -> client.level.getBlockState(client.player.blockPosition()).getBlock() == net.minecraft.world.level.block.Blocks.CANDLE)) throw new AssertionError("The candle was not put down");
     }
     /** A slow machine shows the house late: click only once the bed is really in front. */
     private static void sleep(ClientGameTestContext context) {

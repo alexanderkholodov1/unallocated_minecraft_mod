@@ -19,7 +19,7 @@ final class Console {
         new File("ficha.txt", RouteState.FICHA, "shell.unallocated.ficha.", 4, 1),
         new File("ordenes.txt", RouteState.ORDERS, "shell.unallocated.orders.", 5, 3),
         new File("registro.log", RouteState.LOG, "shell.unallocated.log.", 6, 5),
-        new File("noor.txt", RouteState.NOOR, "shell.unallocated.noor.", 5, 2));
+        new File("noor.txt", RouteState.NOOR, "shell.unallocated.noor.", 6, 3));
     private Console() {}
 
     /** A first word that a living player would only type to reach the console. */
@@ -36,6 +36,8 @@ final class Console {
             // "1" is which order it was, not what it asked: a near miss that must not open a file over the countdown.
             if (line.matches("(orden |order )?[1-3]")) { Say.line(p, "shell.unallocated.held.order", Say.YELLOW); return; }
             if (route.fight.answer(p, line)) return;
+            // Any other amount is an answer too, and a wrong one.
+            if (line.matches("\\d+") && !line.equals(String.valueOf(PID))) { Say.line(p, "shell.unallocated.set.wrong", Say.RED); return; }
         }
         String[] words = line.split(" "); String command = command(words[0]);
         if (command.isEmpty() && file(line) != null) command = "cat";
@@ -53,7 +55,7 @@ final class Console {
         }
     }
 
-    private static String command(String word) {
+    static String command(String word) {
         String same = switch (word) {
             case "?", "ayuda", "man", "commands", "comandos" -> "help"; case "dir", "files", "list", "archivos" -> "ls";
             case "less", "more", "type", "open", "read", "leer", "abrir", "nano", "vim", "vi", "view" -> "cat";
@@ -97,7 +99,8 @@ final class Console {
         for (int i = 0; i < 6; i++) Say.line(p, "shell.unallocated.ps." + i, i == 4 ? Say.YELLOW : Say.GREY, PID);
         route.learn(p, RouteState.PID);
         if (route.state.fight != Fight.NONE) return;
-        if (route.ready()) route.fight.call(p); else Say.line(p, "shell.unallocated.ps.watched", Say.RED, PID);
+        Say.line(p, "shell.unallocated.ps.watched", Say.RED, PID);
+        if (route.ready()) route.summon(); // not at once: what ps has just answered is read first
     }
     private static void kill(Route route, ServerPlayer p, String line) {
         RouteState s = route.state; boolean right = line.contains(String.valueOf(PID)) || line.contains("reclaim");

@@ -59,7 +59,7 @@ public final class Route {
     /** Where the figure that wears your face may first be seen. */
     private static final String[] FIGURE_SPOTS = {"noor.house", "noor.back", "mine.mouth", "plaza.gate", "self.road", "kai.spot", "zuri.spot", "spawn"};
     final MinecraftServer server; final RouteState state; final Bodies bodies = new Bodies(); final Showdown fight;
-    private final List<BlockPos> souls = new ArrayList<>(); private int time, due; private @Nullable Way way;
+    private final List<BlockPos> souls = new ArrayList<>(); private int time, due, summoned; private @Nullable Way way;
 
     private Route(MinecraftServer server) {
         this.server = server; state = RouteState.get(server); fight = new Showdown(this);
@@ -116,7 +116,7 @@ public final class Route {
         return p.level() == server.overworld() && state.place("noor.house").closerToCenterThan(p.position(), near) ? Step.DIARY : Step.ROAD;
     }
     /** It has been read what it is and what it was told: only then can it come down. */
-    boolean ready() { return state.knows(RouteState.FICHA, RouteState.ORDERS); }
+    boolean ready() { return state.knows(RouteState.FICHA, RouteState.ORDERS, RouteState.LOG, RouteState.NOOR); }
     private boolean inStretch(ServerPlayer p, double from) {
         return p.level() == server.overworld() && p.getX() >= from && p.getX() < MineShape.START_X + MineShape.PERIOD * MineShape.COPIES + 8
             && Math.abs(p.getZ() - MineShape.START_Z) < 14 && p.getY() < STRETCH_TOP && p.getY() > MineShape.START_Y - MineShape.SHAFT_DEPTH - 4;
@@ -241,6 +241,7 @@ public final class Route {
         }
         if (t.deaths > 0 && !t.dead && t.taken < 0 && p.isSleeping()) { t.taken = 0; }
         if (t.falling > 0) { falling(p, t); return; }
+        if (t.away && t.deaths == 0 && !t.fell && !t.dead && !inStretch(p, MineShape.START_X - 30)) passing(p, t);
         if (time % 5 == 0) early(p, t);
         if (!inStretch(p, MineShape.START_X)) { t.best = -1e9; t.looped = t.gazed = 0; if (t.crack >= 0) t.crack = -1; return; }
         if (state.hole != null && p.getY() < MineShape.START_Y - 1.5) { t.falling = 1; return; }
@@ -273,6 +274,17 @@ public final class Route {
             if (t.crack % 4 == 0) { p.level().playSound(null, under, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 1.4F, 0.5F + t.crack * 0.02F); p.level().sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()), p.getX(), p.getY(), p.getZ(), 16, 0.8, 0.1, 0.8, 0.05); }
             if (++t.crack > 14) { breakFloor(p); t.crack = -1; }
         }
+    }
+    /** Steps of nobody: now and then someone walks past behind the player, and there is nobody there. */
+    private void passing(ServerPlayer p, Traveler t) {
+        if (t.steps == 0) t.steps = time + 700 + p.getRandom().nextInt(500);
+        int k = time - t.steps; if (k < 0) return;
+        if (k >= 42) { t.steps = time + 1800 + p.getRandom().nextInt(900); return; }
+        if (k % 6 != 0) return;
+        Vec3 back = Vec3.directionFromRotation(0, p.getYRot()).scale(-4), side = new Vec3(-back.z, 0, back.x).scale(0.25);
+        BlockPos at = BlockPos.containing(p.position().add(back).add(side.scale(k / 6 - 3)));
+        var below = p.level().getBlockState(at.below()); if (below.isAir()) below = p.level().getBlockState(p.blockPosition().below());
+        p.level().playSound(null, at, below.getSoundType().getStepSound(), SoundSource.PLAYERS, 0.9F, 0.85F);
     }
     /** Turning back before anything has repeated opens nothing. The mine answers, and the objective says to go on, until they do. */
     private void early(ServerPlayer p, Traveler t) {
@@ -330,7 +342,7 @@ public final class Route {
         }
         if (time % 10 == 0 && p.onGround() && firm(p)) t.safe = p.blockPosition();
         if (t.dead) { if (time % 30 == 0 && state.fight.ordinal() < Fight.COMPLETE.ordinal()) Bodies.threads(pocket(), p, 1); return; }
-        echo(p, "kai.spot", "Kai", "route.unallocated.kai"); echo(p, "zuri.spot", "Zuri", "route.unallocated.zuri");
+        echo(p, "kai.spot", "Kai", "route.unallocated.kai", 120); echo(p, "zuri.spot", "Zuri", "route.unallocated.zuri", 170); echo(p, "noor.spot", "Noor", "route.unallocated.noor", 150);
         if (t.deaths == 0 && t.fell && t.taken < 0) {
             // It stands in the road with your skin, turned away. Coming close, it turns, and it comes.
             BlockPos at = state.place("self"); if (!at.closerToCenterThan(p.position(), 90)) return;
@@ -343,9 +355,9 @@ public final class Route {
         }
     }
     /** An artefact: says its one sentence to whoever comes near, over and over. */
-    private void echo(ServerPlayer p, String spot, String name, String key) {
+    private void echo(ServerPlayer p, String spot, String name, String key, int every) {
         BlockPos at = state.places.get(spot);
-        if (at != null && time % (name.equals("Kai") ? 120 : 170) == 0 && at.closerToCenterThan(p.position(), 12))
+        if (at != null && time % every == 0 && at.closerToCenterThan(p.position(), 12))
             p.sendSystemMessage(Component.literal("<" + name + "> ").append(Component.translatable(key)).withColor(Say.GREY));
     }
     private boolean firm(ServerPlayer p) {
@@ -369,10 +381,14 @@ public final class Route {
     }
     /** Bothered enough, it comes on its own, once what it is has been read and there has been time to read it. */
     private void disturb(List<ServerPlayer> players) {
-        if (state.fight != Fight.NONE || state.suspicion < 5 || !ready()) return;
+        if (state.fight != Fight.NONE) { summoned = 0; return; }
         var dead = players.stream().filter(p -> traveler(p).dead).findFirst();
+        if (summoned > 0 && dead.isPresent() && --summoned == 0) { fight.call(dead.get()); return; }
+        if (state.suspicion < 5 || !ready()) return;
         if (dead.isPresent() && ++due > 500) fight.call(dead.get());
     }
+    /** Looked at, it answers by coming down, ten seconds later. */
+    void summon() { if (summoned == 0) summoned = 200; }
     /** Cutting a thread is a way of calling it. */
     public static void cut(ServerPlayer p) {
         Route r = of(p.level().getServer()); if (r == null) return; Traveler t = r.traveler(p);
@@ -382,14 +398,21 @@ public final class Route {
     /** The last moments of a life. There is always someone to see: in bed, it is there when the eyes close. */
     private void taken(ServerPlayer p, Traveler t) {
         if (t.taken < 0) return;
-        if (p.isSleeping()) {
-            if (t.taken == 8) {
-                BlockPos bed = p.getSleepingPos().orElse(p.blockPosition()); var self = bodies.self(p.level(), p, bed.offset(1, 0, 1), 0);
-                Bodies.face(self, p); Say.sound(p.level(), bed, UnallocatedContent.RECLAIMER_BREATH, 1.4F, 0.9F);
-            }
-            if (t.taken == 30) Say.scare(p);
+        // Beside the bed for a sleeper, right in front for anyone else. A scare that has already happened starts later than this.
+        if (t.taken == 8) {
+            BlockPos at = p.isSleeping() ? p.getSleepingPos().orElse(p.blockPosition()).offset(1, 0, 1) : inFront(p);
+            var self = bodies.self(p.level(), p, at, 0);
+            Bodies.face(self, p); Say.sound(p.level(), at, UnallocatedContent.RECLAIMER_BREATH, 1.4F, 0.9F);
         }
+        if (t.taken == 30) Say.scare(p);
         if (++t.taken >= 56) { t.taken = -1; die(p, t); }
+    }
+    /** Where someone standing sees it: a couple of steps ahead, or nearer when a wall is in the way. */
+    private static BlockPos inFront(ServerPlayer p) {
+        Vec3 eye = p.getEyePosition(), ahead = Vec3.directionFromRotation(0, p.getYRot());
+        var hit = p.level().clip(new ClipContext(eye, eye.add(ahead.scale(2.8)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        double far = hit.getType() == HitResult.Type.MISS ? 2.2 : Math.max(0.8, hit.getLocation().distanceTo(eye) - 0.6);
+        return BlockPos.containing(p.position().add(ahead.scale(far)));
     }
     private void die(ServerPlayer p, Traveler t) {
         t.deaths++; t.out = t.fell = true; t.staying = false; t.stalked = false;
@@ -460,6 +483,21 @@ public final class Route {
     private void read(ServerPlayer p, Traveler t) {
         if (t.diary) return;
         t.diary = true; Books.give(p, Books.diary()); state.setDirty(); if (t.deaths == 0) command("time set 13400");
+    }
+    /**
+     * The one thing that can be put down on protected land: a candle, lit, to mark the way. In the repeating stretch it
+     * appears in every copy, so it comes round again like everything else there.
+     */
+    public static boolean candle(ServerPlayer p, BlockPos clicked, net.minecraft.core.Direction face, ItemStack stack) {
+        Route r = of(p.level().getServer()); if (r == null || !stack.is(Items.CANDLE) || face != net.minecraft.core.Direction.UP) return false;
+        ServerLevel level = p.level(); BlockPos at = clicked.above();
+        if (!level.getBlockState(at).isAir() || !level.getBlockState(clicked).isFaceSturdy(level, clicked, face)) return false;
+        var lit = Blocks.CANDLE.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, true);
+        if (level == r.server.overworld() && at.getX() >= MineShape.START_X && at.getX() < MineShape.START_X + MineShape.PERIOD * MineShape.COPIES && Math.abs(at.getZ() - MineShape.START_Z) < 14 && at.getY() < STRETCH_TOP) {
+            int u = Math.floorMod(at.getX() - MineShape.START_X, MineShape.PERIOD);
+            for (int copy = 0; copy < MineShape.COPIES; copy++) level.setBlock(new BlockPos(MineShape.START_X + u + copy * MineShape.PERIOD, at.getY(), at.getZ()), lit, Block.UPDATE_ALL);
+        } else level.setBlock(at, lit, Block.UPDATE_ALL);
+        level.playSound(null, at, SoundEvents.CANDLE_PLACE, SoundSource.BLOCKS, 1, 1); stack.consume(1, p); return true;
     }
     /** The town, the mine and the rotten copy stay as they were built: broken or built into, the story could not be walked. */
     public static boolean protectedAt(ServerPlayer p, BlockPos at) {

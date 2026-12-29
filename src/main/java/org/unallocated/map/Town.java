@@ -93,7 +93,7 @@ final class Town {
         places.put("noor.house", feet(21, 800)); places.put("noor.back", feet(35, 800));
         places.put("self", feet(-4, 800)); places.put("self.road", feet(14, 800));
         // Where the two who are missing are found, in the rotten copy, on the way back from the mine.
-        places.put("kai.spot", feet(24, 816)); places.put("zuri.spot", feet(8, 794));
+        places.put("kai.spot", feet(24, 816)); places.put("zuri.spot", feet(8, 794)); places.put("noor.spot", feet(35, 803));
         // Which of the two ways goes to the mine, said where they part.
         site.post(18, feet(18, 804).getY(), 804, Direction.WEST, "", "map.unallocated.road.1", "map.unallocated.road.2", "");
         int[][] souls = {{-44, 790}, {-20, 850}, {-58, 812}, {-42, 808}, {-52, 832}, {-38, 798}, {-84, 791}, {-17, 851}, {-24, 803}, {-92, 836}, {-36, 756}, {-60, 794}, {-6, 757}, {-46, 858}};
@@ -320,13 +320,16 @@ final class Town {
                 site.post(sx, sign.getY(), sz, front, "map.unallocated.claim", owner, "", "");
                 if (owner.isEmpty()) places.put("you.sign", sign);
             }
-            if (owner.isEmpty()) return;
+            if (owner.isEmpty()) { lectern(door, Books::home); return; }
             // Each friend's house keeps one thing that tells who they were.
             int hx = x(door - 2, -2), hz = z(door - 2, -2); String who = owner.toLowerCase(java.util.Locale.ROOT);
             if (site.get(hx, feetY(hx, hz), hz).isAir()) site.post(hx, feetY(hx, hz), hz, front, "map.unallocated." + who + ".0", "map.unallocated." + who + ".1", "map.unallocated." + who + ".2", "");
+            lectern(door, owner.equals("Kai") ? Books::kai : Books::zuri);
+        }
+        private void lectern(int door, java.util.function.Supplier<ItemStack> written) {
             put(door, 1, d - 2, Blocks.LECTERN.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front).setValue(LecternBlock.HAS_BOOK, true));
             BlockPos desk = new BlockPos(x(door, d - 2), base + 1, z(door, d - 2));
-            site.later(() -> { if (site.level.getBlockEntity(desk) instanceof LecternBlockEntity book) book.setBook(owner.equals("Kai") ? Books.kai() : Books.zuri()); });
+            site.later(() -> { if (site.level.getBlockEntity(desk) instanceof LecternBlockEntity book) book.setBook(written.get()); });
             put(door, 3, d - 2, Blocks.AIR);
         }
         int feetY(int x, int z) { return feet(x, z).getY(); }
@@ -354,7 +357,7 @@ final class Town {
             for (int y = 1; y <= 3; y++) put(1, y, d - 2, Blocks.BOOKSHELF); put(2, 1, d - 2, Blocks.BOOKSHELF);
             put(w - 2, 1, 3, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, along.getOpposite()));
             // The candles she did not take down the mine.
-            BlockPos left = new BlockPos(x(w - 2, 3), base + 1, z(w - 2, 3)); site.later(() -> { if (site.level.getBlockEntity(left) instanceof ChestBlockEntity chest) chest.setItem(13, new ItemStack(Items.CANDLE, 3)); });
+            BlockPos left = new BlockPos(x(w - 2, 3), base + 1, z(w - 2, 3)); site.later(() -> { if (site.level.getBlockEntity(left) instanceof ChestBlockEntity chest) { ItemStack candles = new ItemStack(Items.CANDLE, 6); candles.set(net.minecraft.core.component.DataComponents.ITEM_NAME, net.minecraft.network.chat.Component.translatable("item.unallocated.candles")); chest.setItem(13, candles); } });
             put(w - 2, 1, 1, Blocks.BOOKSHELF);
             put(1, 1, 3, Blocks.CARTOGRAPHY_TABLE); put(1, 1, 4, Blocks.CANDLE);
             site.wallSign(x(m, -1), base + 3, z(m, -1), front, "", "NOOR", "", "");

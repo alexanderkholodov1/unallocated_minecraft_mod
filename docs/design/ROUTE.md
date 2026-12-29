@@ -20,30 +20,33 @@ it: things they see and read are.
 - No screen holds more than a few lines.
 - Every death has someone visible who kills.
 - No soft locks. The console never needs knowledge from outside the game.
-- The town, the mine and the rotten copy cannot be broken or built in. The game is survival.
+- The town, the mine and the rotten copy cannot be broken or built in. The game is survival. The one thing that can be
+  put down is a candle, to mark the way; in the repeating stretch of the mine it appears in every copy.
+- What each of the two choices will do is read before choosing, in Noor's file and again beside the choice.
 
 ## Steps
 
 | # | Step | What happens | Goal, shown only when lost |
 |---|------|--------------|----------------------------|
 | 0 | Agreement and message | The data agreement; Noor's message on four cards; the friends' server in the list | — |
-| 1 | `ROAD` | The town the four friends built. Three of them are "online"; nobody is there | Find Noor's house |
-| 2 | `DIARY` | Noor's short diary. Kai's house and Zuri's house each hold one find | Read Noor's diary |
+| 1 | `ROAD` | The town the four friends built. Three of them are "online"; nobody is there. Now and then steps go past behind, and nobody is there | Find Noor's house |
+| 2 | `DIARY` | Noor's short diary. Kai's house and Zuri's house each hold one find; the player's own holds the note that says why the server is still on; Noor's chest holds her spare candles | Read Noor's diary |
 | 3 | (no step) | A figure far off, in several places; through the spyglass it is nearer; the third look, it is on you, with your face | — |
 | 4 | `MINE`, `END` | The mine; the same candles again; the floor opens | Go down the mine |
-| 5 | `OUT`, `WHO` | The same town, rotten. Kai digs and repeats one sentence; Zuri calls for him. Your double stands in the road, turns, comes and kills you | Get out / find your friends |
+| 5 | `OUT`, `WHO` | The same town, rotten. Kai digs and repeats one sentence; Zuri calls for him; Noor knocks at her own back door. Your double stands in the road, turns, comes and kills you | Get out / find your friends |
 | 6 | death screen | The ordinary death menu, plus one button that looks like a fault: «De acuerdo». Respawn brings you back to life; the odd button leaves you dead | — |
 | 7 | `RETURN` (alive again) | A bed: the double is there when you close your eyes | Sleep in a bed |
 | 8 | `FILES` (dead) | The chat answers. `help`, then four numbered files: what it is, its three orders, its records, Noor's note | Type in the chat / read the files |
-| 9 | `PROCESS` | `ps` shows what runs. Once files 1 and 2 are read, it comes down | Look at what is running |
+| 9 | `PROCESS` | `ps` shows what runs. Once the four files are read, it comes down, leaving time to read the answer first | Look at what is running |
 | 10 | `STOP` | It hunts with your friends' faces around it; the world falls apart; `kill` stops it for a while | Stop it |
 | 11 | `DECIDE` | Help it (how much fear its first order asked for) or condemn it (its name). "1" is answered with what is meant | Choose before the bar empties |
 | 12 | ending | Helped: it kneels in the square, the three it held step out in front of you, and they leave one by one at dawn. Condemned: it cannot find itself. The ending says there was another way | — |
 
 ## The fight does not come early
 
-Reading a file, cutting a thread and `ps` each make it react. It comes down only after the player has read **what it
-is** (file 1) and **its orders** (file 2), and then either typed `ps` or bothered it enough.
+Reading a file, cutting a thread and `ps` each make it react. It comes down only after the player has read **its four
+files** (what it is, its orders, its records, Noor's note), and then either typed `ps` or bothered it enough. After
+`ps` it takes ten seconds.
 
 ## Never decided
 

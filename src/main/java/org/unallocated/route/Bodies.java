@@ -71,32 +71,43 @@ public final class Bodies {
         return y;
     }
 
-    /** Kai digs where he always dug; Zuri walks, looking for him. */
+    /** Each one repeats one thing: Kai digs where he always dug, Zuri walks looking for him, Noor knocks. */
     void friends(ServerLevel level, Map<String, BlockPos> places, int time, boolean gone) {
-        for (String name : new String[] {"Kai", "Zuri"}) {
+        for (String name : new String[] {"Kai", "Zuri", "Noor"}) {
             BlockPos at = places.get(name.toLowerCase(java.util.Locale.ROOT) + ".spot"); Mannequin friend = named.get(name);
             if (at == null || gone || !level.hasNearbyAlivePlayer(at.getX(), at.getY(), at.getZ(), 90)) { if (friend != null) { friend.discard(); named.remove(name); } continue; }
             if (friend == null || friend.isRemoved()) {
-                friend = figure(level, null, name.equals("Kai") ? "soul_2" : "soul_3", at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+                friend = figure(level, null, name.equals("Kai") ? "soul_2" : name.equals("Zuri") ? "soul_3" : "soul_4", at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
                 friend.setCustomName(net.minecraft.network.chat.Component.literal(name)); friend.setCustomNameVisible(true); named.put(name, friend);
             }
             double x = at.getX() + 0.5, z = at.getZ() + 0.5; float yaw = 0, pitch = 55;
             if (name.equals("Kai")) { if (time % 7 == 0) friend.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true); }
+            // Noor stays at her own back door, knocking to be let in.
+            else if (name.equals("Noor")) { yaw = 90; pitch = 0; if (time % 40 < 3) friend.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true); }
             else { double a = time % 200 / 200.0 * Math.PI * 2; x += Math.cos(a) * 3; z += Math.sin(a) * 3; yaw = (float) Math.toDegrees(a); pitch = 0; }
             place(friend, x, ground(level, x, z, at.getY()), z, yaw, pitch);
         }
     }
-    /** The faces of the friends it took, going round its head. */
+    /** The faces of the friends it took, going round its head: only the heads, several times their size. */
     void faces(ServerLevel level, double x, double y, double z, int time) {
-        String[] names = {"Kai", "Zuri", "Noor"};
         for (int i = 0; i < 3; i++) {
-            double a = time * 0.04 + i * Math.PI * 2 / 3, px = x + Math.cos(a) * 5, pz = z + Math.sin(a) * 5;
+            double a = time * 0.04 + i * Math.PI * 2 / 3, px = x + Math.cos(a) * 5, pz = z + Math.sin(a) * 5, py = y + Math.sin(a * 2) * 1.5 - 1.6 * FACE;
             if (faces[i] == null || faces[i].isRemoved() || faces[i].level() != level) {
                 if (faces[i] != null) faces[i].discard();
-                faces[i] = portrait(level, i, names[i], px, y, pz, 3);
+                faces[i] = head(level, i, px, py, pz);
             }
-            place(faces[i], px, y + Math.sin(a * 2) * 1.5, pz, (float) Math.toDegrees(Math.atan2(x - px, pz - z)), 20);
+            place(faces[i], px, py, pz, (float) Math.toDegrees(Math.atan2(x - px, pz - z)), 10);
         }
+    }
+    private static final double FACE = 4;
+    /** An unseen body wearing a head: the head is all there is to see. */
+    private static Mannequin head(ServerLevel level, int i, double x, double y, double z) {
+        Mannequin body = figure(level, null, "soul_" + (2 + i), x, y, z);
+        var worn = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PLAYER_HEAD);
+        worn.set(net.minecraft.core.component.DataComponents.PROFILE, skin(null, "soul_" + (2 + i)));
+        body.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, worn);
+        body.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.INVISIBILITY, -1, 0, false, false));
+        body.getAttribute(Attributes.SCALE).setBaseValue(FACE); return body;
     }
     /** Them, their own size, a few steps in front of the player and looking at them. */
     void stand(ServerLevel level, ServerPlayer player, int count) {
@@ -137,14 +148,17 @@ public final class Bodies {
         dress(body, owner, soul); prepare(body); place(body, x, y, z, yaw, 0); level.addFreshEntity(body); return body;
     }
     private static void dress(Mannequin body, ServerPlayer owner, String soul) {
+        var wardrobe = (BaitMannequinInvoker) (Object) body;
+        wardrobe.unallocated$setProfile(skin(owner, soul)); wardrobe.unallocated$setImmovable(true); wardrobe.unallocated$setHideDescription(true);
+    }
+    private static ResolvableProfile skin(ServerPlayer owner, String soul) {
         ResolvableProfile profile = owner != null ? ResolvableProfile.createResolved(owner.getGameProfile()) : ResolvableProfile.createUnresolved("subject");
         if (soul != null) {
             var json = ResolvableProfile.CODEC.encodeStart(JsonOps.INSTANCE, profile).getOrThrow().getAsJsonObject();
             json.addProperty("texture", "unallocated:entity/soul/" + soul);
             profile = ResolvableProfile.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
         }
-        var wardrobe = (BaitMannequinInvoker) (Object) body;
-        wardrobe.unallocated$setProfile(profile); wardrobe.unallocated$setImmovable(true); wardrobe.unallocated$setHideDescription(true);
+        return profile;
     }
     private static void prepare(Entity body) {
         body.addTag(TAG); body.setNoGravity(true); body.setPermanentlyInvulnerable(true); body.setSilent(true);
