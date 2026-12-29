@@ -16,7 +16,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.metadata.ModOrigin;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackType;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -54,21 +53,16 @@ public final class TitleScreenSmokeTest implements FabricClientGameTest {
             if (ContractSmokeObserver.titleInitializations != 0 || Files.exists(receipt)) {
                 throw new AssertionError("First start must show the contract before any title initialization or receipt");
             }
-            assertAgreementInput(context, "", "first-start");
             context.waitTicks(2);
             context.takeScreenshot("unallocated-contract");
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
             context.waitForScreen(ContractScreen.class);
-            assertAgreementInput(context, "", "after-escape-on-agreement");
-            // Use real mouse dispatch as well as Fabric's onPress helper: a callback
-            // rebuilding this screen must not leave focus on the removed Back button.
+            // Use real mouse dispatch as well as Fabric's onPress helper.
             clickWithMouse(context, "contract.unallocated.read");
             clickWithMouse(context, "contract.unallocated.back");
-            assertAgreementInput(context, "", "after-mouse-back");
             context.clickScreenButton("contract.unallocated.read");
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
-            assertAgreementInput(context, "", "after-escape-from-uses");
-            // A rejected response must be replaceable by typing immediately, without a shortcut.
+            context.waitForScreen(ContractScreen.class);
             context.clickScreenButton("contract.unallocated.read");
             context.waitTicks(2);
             context.takeScreenshot("unallocated-contract-uses");
@@ -76,36 +70,17 @@ public final class TitleScreenSmokeTest implements FabricClientGameTest {
             context.clickScreenButton("contract.unallocated.previous");
             if (Files.exists(receipt)) throw new AssertionError("Reading uses must not accept");
             context.clickScreenButton("contract.unallocated.back");
-            assertAgreementInput(context, "", "after-helper-back");
-            context.getInput().typeChars("no");
-            assertAgreementInput(context, "no", "after-invalid-typing");
-            context.getInput().pressKey(InputConstants.KEY_RETURN);
-            if (Files.exists(receipt) || ContractSmokeObserver.titleInitializations != 0) {
-                throw new AssertionError("Invalid text must not fabricate an agreement");
-            }
-            assertAgreementInput(context, "no", "after-invalid-enter");
-            context.runOnClient(client -> {
-                if (!((EditBox) client.gui.screen().getFocused()).getHighlighted().equals("no")) {
-                    throw new AssertionError("Rejected text must be selected for immediate replacement");
-                }
-            });
-            String typed = " dE AcUeRdO ";
-            context.getInput().typeChars(typed);
-            assertAgreementInput(context, typed, "after-rejected-text-replacement");
-            context.getInput().pressKey(InputConstants.KEY_NUMPADENTER);
+            clickWithMouse(context, "contract.unallocated.accept");
             // Accepting leads into the game by itself; the rest of this test goes on from the title screen.
             context.waitForScreen(IntroScreen.class);
             context.setScreen(TitleScreen::new);
             try {
-                var saved = new ContractStore(gameDirectory).read().orElseThrow();
-                if (saved.submission().method() != ContractSubmission.Method.TYPED
-                        || !saved.submission().typedText().equals(typed)) {
-                    throw new AssertionError("Typed agreement must preserve method and exact original text");
+                if (new ContractStore(gameDirectory).read().orElseThrow().submission().method() != ContractSubmission.Method.CLICKED) {
+                    throw new AssertionError("The agreement button must be recorded as clicked");
                 }
                 byte[] original = Files.readAllBytes(receipt);
-                // Exercise the other input adapter through the actual button, preserving the first receipt.
+                // A second acceptance preserves the first receipt.
                 context.setScreen(() -> new ContractScreen(new TitleScreen()));
-                assertAgreementInput(context, "", "reopened-after-keyboard-input");
                 clickWithMouse(context, "contract.unallocated.accept");
                 context.waitForScreen(IntroScreen.class);
                 context.setScreen(TitleScreen::new);
@@ -116,7 +91,7 @@ public final class TitleScreenSmokeTest implements FabricClientGameTest {
                 throw new AssertionError("Acceptance must write a readable local receipt", exception);
             }
             LoggerFactory.getLogger("unallocated-smoke").info(
-                    "UNALLOCATED smoke: contract first start, data list, typed and clicked acceptance verified.");
+                    "UNALLOCATED smoke: contract first start, data list and acceptance verified.");
         } else if (phase.equals("restart") || phase.equals("route")) {
             context.waitForScreen(TitleScreen.class);
             if (ContractSmokeObserver.contractInitializations != 0 || !Files.isRegularFile(receipt)
@@ -192,25 +167,6 @@ public final class TitleScreenSmokeTest implements FabricClientGameTest {
         }
         LoggerFactory.getLogger("unallocated-smoke").info(
                 "UNALLOCATED smoke: bundled Fabric API modules verified; screen hook verified.");
-    }
-
-    private static void assertAgreementInput(ClientGameTestContext context, String expected, String stage) {
-        String failure = context.computeOnClient(client -> {
-            var screen = client.gui.screen();
-            if (!(screen instanceof ContractScreen) || !(screen.getFocused() instanceof EditBox field)
-                    || !field.isFocused() || !screen.children().contains(field)) {
-                return "Agreement field must have focus without clicking it at " + stage;
-            }
-            if (!field.getValue().equals(expected)) {
-                return "Agreement text was lost or replacement failed at " + stage + ": expected [" + expected
-                        + "], got [" + field.getValue() + "]";
-            }
-            return null;
-        });
-        if (failure != null) {
-            context.takeScreenshot("unallocated-contract-input-failure-" + stage);
-            throw new AssertionError(failure);
-        }
     }
 
     private static void clickWithMouse(ClientGameTestContext context, String translationKey) {

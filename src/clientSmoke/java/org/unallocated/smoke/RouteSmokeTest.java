@@ -52,10 +52,9 @@ final class RouteSmokeTest {
         goal(context, "road"); shot(context, "arrival"); reload(context, "road");
         cmd(context, "tp @p 0 95 400"); context.waitTicks(400); goal(context, "road"); // lost in the woods, brought back
         unbreakable(context);
-        figure(context); yourName(context);
+        yourName(context);
         cmd(context, "tp @p 14.5 94 800.5"); goal(context, "diary"); reload(context, "diary");
-        cmd(context, "tp @p 26.9 93.1 800.5 -90 40"); context.waitTicks(10); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT); context.waitTicks(20);
-        shot(context, "diary"); context.getInput().pressKey(InputConstants.KEY_ESCAPE); goal(context, "mine"); reload(context, "mine"); stuck(context, "mine"); shot(context, "asked-for-help");
+        readDiary(context); shot(context, "diary"); context.getInput().pressKey(InputConstants.KEY_ESCAPE); goal(context, "mine"); figure(context); reload(context, "mine"); stuck(context, "mine"); shot(context, "asked-for-help");
         descend(context, true); goal(context, "out"); reload(context, "out");
         cmd(context, "tp @p 57 102.5 814.5 90 0"); goal(context, "who"); shot(context, "corrupted"); reload(context, "who"); abyss(context, "who"); abyss(context, "who"); stuck(context, "who");
         cmd(context, "tp @p 28 95 815 90 0"); context.waitTicks(140); shot(context, "kai"); goal(context, "who");
@@ -140,12 +139,28 @@ final class RouteSmokeTest {
     private static void dies(ClientGameTestContext context) { context.waitFor(client -> client.gui.screen() instanceof DeathScreen, 3000); context.waitTicks(60); }
     private static void stay(ClientGameTestContext context, boolean capture) { dies(context); if (capture) shot(context, "death"); context.clickScreenButton("death.unallocated.glitch"); alive(context); }
     private static void back(ClientGameTestContext context) { dies(context); context.clickScreenButton("deathScreen.respawn"); alive(context); }
-    /** Once the player is about, someone stands far off wearing their face: it is looked at where it stands. */
+    /** Her diary lies on the table: it is looked at and picked up with one click. */
+    private static void readDiary(ClientGameTestContext context) {
+        String look = onServer(context, server -> {
+            try {
+                var f = field("places"); var at = (net.minecraft.core.BlockPos) ((java.util.Map<?, ?>) f.get(state(server))).get("table.diary");
+                return (at.getX() - 0.9) + " " + (at.getY() - 1) + " " + (at.getZ() + 0.5) + " -90 22";   // west of the table, looking down at it
+            } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+        });
+        cmd(context, "tp @p " + look); context.waitTicks(20); shot(context, "table"); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT); context.waitTicks(20);
+        if (!context.computeOnClient(client -> client.player.getMainHandItem().is(net.minecraft.world.item.Items.WRITTEN_BOOK))) throw new AssertionError("The diary is not in hand: " + report(context));
+    }
+    /** Only after the diary, away from her house, somewhere among the trees: someone wearing their face. */
     private static void figure(ClientGameTestContext context) {
-        cmd(context, "tp @p -4 94 800.5 -90 0"); context.waitTicks(80);
-        if (!onServer(context, server -> org.unallocated.bait.SpyglassBait.isActive(server.getPlayerList().getPlayers().getFirst()))) throw new AssertionError("No figure anywhere: " + report(context));
-        cmd(context, "execute as @p at @s run tp @s ~ ~ ~ facing entity @e[type=minecraft:mannequin,limit=1,sort=nearest] eyes"); context.waitTicks(10); shot(context, "figure");
-        onServer(context, server -> org.unallocated.bait.SpyglassBait.clear(server.getPlayerList().getPlayers().getFirst(), "test"));
+        for (int yaw = 0; yaw < 360; yaw += 20) {
+            cmd(context, "tp @p -30 94 790 " + yaw + " 0"); context.waitTicks(30);
+            if (onServer(context, server -> org.unallocated.bait.SpyglassBait.isActive(server.getPlayerList().getPlayers().getFirst()))) {
+                shot(context, "figure-far");
+                cmd(context, "execute as @p at @s run tp @s ~ ~ ~ facing entity @e[type=minecraft:mannequin,limit=1,sort=nearest] eyes"); context.waitTicks(10); shot(context, "figure");
+                onServer(context, server -> org.unallocated.bait.SpyglassBait.clear(server.getPlayerList().getPlayers().getFirst(), "test")); return;
+            }
+        }
+        throw new AssertionError("No figure in any direction: " + report(context));
     }
     /** The third house of the street carries the name of whoever joined. */
     private static void yourName(ClientGameTestContext context) {

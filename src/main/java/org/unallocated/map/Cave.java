@@ -100,7 +100,14 @@ final class Cave {
             int y = mouth + 6; while (!site.get(56, y, z).isSolidRender()) y--;
             site.set(56, y + 1, z, Blocks.COBBLESTONE_WALL); site.set(56, y + 2, z, Blocks.OAK_FENCE); site.set(56, y + 3, z, Blocks.OAK_FENCE); site.set(56, y + 4, z, Blocks.LANTERN);
         }
+        // The four worked it together: their things wait by the mouth.
+        stow(55, 811, Blocks.BARREL); stow(56, 811, Blocks.CRAFTING_TABLE); stow(55, 817, Blocks.CHEST); stow(56, 817, Blocks.STONECUTTER);
         site.wallSign(58, mouth + 3, 814, Direction.WEST, "map.unallocated.mine.0", "map.unallocated.mine.1", "map.unallocated.mine.2");
+    }
+    /** Stands a thing on whatever floor that column has near the mouth. */
+    private void stow(int x, int z, Block what) {
+        int y = mouth + 2; while (y > mouth - 4 && !site.get(x, y - 1, z).isSolidRender()) y--;
+        if (site.get(x, y, z).isAir()) site.set(x, y, z, what);
     }
     private void frame(int x, int y, int z, int half) {
         for (int side = -half; side <= half; side += 2 * half) for (int k = 0; k < 3; k++) site.set(x, y + k, z + side, Blocks.SPRUCE_LOG);
@@ -181,7 +188,7 @@ final class Cave {
             site.set(candles.getX(), candles.getY(), candles.getZ(), Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.CANDLES, 4).setValue(BlockStateProperties.LIT, true));
             // Between lanterns the rock itself glows a little, so a wall is always seen as a wall.
             for (int dx : new int[] {3, 15, 25, 37}) lichen(x0 + dx, y, (int) Math.floor(MineShape.START_Z + MineShape.offset(dx + 0.5)) + (dx % 2 == 0 ? 1 : -1));
-            site.post(x0 + 19, y, zB - 2, Direction.WEST, "", "|||| |||| ||||", "|||| ||", "");
+            site.post(x0 + 19, y, zB - 2, Direction.WEST, "map.unallocated.tally.0", "map.unallocated.tally.1", "|||| |||| ||||", "|||| ||");
         }
     }
     private void lichen(int x, int y, int z) {

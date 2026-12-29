@@ -19,22 +19,20 @@ Spanish source (`contract-text:es`):
 ```json
 {
   "contract.unallocated.title": "UNALLOCATED · Acuerdo de entrada",
-  "contract.unallocated.warnings": "Advertencias: luces intermitentes, sonidos fuertes, sustos y terror psicológico.",
-  "contract.unallocated.body": "Al continuar, aceptas los usos de datos de esta versión. Todo queda en tu equipo. Tu respuesta nos permite empezar. Gracias por colaborar.",
+  "contract.unallocated.warnings": "Advertencias: luces intermitentes, sonidos fuertes, sustos, terror psicológico y sacudidas breves de la cámara.",
+  "contract.unallocated.body": "Al continuar aceptas los usos de datos de esta versión. Todo queda en tu equipo.",
   "contract.unallocated.accept": "De acuerdo",
   "contract.unallocated.read": "Leer usos de datos",
-  "contract.unallocated.input": "Firma (opcional)",
-  "contract.unallocated.input.hint": "Para continuar, pulsa «De acuerdo». Firmar es opcional.",
-  "contract.unallocated.input.retry": "Escribe «De acuerdo» para reemplazar la selección.",
-  "contract.unallocated.uses.title": "Usos de datos · Lo que recibimos",
-  "contract.unallocated.uses.current": "En esta compilación, durante la partida: leemos lo que escribes en el chat del mundo para que la historia reaccione (algunas líneas no se muestran); usamos tu nombre de jugador dentro de la ficción; tu posición, hacia dónde miras, si corres y los bloques que rompes deciden cuándo ocurren los sucesos. En esta pantalla leemos si existe una aceptación local y el texto del campo (hasta 64 caracteres), y consultamos el reloj de tu equipo al aceptar.",
-  "contract.unallocated.uses.local": "Guardamos una sola aceptación en unallocated/contract.properties, dentro del directorio del juego: fecha y hora UTC, método (TYPED: texto con Enter; CLICKED: botón o Enter sin texto), texto que dejaste en el campo y versión del contrato. Se conserva entre partidas hasta que borres ese archivo. No sale de tu equipo. Si no podemos guardarla, puedes continuar y volverá a aparecer al reiniciar. Los registros normales de Minecraft indican que el mod cargó o si hubo un error; no copiamos tu respuesta a esos registros. El progreso de la historia (capítulo, sucesos vistos e intentos) se guarda dentro del propio mundo, como cualquier partida.",
-  "contract.unallocated.uses.absent": "Esta compilación no captura micrófono ni cámara, no clona voces, no escribe tus opciones de Minecraft y no se conecta a servicios de IA ni a internet. No guardamos lo que escribes en el chat; Minecraft puede registrarlo en sus registros normales. Los cambios breves de brillo y los efectos de pantalla ocurren solo en memoria y terminan al salir.",
-  "contract.unallocated.uses.future": "No hay usos ocultos ni recopilación por adelantado: si una versión posterior lee algo más, esta lista cambiará antes de que ocurra.",
-  "contract.unallocated.uses.lore": "La historia es ficticia: fuera del juego, nada te observa ni te mide.",
+  "contract.unallocated.uses.title": "Usos de datos",
+  "contract.unallocated.uses.current": "Leemos lo que escribes en el chat del juego, tu nombre de jugador, dónde estás, hacia dónde miras y si corres. Con eso pasan las cosas de la historia.",
+  "contract.unallocated.uses.local": "Al aceptar guardamos la fecha y la hora en unallocated/contract.properties, en tu equipo. La historia las muestra. Puedes borrar el archivo cuando quieras.",
+  "contract.unallocated.uses.absent": "No usa micrófono ni cámara, no se conecta a internet ni a servicios de IA y no cambia tus opciones. El chat puede quedar en los registros normales de Minecraft.",
+  "contract.unallocated.uses.future": "Si una versión posterior lee algo más, esta lista cambiará antes.",
+  "contract.unallocated.uses.lore": "La historia es ficción. Fuera del juego nada te mide.",
   "contract.unallocated.previous": "Anterior",
   "contract.unallocated.next": "Siguiente",
-  "contract.unallocated.back": "Volver al acuerdo"
+  "contract.unallocated.back": "Volver al acuerdo",
+  "contract.unallocated.leak": "reclaim: persona detectada · miedo 0/137 · esper▒ndo…"
 }
 ```
 <!-- contract-text:es:end -->
@@ -44,23 +42,21 @@ English source (`contract-text:en`):
 <!-- contract-text:en:start -->
 ```json
 {
-  "contract.unallocated.title": "UNALLOCATED · Entry Agreement",
-  "contract.unallocated.warnings": "Warnings: flashing lights, loud sounds, jump scares and psychological horror.",
-  "contract.unallocated.body": "By continuing, you accept the data uses of this version. Everything stays on your computer. Your response lets us begin. Thank you for cooperating.",
+  "contract.unallocated.title": "UNALLOCATED · Entry agreement",
+  "contract.unallocated.warnings": "Warnings: flashing lights, loud sounds, jump scares, psychological horror and brief camera jolts.",
+  "contract.unallocated.body": "By continuing you accept this version's data uses. Everything stays on your computer.",
   "contract.unallocated.accept": "I agree",
   "contract.unallocated.read": "Read data uses",
-  "contract.unallocated.input": "Signature (optional)",
-  "contract.unallocated.input.hint": "To continue, press \"I agree\". Signing is optional.",
-  "contract.unallocated.input.retry": "Type \"I agree\" to replace the selection.",
-  "contract.unallocated.uses.title": "Data uses · What we receive",
-  "contract.unallocated.uses.current": "In this build, during play: we read what you type in the world chat so the story can react (some lines are not shown); we use your player name inside the fiction; your position, where you look, whether you run and the blocks you break decide when events happen. On this screen we read whether a local acceptance exists and the text of the field (up to 64 characters), and we check your computer's clock when you accept.",
-  "contract.unallocated.uses.local": "We store a single acceptance in unallocated/contract.properties, inside the game directory: UTC date and time, method (TYPED: text with Enter; CLICKED: button or Enter without text), the text you left in the field and the contract version. It is kept between games until you delete that file. It does not leave your computer. If we cannot save it, you can continue and it will appear again on restart. Minecraft's normal logs say that the mod loaded or whether there was an error; we do not copy your response into those logs. Story progress (chapter, events seen and attempts) is saved inside the world itself, like any other game.",
-  "contract.unallocated.uses.absent": "This build does not capture microphone or camera, does not clone voices, does not write your Minecraft options and does not connect to AI services or the internet. We do not store what you type in chat; Minecraft may record it in its normal logs. Brief brightness changes and screen effects happen only in memory and end when you quit.",
-  "contract.unallocated.uses.future": "There are no hidden uses and no advance collection: if a later version reads anything more, this list will change before it happens.",
-  "contract.unallocated.uses.lore": "The story is fiction: outside the game, nothing watches or measures you.",
+  "contract.unallocated.uses.title": "Data uses",
+  "contract.unallocated.uses.current": "We read what you type in the game chat, your player name, where you are, where you look and whether you run. That is what makes the story happen.",
+  "contract.unallocated.uses.local": "When you accept we save the date and time in unallocated/contract.properties on your computer. The story shows them. Delete the file whenever you like.",
+  "contract.unallocated.uses.absent": "No microphone or camera, no internet or AI services, and your options are not changed. Chat may end up in Minecraft's normal logs.",
+  "contract.unallocated.uses.future": "If a later version reads anything else, this list will change first.",
+  "contract.unallocated.uses.lore": "The story is fiction. Outside the game nothing measures you.",
   "contract.unallocated.previous": "Previous",
   "contract.unallocated.next": "Next",
-  "contract.unallocated.back": "Back to the agreement"
+  "contract.unallocated.back": "Back to the agreement",
+  "contract.unallocated.leak": "reclaim: person detected · fear 0/137 · wait▒ng…"
 }
 ```
 <!-- contract-text:en:end -->
@@ -82,14 +78,12 @@ planned for the experience; this package does not add those effects yet.
 ## Flow and local record
 
 The first request for `TitleScreen` is replaced before it is initialized, through a client mixin on `Gui.setScreen`.
-Fabric API is not needed in the player's installation. Clicking **I agree** (**De acuerdo** in Spanish) accepts; Enter
-with an empty field also works, as activation of the same agreement. Typing the agreement word and pressing Enter records
-`TYPED`; capitalization and surrounding spaces are tolerated, and exactly what was typed is kept. If you press Enter with
-other text, it stays selected with a discreet hint: whatever you type next replaces it, without Ctrl+A. The button records
-`CLICKED`, including any text left in the field; Enter with an empty field also records `CLICKED`. Both the main Enter key
-and the numeric keypad Enter are accepted. There is no questionnaire, checkbox, timer or mandatory reading. Escape
-returns from the optional list; on the agreement it neither accepts nor opens the menu. To leave without accepting, close
-the game window. You can accept from any page of the list.
+Fabric API is not needed in the player's installation. One button, **I agree** (**De acuerdo** in Spanish), accepts; there is no field to type in. It records `CLICKED`.
+There is no questionnaire, checkbox, timer or mandatory reading. Escape returns from the optional list; on the agreement
+it neither accepts nor opens the menu. To leave without accepting, close the game window. You can accept from any page of
+the list. Now and then a broken line of the program's own shows under the agreement for a second: it is story, not a term.
+
+The date and time of the receipt are read back once by the story, in the console of the world running on that computer.
 
 Implementation note (validation of typed text): at the time of writing, `ContractSubmission.isAgreement` accepts only
 "De acuerdo" (case-insensitive, trimmed), and `ContractReceiptLookup` and `EndingText` use the same literal. For the

@@ -4,13 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import org.unallocated.contract.ContractSubmission;
@@ -18,10 +14,8 @@ import org.unallocated.contract.ContractSubmission;
 /** Static, silent agreement; warnings are visible without opening the optional data list. */
 public final class ContractScreen extends Screen {
     private final Screen next;
-    private EditBox input;
-    private String draft = "";
     private boolean reading;
-    private boolean retry;
+    private int frames;
     private int page;
     private List<FormattedCharSequence> dataLines = List.of();
     private int linesPerPage;
@@ -59,15 +53,6 @@ public final class ContractScreen extends Screen {
                     navWidth, text("next"), button -> changePage(1)));
             forward.active = page + 1 < pageCount();
         } else {
-            input = addRenderableWidget(new EditBox(font, left, height - 79, contentWidth, 20, text("input")));
-            input.setMaxLength(64);
-            input.setValue(draft);
-            input.setHint(text("input"));
-            input.setResponder(value -> {
-                draft = value;
-                retry = false;
-            });
-            if (retry) selectRejectedText();
             addRenderableWidget(new ContractButton(left, height - 53, contentWidth,
                     text("read"), button -> {
                         reading = true;
@@ -75,25 +60,7 @@ public final class ContractScreen extends Screen {
                     }));
         }
         addRenderableWidget(new ContractButton(left, height - 27, contentWidth,
-                text("accept"), button -> accept(false)));
-    }
-
-    @Override
-    protected void setInitialFocus() {
-        // Screen calls this after init/rebuild. Setting focus inside init would let the
-        // default keyboard navigation pass advance from the field to the next button.
-        if (!reading) setInitialFocus(input);
-        else super.setInitialFocus();
-    }
-
-    @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        boolean wasReading = reading;
-        boolean handled = super.mouseClicked(event, doubleClick);
-        // A Back click rebuilds the widgets in its callback. The parent mouse handler
-        // then focuses the old Back button; restore the new field after that dispatch.
-        if (wasReading && !reading) setInitialFocus(input);
-        return handled;
+                text("accept"), button -> accept()));
     }
 
     private int pageCount() {
@@ -110,27 +77,8 @@ public final class ContractScreen extends Screen {
         rebuildWidgets();
     }
 
-    private void accept(boolean typed) {
-        ContractClient.accept(new ContractSubmission(
-                typed ? ContractSubmission.Method.TYPED : ContractSubmission.Method.CLICKED, draft), next);
-    }
-
-    private void selectRejectedText() {
-        input.moveCursorToEnd(false);
-        input.setHighlightPos(0);
-        retry = true;
-    }
-
-    @Override
-    public boolean keyPressed(KeyEvent event) {
-        if (!reading && input.isFocused() && (event.key() == InputConstants.KEY_RETURN
-                || event.key() == InputConstants.KEY_NUMPADENTER)) {
-            if (ContractSubmission.isAgreement(draft)) accept(true);
-            else if (draft.isEmpty()) accept(false);
-            else selectRejectedText();
-            return true;
-        }
-        return super.keyPressed(event);
+    private void accept() {
+        ContractClient.accept(new ContractSubmission(ContractSubmission.Method.CLICKED, ""), next);
     }
 
     @Override
@@ -176,8 +124,10 @@ public final class ContractScreen extends Screen {
                     left, height - 88, 0xFFB6B6AF, false);
         } else {
             int y = drawWrapped(graphics, text("warnings"), left, 35, contentWidth, 0xFFFFCD89);
-            drawWrapped(graphics, text("body"), left, y + 8, contentWidth, 0xFFE3DED2);
-            graphics.text(font, text(retry ? "input.retry" : "input.hint"), left, height - 93, 0xFFB6B6AF, false);
+            y = drawWrapped(graphics, text("body"), left, y + 8, contentWidth, 0xFFE3DED2);
+            // Now and then a line that is not part of the agreement shows through, and is gone.
+            int beat = ++frames % 420;
+            if (beat > 300 && beat < 345 && beat % 9 != 0) graphics.text(font, text("leak"), left + (beat % 5 == 0 ? 3 : 0), y + 10, 0xFF9A3B3B, false);
         }
     }
 

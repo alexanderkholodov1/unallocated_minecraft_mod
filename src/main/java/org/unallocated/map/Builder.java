@@ -57,13 +57,13 @@ public final class Builder {
     static Walk town(ServerLevel level, Map<String, BlockPos> places) { return new Walk(level, -145, 128, 695, 905).from(places.get("spawn")); }
     /** The map does not ship unless a player can walk the whole story in it. */
     private static void check(ServerLevel level, ServerLevel pocket, Map<String, BlockPos> places) {
-        var above = new LinkedHashMap<>(places); above.keySet().removeIf(name -> name.startsWith("soul.") || name.endsWith(".sign") || name.equals("self"));
+        var above = new LinkedHashMap<>(places); above.keySet().removeIf(name -> name.startsWith("soul.") || name.endsWith(".sign") || name.equals("self") || name.startsWith("table.") || name.startsWith("window.") || name.startsWith("ritual."));
         above.put("mine.loop", new BlockPos(MineShape.START_X + 14, MineShape.START_Y, (int) (MineShape.START_Z + MineShape.offset(14))));
         Walk town = town(level, places);
         Walk below = under(pocket);
         var under = new LinkedHashMap<String, BlockPos>(); for (String name : java.util.List.of("mine.end", "mine.mouth", "self", "self.road", "plaza.gate", "spawn", "tower.clock", "tower.watch")) under.put(name, places.get(name));
         var missing = new java.util.ArrayList<String>(); town.unreachable(above).forEach(n -> missing.add("above " + n)); below.unreachable(under).forEach(n -> missing.add("below " + n));
-        var easy = new LinkedHashMap<String, BlockPos>(); for (String name : java.util.List.of("plaza.bed", "noor.house", "noor.diary", "noor.bed", "mine.mouth", "mine.inside", "mine.end")) easy.put(name, places.get(name));
+        var easy = new LinkedHashMap<String, BlockPos>(); for (String name : java.util.List.of("noor.house", "noor.diary", "noor.bed", "mine.mouth", "mine.inside", "mine.end")) easy.put(name, places.get(name));
         new Walk(level, -145, 128, 695, 905).noJump().from(places.get("spawn")).unreachable(easy).forEach(n -> missing.add("without jumping " + n));
         arrow(town, below, places, missing); Town.check(level, places, missing);
         MineShape mine = new MineShape(places.get("mine.mouth").getY()); Cave.check(level, mine, "above", missing); Cave.check(pocket, mine, "below", missing);
@@ -90,20 +90,18 @@ public final class Builder {
         for (double z = -6; z <= 6; z += 2) tell.accept("house", town.follow(way, spawn.add(0, 0, z), house, true));
         // All round Noor's house and inside it.
         for (int x = -8; x <= 18; x += 2) for (int z = -14; z <= 14; z += 2) { Vec3 near = Vec3.atBottomCenterOf(house.offset(x, 0, z)); tell.accept("diary", town.follow(way, near, diary, true)); tell.accept("mine", town.follow(way, near, inside, true)); }
-        // The two beds it points to, each from every spot of its side of the first walk.
-        BlockPos rest = places.get("plaza.bed"), hers = places.get("noor.bed");
-        for (BlockPos bed : java.util.List.of(rest, hers)) {
-            var strays = town.strays(way, bed, bed == hers, p -> firstWalk.test(p) && (p.distSqr(rest) < p.distSqr(hers)) == (bed == rest));
-            if (!strays.isEmpty()) missing.add("arrow to the bed at " + bed.toShortString() + " fails from " + strays.size() + " spots: " + strays.subList(0, Math.min(60, strays.size())));
-        }
+        // The bed it points to, from every spot of the first walk.
+        BlockPos hers = places.get("noor.bed");
+        var astray = town.strays(way, hers, true, firstWalk);
+        if (!astray.isEmpty()) missing.add("arrow to the bed fails from " + astray.size() + " spots: " + astray.subList(0, Math.min(60, astray.size())));
         for (var s : new MineShape(mouth.getY()).samples()) {
             tell.accept("way out", below.follow(way, new Vec3(s.x(), s.y(), s.z()), mouth, false));
             if (s.x() < MineShape.WRAP_X - MineShape.PERIOD) tell.accept("way on", below.follow(way, new Vec3(s.x(), s.y(), s.z()), MineShape.along(1.5 * MineShape.PERIOD), true));
             if (s.x() < inside.getX()) tell.accept("mine", town.follow(way, new Vec3(s.x(), s.y(), s.z()), inside, true));
         }
         for (double side = -1; side <= 1; side += 0.5) for (var walk : java.util.List.of(new Object[] {"house", town, spawn, house}, new Object[] {"diary", town, Vec3.atBottomCenterOf(house), diary},
-                new Object[] {"the bed in the plaza", town, spawn, rest}, new Object[] {"Noor's bed", town, Vec3.atBottomCenterOf(house), hers}, new Object[] {"mine", town, Vec3.atBottomCenterOf(places.get("noor.back")), inside}, new Object[] {"self", below, Vec3.atBottomCenterOf(mouth), places.get("self")})) {
-            var swings = ((Walk) walk[1]).swings(way, ((Vec3) walk[2]).add(0, 0, side), (BlockPos) walk[3], walk[3] != rest);
+ new Object[] {"Noor's bed", town, Vec3.atBottomCenterOf(house), hers}, new Object[] {"mine", town, Vec3.atBottomCenterOf(places.get("noor.back")), inside}, new Object[] {"self", below, Vec3.atBottomCenterOf(mouth), places.get("self")})) {
+            var swings = ((Walk) walk[1]).swings(way, ((Vec3) walk[2]).add(0, 0, side), (BlockPos) walk[3], true);
             if (!swings.isEmpty()) missing.add("arrow to " + walk[0] + " swings about: " + swings.subList(0, Math.min(12, swings.size())));
         }
     }

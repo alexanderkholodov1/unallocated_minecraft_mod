@@ -16,7 +16,7 @@ import net.minecraft.util.FormattedCharSequence;
  */
 public final class IntroScreen extends Screen {
     public static final List<String> ARRIVALS = List.of("message");
-    private static final int CARDS = 4;
+    private static final int CARDS = 3;
     private static final int CHARS_PER_TICK = 2;
     private final String arrival;
     private final boolean returning;

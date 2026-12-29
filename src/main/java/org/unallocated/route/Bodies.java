@@ -136,7 +136,7 @@ public final class Bodies {
         if (self != null && !self.isRemoved() && self.level() == level) return self;
         if (self != null) self.discard();
         self = figure(level, player, null, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw);
-        self.setCustomName(net.minecraft.network.chat.Component.literal(player.getGameProfile().name()));
+        self.setCustomName(net.minecraft.network.chat.Component.translatable("death.unallocated.copy"));
         return self;
     }
     /** It turns to face you, and then it comes. */
@@ -195,19 +195,19 @@ public final class Bodies {
     void clear() { souls.values().forEach(Entity::discard); souls.clear(); named.values().forEach(Entity::discard); named.clear(); clearSelf(); clearGiant(); }
 
     // ------------------------------------------------------------------ threads
-    /** Keeps threads standing around a dead player. A cut thread is gone; others are always within reach. */
-    static void threads(ServerLevel level, ServerPlayer player, int depth) {
-        int want = 12 + depth * 6;
-        var near = level.getEntities(UnallocatedContent.THREAD_ENTITY, AABB.ofSize(player.position(), 120, 120, 120), e -> true);
-        for (var old : near) if (old.position().distanceTo(player.position()) > 58) old.discard();
-        for (int i = 0, have = near.size(); i < 10 && have < want; i++) {
-            double angle = level.getRandom().nextDouble() * Math.PI * 2, far = 5 + level.getRandom().nextDouble() * 38;
-            int x = (int) Math.floor(player.getX() + Math.cos(angle) * far), z = (int) Math.floor(player.getZ() + Math.sin(angle) * far);
-            BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z));
-            if (top.getY() < 40 || Math.abs(top.getY() - player.getY()) > 22) continue;
+    /** Where its programs do something: her door, her diary, the mine, the friends who repeat, the one with your face. */
+    private static final String[] WATCHED = {"noor.house", "noor.back", "noor.bed", "mine.mouth", "kai.spot", "zuri.spot", "noor.spot", "self", "plaza.gate", "plaza", "ritual.1"};
+    /** A thread stands at each of those places and runs up into the sky. A cut one stays cut for this visit. */
+    static void threads(ServerLevel level, ServerPlayer player, Map<String, BlockPos> places) {
+        var near = level.getEntities(UnallocatedContent.THREAD_ENTITY, AABB.ofSize(player.position(), 140, 200, 140), e -> true);
+        for (String place : WATCHED) {
+            BlockPos at = places.get(place); if (at == null || !at.closerToCenterThan(player.position(), 56)) continue;
+            String tag = "unallocated.thread." + place; if (player.entityTags().contains("cut." + place) || near.stream().anyMatch(t -> t.entityTags().contains(tag))) continue;
+            BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.offset(1, 0, 1)); if (top.getY() < 40) continue;
             var thread = UnallocatedContent.THREAD_ENTITY.create(level, EntitySpawnReason.TRIGGERED); if (thread == null) return;
-            thread.addTag(TAG); thread.stretch((float) (level.getRandom().nextGaussian() * 0.5), 2.4F, (float) (level.getRandom().nextGaussian() * 0.5));
-            thread.snapTo(x + 0.5, top.getY() + 0.9, z + 0.5, 0, 0); level.addFreshEntity(thread); have++;
+            thread.addTag(TAG); thread.addTag(tag); thread.stretch(0, 30, 0);
+            // The knot hangs at the height of a hand; the rest goes up out of sight.
+            thread.snapTo(top.getX() + 0.5, top.getY() + 1.2, top.getZ() + 0.5, 0, 0); level.addFreshEntity(thread);
         }
     }
     static void clearThreads(ServerLevel level) { for (var t : new ArrayList<>(level.getEntities(UnallocatedContent.THREAD_ENTITY, e -> true))) t.discard(); }

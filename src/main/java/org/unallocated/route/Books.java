@@ -2,6 +2,10 @@ package org.unallocated.route;
 
 import java.util.List;
 import java.util.stream.IntStream;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,6 +21,15 @@ public final class Books {
     public static ItemStack kai() { return book("Kai", "Kai", "book.unallocated.kai.", 3); }
     public static ItemStack home() { return book("Casa", "Noor", "book.unallocated.home.", 1); }
     public static ItemStack zuri() { return book("Zuri", "Zuri", "book.unallocated.zuri.", 2); }
+    public static ItemStack watch() { return book("Torre", "Kai", "book.unallocated.watch.", 2); }
+    /** Marks what lies on a table to be picked up; the second tag says which of the things in {@link #onTable} it is. */
+    public static final String TABLE_TAG = "unallocated.table", TABLE_ID = "unallocated.table.";
+    /** Lays something on a table, to be picked up with a click. {@code where} is the air right above the table. */
+    public static void lay(ServerLevel level, BlockPos where, ItemStack thing, String id) {
+        var frame = new ItemFrame(level, where, Direction.UP);
+        frame.setItem(thing, false); frame.setInvisible(true); frame.setPermanentlyInvulnerable(true); frame.addTag(TABLE_TAG); frame.addTag(TABLE_ID + id);
+        if (!level.addFreshEntity(frame)) throw new IllegalStateException("Nothing could be laid on the table at " + where);
+    }
     static ItemStack book(String title, String author, String key, int pages) {
         ItemStack stack = new ItemStack(Items.WRITTEN_BOOK);
         List<Filterable<Component>> text = IntStream.range(0, pages).<Filterable<Component>>mapToObj(i -> Filterable.passThrough(Component.translatable(key + i))).toList();

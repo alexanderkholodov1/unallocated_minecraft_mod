@@ -18,7 +18,7 @@ final class Console {
     private static final List<File> FILES = List.of(
         new File("ficha.txt", RouteState.FICHA, "shell.unallocated.ficha.", 4, 1),
         new File("ordenes.txt", RouteState.ORDERS, "shell.unallocated.orders.", 5, 3),
-        new File("registro.log", RouteState.LOG, "shell.unallocated.log.", 6, 5),
+        new File("registro.log", RouteState.LOG, "shell.unallocated.log.", 7, 5),
         new File("noor.txt", RouteState.NOOR, "shell.unallocated.noor.", 6, 3));
     private Console() {}
 
@@ -43,7 +43,7 @@ final class Console {
         if (command.isEmpty() && file(line) != null) command = "cat";
         if (command.isEmpty() && s.fight != Fight.NONE && line.matches("\\d{3,5}")) command = "kill";
         switch (command) {
-            case "help" -> help(p);
+            case "help" -> help(route, p);
             case "ls" -> list(p);
             case "cat" -> open(route, p, words);
             case "ps" -> processes(route, p);
@@ -80,9 +80,10 @@ final class Console {
         return row[b.length()];
     }
 
-    private static void help(ServerPlayer p) {
+    /** Only what can be used by now: the two ways to read, and once it is known what it is, the two ways to stop it. */
+    private static void help(Route route, ServerPlayer p) {
         Say.line(p, "shell.unallocated.help", Say.GREY);
-        for (String c : new String[] {"ls", "cat", "ps", "kill"}) Say.line(p, "shell.unallocated.help." + c, Say.WHITE);
+        for (String c : route.ready() || route.state.fight != Fight.NONE ? new String[] {"ls", "cat", "ps", "kill"} : new String[] {"ls", "cat"}) Say.line(p, "shell.unallocated.help." + c, Say.WHITE);
     }
     private static void list(ServerPlayer p) {
         for (int i = 0; i < FILES.size(); i++) Say.line(p, "shell.unallocated.file", Say.CYAN, i + 1, FILES.get(i).name());
@@ -91,7 +92,8 @@ final class Console {
     private static void open(Route route, ServerPlayer p, String[] words) {
         String asked = words[words.length - 1]; File f = file(asked);
         if (f == null) { Say.line(p, words.length > 1 ? "shell.unallocated.nofile" : "shell.unallocated.whichfile", Say.GREY, asked); list(p); return; }
-        for (int i = 0; i < f.lines(); i++) Say.line(p, f.key() + i, i == f.marked() ? Say.YELLOW : Say.WHITE, p.getGameProfile().name());
+        String name = p.getGameProfile().name();
+        for (int i = 0; i < f.lines(); i++) Say.line(p, f.key() + i, i == f.marked() ? Say.YELLOW : Say.WHITE, name, name, accepted(route));
         route.learn(p, f.fact());
     }
 
@@ -117,6 +119,14 @@ final class Console {
         Say.line(p, line.matches(".*\\d.*") ? "shell.unallocated.kill.wrong" : "shell.unallocated.kill.which", Say.RED);
     }
 
+    /** When the agreement was accepted on the computer the world runs on: it kept that too. */
+    private static String accepted(Route route) {
+        try {
+            var receipt = new org.unallocated.contract.ContractStore(route.server.getServerDirectory()).read();
+            if (receipt.isPresent()) return java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(java.time.ZoneId.systemDefault()).format(receipt.get().acceptedAt());
+        } catch (java.io.IOException e) { org.unallocated.UnallocatedMod.LOGGER.warn("UNALLOCATED no date to show", e); }
+        return java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").format(java.time.LocalDateTime.now());
+    }
     /** After something it does not understand: the one command that tells the others. */
     private static void suggest(ServerPlayer p) {
         p.sendSystemMessage(Component.translatable("shell.unallocated.try", Component.literal("help").withColor(Say.YELLOW)).withColor(Say.GREY));

@@ -41,7 +41,7 @@ final class Showdown {
     static final double EARSHOT = 8;
     private static final double SIZE = 7;
     private final Route route; private final RouteState s; private final RandomSource random = RandomSource.create();
-    private final List<Lash> lashes = new ArrayList<>(); private ServerBossEvent bar; private int rest, nextLash = 160, clock, struck;
+    private final List<Lash> lashes = new ArrayList<>(); private ServerBossEvent bar; private int rest, nextLash = 160, clock, struck, told, said;
     private record Lash(Vec3 at, int when) {}
 
     Showdown(Route route) { this.route = route; s = route.state; }
@@ -56,7 +56,7 @@ final class Showdown {
         BlockPos plaza = s.place("plaza"); s.x = plaza.getX() + Math.cos(a) * 24; s.z = plaza.getZ() + Math.sin(a) * 24; s.y = plaza.getY() + 46;
         enter(Fight.LANDING);
         Say.title(p, Component.literal(s.knows(RouteState.NOOR) ? "RECLAIMER" : "reclaim").withColor(Say.RED), Component.empty(), 60); // the rest goes in the chat: a second line would lie over what ps has just answered
-        Say.line(p, "fight.unallocated.typing", Say.RED); Say.line(p, "fight.unallocated.comes", Say.RED); AudioSounds.play(p, "threads", p.position());
+        told = said = 0; speak(List.of(p), Say.RED, "fight.unallocated.typing"); Say.line(p, "fight.unallocated.comes", Say.RED); AudioSounds.play(p, "threads", p.position());
         Say.sound(world(), p.blockPosition().above(20), UnallocatedContent.RECLAIMER_ROAR, 4, 0.5F);
     }
     /** The fight happens under the sky, in the square. Anyone inside the mine or far away is pulled there. */
@@ -120,7 +120,7 @@ final class Showdown {
         for (ServerPlayer each : prey) if (each.getY() < s.place("plaza").getY() - 28) { Say.cover(each, 0, 2, 8, 12); toSquare(each); Say.line(each, "fight.unallocated.void", Say.RED); }
         if (s.fight == Fight.HELD && !s.awake) { held(prey); return; }
         if (s.fight == Fight.LANDING) { land(prey); return; }
-        hunt(p, prey); if (s.fight == Fight.HELD) showBar(prey);
+        hunt(p, prey); if (s.fight == Fight.HELD) showBar(prey); else measure(p, prey);
     }
     private void land(List<ServerPlayer> prey) {
         double floor = floor(); s.y = Math.max(floor, s.y - (s.y - floor > 12 ? 0.7 : 0.35)); body();
@@ -147,7 +147,7 @@ final class Showdown {
         body();
         if (rest == 0 && dist < 4 && !above) { capture(p); return; }
         if (--nextLash <= 0) {
-            lashes.add(new Lash(p.position(), clock + 50)); nextLash = above ? 100 : 170; Say.sound(world(), p.blockPosition(), UnallocatedContent.THREAD_VIBRATE, 2, 0.6F);
+            tip(prey, 1, "fight.unallocated.tip.red"); lashes.add(new Lash(p.position(), clock + 50)); nextLash = above ? 100 : 170; Say.sound(world(), p.blockPosition(), UnallocatedContent.THREAD_VIBRATE, 2, 0.6F);
         }
         for (Iterator<Lash> it = lashes.iterator(); it.hasNext();) {
             Lash l = it.next();
@@ -167,6 +167,24 @@ final class Showdown {
         crumble();
         if (s.ticks % 24 == 0) for (ServerPlayer each : prey) Say.sound(world(), each.blockPosition(), UnallocatedContent.HEARTBEAT, 0.9F, (float) Math.clamp(1.5 - dist / 60, 0.8, 1.5));
         if (s.ticks % 900 == 870) Say.sound(world(), BlockPos.containing(s.x, s.y + 6, s.z), UnallocatedContent.RECLAIMER_ROAR, 4, 0.7F);
+    }
+    /** While it hunts, what it is doing is on screen: it measures, and the number climbs as it comes closer. */
+    private void measure(ServerPlayer p, List<ServerPlayer> prey) {
+        double far = Math.hypot(p.getX() - s.x, p.getZ() - s.z);
+        int fear = (int) Math.clamp(40 + s.captures * 12 + s.ticks / 120.0 + Math.max(0, 40 - far) * 1.6, 20, 136);
+        if (bar == null) bar = new ServerBossEvent(java.util.UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
+        for (ServerPlayer each : prey) bar.addPlayer(each);
+        if (s.ticks % 5 == 0) { bar.setColor(BossEvent.BossBarColor.RED); bar.setName(Component.translatable("fight.unallocated.bar", fear)); bar.setProgress(Math.clamp(fear / 137F, 0, 1)); }
+        // One thing at a time, each when it is of use.
+        if (far < 11) { tip(prey, 2, "fight.unallocated.tip.near"); if (s.ticks % 60 == 0) for (ServerPlayer each : prey) { Say.screen(each, "FOV", 20, random.nextBoolean() ? 3 : -3); Say.screen(each, "SENSITIVITY", 20, random.nextBoolean() ? 2 : -2); } }
+        if (s.ticks > 300) tip(prey, 4, "fight.unallocated.tip.kill");
+        if (s.captures > 0) tip(prey, 8, "fight.unallocated.tip.tower");
+        // It talks while it hunts, worse every time.
+        if (s.ticks % 360 == 200) speak(prey, Say.RED, "fight.unallocated.says." + Math.min(3, said++));
+    }
+    private void tip(List<ServerPlayer> prey, int bit, String key) {
+        if ((told & bit) != 0) return;
+        told |= bit; for (ServerPlayer p : prey) Say.line(p, key, Say.YELLOW);
     }
     private void capture(ServerPlayer p) {
         s.captures++; rest = 160 + 40 * s.captures; lashes.clear(); if (s.fight == Fight.HELD) s.countdown += EACH_CAPTURE;

@@ -41,13 +41,13 @@ public final class RouteState extends SavedData {
 
     /** One player's own way through the story. */
     static final class Traveler {
-        boolean diary, mine, fell, out, dead, staying, away, watched;
-        int deaths, wraps, notes, stepTicks;
+        boolean diary, mine, fell, out, dead, staying, away;
+        int deaths, wraps, notes, stepTicks, sights;
         String step = "";
         BlockPos grave, safe;
         // Not saved: what is happening to this player right now.
         final Map<String, Integer> echoes = new HashMap<>();
-        double best = -1e9; int crack = -1, looped, gazed, falling, taken = -1, settle, lost, fallen = -9999, deepest, knock = -9999, level, stalkTicks, steps; boolean fresh = true, early, stalked; org.unallocated.map.Way.Next arrow; String shown = "";
+        double best = -1e9; int crack = -1, sighted = -9999, welcome, looped, gazed, falling, taken = -1, settle, lost, fallen = -9999, deepest, knock = -9999, level, stalkTicks, steps; boolean fresh = true, early, stalked; org.unallocated.map.Way.Next arrow; String shown = "", spied = ""; boolean rite, seen, told;
     }
 
     static RouteState get(MinecraftServer server) { return server.overworld().getDataStorage().computeIfAbsent(TYPE); }
@@ -71,7 +71,7 @@ public final class RouteState extends SavedData {
         travelers.forEach((id, t) -> {
             CompoundTag p = new CompoundTag();
             p.putBoolean("diary", t.diary); p.putBoolean("mine", t.mine); p.putBoolean("fell", t.fell); p.putBoolean("out", t.out); p.putBoolean("dead", t.dead);
-            p.putBoolean("staying", t.staying); p.putBoolean("away", t.away); p.putBoolean("watched", t.watched); p.putInt("deaths", t.deaths); p.putInt("wraps", t.wraps); p.putInt("notes", t.notes);
+            p.putBoolean("staying", t.staying); p.putBoolean("away", t.away); p.putInt("sights", t.sights); p.putInt("deaths", t.deaths); p.putInt("wraps", t.wraps); p.putInt("notes", t.notes);
             p.putInt("stepTicks", t.stepTicks); p.putString("step", t.step); put(p, "grave", t.grave); put(p, "safe", t.safe);
             people.put(id.toString(), p);
         });
@@ -87,7 +87,7 @@ public final class RouteState extends SavedData {
         for (String id : people.keySet()) {
             CompoundTag p = people.getCompoundOrEmpty(id); Traveler t = new Traveler();
             t.diary = p.getBooleanOr("diary", false); t.mine = p.getBooleanOr("mine", false); t.fell = p.getBooleanOr("fell", false); t.out = p.getBooleanOr("out", false);
-            t.dead = p.getBooleanOr("dead", false); t.staying = p.getBooleanOr("staying", false); t.away = p.getBooleanOr("away", false); t.watched = p.getBooleanOr("watched", false);
+            t.dead = p.getBooleanOr("dead", false); t.staying = p.getBooleanOr("staying", false); t.away = p.getBooleanOr("away", false); t.sights = p.getIntOr("sights", 0);
             t.deaths = p.getIntOr("deaths", 0); t.wraps = p.getIntOr("wraps", 0); t.notes = p.getIntOr("notes", 0);
             t.stepTicks = p.getIntOr("stepTicks", 0); t.step = p.getStringOr("step", ""); t.grave = pos(p, "grave"); t.safe = pos(p, "safe");
             s.travelers.put(UUID.fromString(id), t);
