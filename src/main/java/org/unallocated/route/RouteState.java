@@ -47,7 +47,7 @@ public final class RouteState extends SavedData {
         BlockPos grave, safe;
         // Not saved: what is happening to this player right now.
         final Map<String, Integer> echoes = new HashMap<>();
-        double best = -1e9; int crack = -1, sighted = -9999, welcome, looped, gazed, falling, taken = -1, settle, lost, fallen = -9999, deepest, knock = -9999, level, stalkTicks, steps; boolean fresh = true, early, stalked; org.unallocated.map.Way.Next arrow; String shown = "", spied = ""; boolean rite, seen, told;
+        double best = -1e9; int crack = -1, sighted = -9999, welcome, looped, gazed, falling, taken = -1, settle, lost, fallen = -9999, deepest, knock = -9999, level, stalkTicks, steps; boolean fresh = true, early, stalked; org.unallocated.map.Way.Next arrow; String shown = "", spied = ""; boolean rite, seen, told; int miscopied; long miscopyAt;
     }
 
     static RouteState get(MinecraftServer server) { return server.overworld().getDataStorage().computeIfAbsent(TYPE); }

@@ -218,6 +218,8 @@ public final class Route {
             shears(p); if (state.fight == Fight.NONE) Say.line(p, "route.unallocated.console", Say.WHITE); else fight.toSquare(p);
         } else if (t.deaths > 0) command("time set 14500");
         if (t.deaths > 0 && Books.give(p, Books.book("Noor I", "Noor", "book.unallocated.note1.", 3))) Say.line(p, "route.unallocated.note", Say.CYAN);
+        // Caught a second time: someone else left word about what comes at the end.
+        if (t.deaths > 1 && Books.give(p, Books.book("Kai", "Kai", "book.unallocated.note2.", 1))) Say.line(p, "route.unallocated.note2", Say.CYAN);
         state.setDirty();
     }
     /** The third house of the friends' street has this player's name on its sign. */
@@ -370,13 +372,16 @@ public final class Route {
         t.spied = "";
     }
     /** Behind their back a patch of ground stops being what it was. It stays just as solid. */
-    private void miscopy(ServerPlayer p) {
+    private void miscopy(ServerPlayer p, Traveler t) {
+        // Seldom, never on a beat, and only a few times: enough to be noticed, not enough to turn the place into a board.
+        boolean first = t.miscopyAt == 0; t.miscopyAt = time + 400 + p.getRandom().nextInt(900);
+        if (first || t.miscopied >= 6) return;
         ServerLevel level = pocket(); Vec3 back = Vec3.directionFromRotation(0, p.getYRot() + p.getRandom().nextInt(101) - 50).scale(-(6 + p.getRandom().nextInt(10)));
         BlockPos at = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(p.position().add(back))).below();
         if (Math.abs(at.getY() - p.getY()) > 6) return;
         for (BlockPos each : BlockPos.betweenClosed(at, at.offset(1, 0, 1))) if (level.getBlockState(each).isSolidRender() && level.getBlockEntity(each) == null)
             level.setBlock(each, Blocks.CONCRETE.pick((each.getX() + each.getZ() & 1) == 0 ? DyeColor.MAGENTA : DyeColor.BLACK).defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-        p.level().playSound(null, at, UnallocatedContent.THREAD_VIBRATE, SoundSource.BLOCKS, 0.6F, 1.8F);
+        t.miscopied++; p.level().playSound(null, at, SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 0.7F, 0.5F);
     }
     /** A candle a few steps back, in every copy of the stretch, with the sound of being set down. */
     private void strayCandle(ServerPlayer p) {
@@ -458,7 +463,7 @@ public final class Route {
         if (!t.out && t.fell && !t.dead && p.getY() < mouth.getY() - 3 && time % 140 == 0)
             Say.sound(pocket(), p.blockPosition().offset(8, 0, 0), time % 280 == 0 ? UnallocatedContent.RECLAIMER_CLICK : UnallocatedContent.RECLAIMER_BREATH, 1.2F, 0.6F);
         if (!t.out && t.fell && !t.dead) passing(p, t);
-        if (t.fell && !t.dead && state.fight == Fight.NONE && time % 50 == 0) miscopy(p);
+        if (t.fell && !t.dead && state.fight == Fight.NONE && time >= t.miscopyAt) miscopy(p, t);
         glass(p, t);
         if (!t.dead && !t.seen) { BlockPos kai = state.places.get("kai.spot"); if (kai != null && kai.closerToCenterThan(p.position(), 16)) { t.seen = true; Say.line(p, "route.unallocated.seen", Say.WHITE); } }
         if (!t.out && p.getX() < mouth.getX() + 3 && p.getY() > mouth.getY() - 5) { t.out = true; state.setDirty(); Say.bar(p, "route.unallocated.same"); }

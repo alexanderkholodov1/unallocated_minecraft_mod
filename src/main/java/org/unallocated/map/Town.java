@@ -496,14 +496,14 @@ final class Town {
         BlockPos arena = places.get("arena");
         // Round to the east gate and in through it, never over the wall.
         double[][] path = {{-66, 811}, {-70, 823}, {arena.getX() + 19, arena.getZ() - 3}, {arena.getX() + 17, arena.getZ()}, {arena.getX() + 5, arena.getZ()}, {arena.getX() - 3, arena.getZ() - 2}};
-        var crumbs = new net.minecraft.world.item.Item[] {Items.PORKCHOP, Items.CHICKEN, Items.FEATHER};
+        var trail = new net.minecraft.world.item.Item[] {Items.PORKCHOP, Items.CHICKEN, Items.FEATHER};
         int k = 0;
         for (int i = 0; i + 1 < path.length; i++) {
             double dx = path[i + 1][0] - path[i][0], dz = path[i + 1][1] - path[i][1], length = Math.hypot(dx, dz);
             for (double d = 0; d < length; d += 2.6, k++) {
                 double x = path[i][0] + dx * d / length + (Site.hash(k, 1, i) - 0.5), z = path[i][1] + dz * d / length + (Site.hash(k, 2, i) - 0.5);
                 BlockPos at = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(x, 0, z));
-                var drop = new net.minecraft.world.entity.item.ItemEntity(level, x, at.getY() + 0.1, z, new ItemStack(crumbs[k % crumbs.length]), 0, 0, 0);
+                var drop = new net.minecraft.world.entity.item.ItemEntity(level, x, at.getY() + 0.1, z, new ItemStack(trail[k % trail.length]), 0, 0, 0);
                 drop.setUnlimitedLifetime(); level.addFreshEntity(drop);
             }
         }
@@ -519,7 +519,7 @@ final class Town {
             if (r > 10 && !gate) for (int k = 1; k <= Math.min(5, (int) (r - 9)); k++) site.set(x, y + k, z, k == Math.min(5, (int) (r - 9)) ? Blocks.STONE_BRICK_SLAB : Blocks.STONE_BRICKS);
         }
         site.post(cx + 16, feet(cx + 16, cz + 3).getY(), cz + 3, Direction.EAST, "map.unallocated.arena", "", "", "");
-        // What the crumbs lead to: the bow nobody took with them.
+        // At the end of the trail: the bow nobody took with them.
         kept(new BlockPos(cx - 4, y + 1, cz - 3), Direction.SOUTH, named(Items.BOW, 1, "item.unallocated.arena.bow"), named(Items.ARROW, 12, "item.unallocated.arena.arrows"));
         places.put("arena", new BlockPos(cx, y + 1, cz));
     }

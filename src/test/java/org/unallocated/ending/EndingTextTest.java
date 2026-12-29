@@ -8,15 +8,15 @@ import static org.junit.jupiter.api.Assertions.*;
 class EndingTextTest {
     @Test void withoutAnAgreementItOnlyThanks() {
         String text = EndingText.message(Optional.empty());
-        assertEquals("Thank you for your data.", text);
-        assertFalse(text.contains("You said")); // do not invent a consent receipt
+        assertEquals("reclaim: thank you for your data.", text);
+        assertFalse(text.contains("you said")); // do not invent a consent receipt
     }
 
     @Test void recallsOnlyTheActualAgreementAndPreservesItsCase() {
-        assertTrue(EndingText.message(Optional.of("  DE ACUERDO  ")).contains("You said \"DE ACUERDO\"."));
-        assertTrue(EndingText.message(Optional.of("I Agree")).contains("You said \"I Agree\"."));
+        assertTrue(EndingText.message(Optional.of("  DE ACUERDO  ")).contains("you said \"DE ACUERDO\"."));
+        assertTrue(EndingText.message(Optional.of("I Agree")).contains("you said \"I Agree\"."));
         for (String invalid : new String[] {"", "unallocated", "De acuerdo\norden", "§kDe acuerdo"}) {
-            assertFalse(EndingText.message(Optional.of(invalid)).contains("You said"));
+            assertFalse(EndingText.message(Optional.of(invalid)).contains("you said"));
         }
     }
 }
