@@ -8,9 +8,7 @@ decided is not written here: ask him, do not fill it in.
 1. **[ROUTE.md](ROUTE.md)**: what the player sees and does, step by step, and the places, the console and the fight.
 2. **[LORE.md](LORE.md)**: the story, the names of things and the three endings.
 
-His own words are in [docs/intent/](../intent/) and win over both; the newer over the older.
-[COMPLAINTS.md](COMPLAINTS.md) is the builder's checklist of what he complained about, not design.
-Everything in [docs/history/](../history/) is kept only as a record. Do not build from it.
+His own words, in the private knowledge base (`caspian-kb/projects/unallocated/`), win over both; the newer over the older.
 
 **The kernel is not a place.** It is literally the kernel of the server that runs the Minecraft server. A dead player reaches its console by
 writing in the chat. There is no room, no centre of a web and no door to it.

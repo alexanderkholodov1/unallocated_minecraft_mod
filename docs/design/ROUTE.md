@@ -2,7 +2,7 @@
 
 This is how the game should be, not a description of the build. Written 2026-12-24 after the owner's verdict on 0.6.0: "no se entiende, esta lleno de bugs y FULL soft locks, el 100% se pierden y no llegan a
 NINGUN final". Corrected 2026-12-25 with the changes he approved that day. Where this file and an older design document differ, this file
-prevails. His words: `docs/intent/`. One player first; several players together come after this story is finished.
+prevails. His words: `caspian-kb/projects/unallocated/`. One player first; several players together come after this story is finished.
 
 ## Rules
 1. **A timer only adds guidance. The story advances through something the player did.** No timed death, no timed chapter change. The only

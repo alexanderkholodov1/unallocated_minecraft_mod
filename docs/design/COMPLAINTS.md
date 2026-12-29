@@ -2,9 +2,7 @@
 
 **2026-12-29:** his run of the whole game reopens the story, clue, server and death-menu rows below.
 
-Sources: `docs/intent/PLAYTEST-2026-11-01.md` (T1 = 0.3.0, T2 = 0.4.0), `docs/intent/CHAT-2026-11-01-v05.md` (T3, T4 and messages M1–M20), the
-list "To fix next" of the first screenshot tour (`docs/process/HANDOFF-2026-11-02-v050.md`, marked Tour), and his verdict on 0.6.0 (2026-12-24).
-His words are in those files; here each one is only named.
+Sources: the owner's playtests and chats of 2026-11-01 (T1 = 0.3.0, T2 = 0.4.0; T3, T4 and messages M1–M20), in the private knowledge base (`caspian-kb/projects/unallocated/`); the
 
 **Solved** = built and seen working in the running game. **Built** = in the code, not yet seen in the running game. **Pending** = not done.
 "Solved" is the builder's check, never his approval.

@@ -2,7 +2,7 @@
 
 | Folder | What is there |
 | --- | --- |
-| [intent/](intent/) | **The owner's own words, verbatim** (brainstorm, plan, playtests, chat sessions). Spanish originals; English alongside where translated. Read these, never a summary. Latest: [CHAT-2026-11-01-v05.md](intent/CHAT-2026-11-01-v05.md) and [PLAYTEST-2026-11-01.md](intent/PLAYTEST-2026-11-01.md). |
+| [intent/](intent/) | The jam's rules and the generated build plan. The owner's own words are kept in the private knowledge base (`caspian-kb/projects/unallocated/`), never here |
 | [design/](design/) | **How the game should be.** [DESIGN.md](design/DESIGN.md) says which documents are current: [ROUTE.md](design/ROUTE.md) (what the player sees and does) and [LORE.md](design/LORE.md) (the story). [COMPLAINTS.md](design/COMPLAINTS.md) is the builder's checklist of the owner's complaints. |
 | [history/](history/) | Designs and plans that are not current. Kept as a record; do not build from them. |
 | [release/](release/) | Release notes (published by CI as the GitHub release text), known issues, the itch.io page template and checklist. |
