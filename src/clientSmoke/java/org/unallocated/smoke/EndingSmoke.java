@@ -23,6 +23,6 @@ final class EndingSmoke {
 
     static void returnToTitle(ClientGameTestContext context) {
         readToTheEnd(context);
-        context.clickScreenButton(EndingText.RETURN_BUTTON);
+        context.clickScreenButton(EndingText.RETURN_KEY);
     }
 }

@@ -25,7 +25,18 @@ final class RouteSmokeTest {
     private static String prefix = ""; private static int shot;
     private RouteSmokeTest() {}
 
+    /** As a given person sees it: their language and the room their screen gives the interface. */
+    private static void look(ClientGameTestContext context) {
+        String lang = System.getProperty("unallocated.smoke.lang"), screen = System.getProperty("unallocated.smoke.screen");
+        if (screen != null) {
+            int[] size = java.util.Arrays.stream(screen.split("[x@]")).mapToInt(Integer::parseInt).toArray();
+            context.getInput().resizeWindow(size[0], size[1]); context.runOnClient(client -> { client.options.guiScale().set(size[2]); client.resizeGui(); });
+        }
+        if (lang != null) { context.runOnClient(client -> { client.options.languageCode = lang; client.getLanguageManager().setSelected(lang); client.reloadResourcePacks(); }); context.waitTicks(100); }
+    }
+
     static void run(ClientGameTestContext context) {
+        look(context);
         for (String ending : System.getProperty("unallocated.route.endings", "COMPLETE,POISON,CONSUMED").split(",")) {
             prefix = "route-" + ending.toLowerCase(java.util.Locale.ROOT); shot = 0; start(context);
             switch (ending) { case "COMPLETE" -> freed(context); case "POISON" -> poisoned(context); default -> late(context); }
@@ -55,7 +66,7 @@ final class RouteSmokeTest {
         type(context, "noor"); goal(context, "process"); chatShot(context, "noor"); reload(context, "process");
         type(context, "ps"); goal(context, "stop"); chatShot(context, "comes");
         context.waitTicks(100); shot(context, "faces"); reload(context, "stop"); abyss(context, "stop"); stuck(context, "stop"); type(context, "kill 1104"); goal(context, "stop"); context.waitTicks(60);
-        halt(context, "kill 7331"); shot(context, "held"); type(context, "set success_threshold 9"); goal(context, "decide"); reload(context, "decide");
+        halt(context, "kill 7331"); shot(context, "held"); type(context, "set success_threshold 9"); goal(context, "decide"); type(context, "1"); chatShot(context, "which-order"); goal(context, "decide"); reload(context, "decide");
         // The first stop is short: the watchdog turns it on again and it has to be stopped once more.
         context.waitFor(client -> RouteClient.goal().equals("route.unallocated.stop"), 1200); halt(context, "kill 7331"); if (number(context, "stops=") < 2) throw new AssertionError("It never woke up: " + report(context));
         type(context, "82"); context.waitTicks(160); shot(context, "kneels"); context.waitTicks(360); shot(context, "leaving");
@@ -127,10 +138,11 @@ final class RouteSmokeTest {
     private static void dies(ClientGameTestContext context) { context.waitFor(client -> client.gui.screen() instanceof DeathScreen, 3000); context.waitTicks(60); }
     private static void stay(ClientGameTestContext context, boolean capture) { dies(context); if (capture) shot(context, "death"); context.clickScreenButton("death.unallocated.glitch"); alive(context); }
     private static void back(ClientGameTestContext context) { dies(context); context.clickScreenButton("deathScreen.respawn"); alive(context); }
-    /** Away from the square, someone stands at Noor's door wearing your face. */
+    /** Once the player is about, someone stands far off wearing their face: it is looked at where it stands. */
     private static void figure(ClientGameTestContext context) {
-        cmd(context, "tp @p -4 94 800.5 -90 0"); context.waitTicks(80); shot(context, "figure");
-        if (!onServer(context, server -> org.unallocated.bait.SpyglassBait.isActive(server.getPlayerList().getPlayers().getFirst()))) throw new AssertionError("No figure in front of Noor's house: " + report(context));
+        cmd(context, "tp @p -4 94 800.5 -90 0"); context.waitTicks(80);
+        if (!onServer(context, server -> org.unallocated.bait.SpyglassBait.isActive(server.getPlayerList().getPlayers().getFirst()))) throw new AssertionError("No figure anywhere: " + report(context));
+        cmd(context, "execute as @p at @s run tp @s ~ ~ ~ facing entity @e[type=minecraft:mannequin,limit=1,sort=nearest] eyes"); context.waitTicks(10); shot(context, "figure");
         onServer(context, server -> org.unallocated.bait.SpyglassBait.clear(server.getPlayerList().getPlayers().getFirst(), "test"));
     }
     /** The third house of the street carries the name of whoever joined. */
@@ -145,6 +157,16 @@ final class RouteSmokeTest {
             } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
         });
         String[] both = sign.split("\\|"); if (both.length != 2 || !both[0].equals(both[1])) throw new AssertionError("The player's house does not say their name: " + sign);
+        String front = onServer(context, server -> {
+            try {
+                var f = Class.forName("org.unallocated.route.RouteState").getDeclaredField("places"); f.setAccessible(true);
+                var at = (net.minecraft.core.BlockPos) ((java.util.Map<?, ?>) f.get(state(server))).get("you.sign"); var block = server.overworld().getBlockState(at);
+                // A sign on a post: it looks where its sixteenth of a turn says.
+                double turn = Math.toRadians(block.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.ROTATION_16) * 22.5);
+                return (at.getX() + 0.5 - Math.sin(turn) * 2.5) + " " + at.getY() + " " + (at.getZ() + 0.5 + Math.cos(turn) * 2.5) + " facing " + (at.getX() + 0.5) + " " + (at.getY() + 0.8) + " " + (at.getZ() + 0.5);
+            } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+        });
+        cmd(context, "tp @p " + front); context.waitTicks(10); shot(context, "your-house");
     }
     /** Survival, but the town stays: a whole minute of punching the ground takes nothing from it. */
     private static void unbreakable(ClientGameTestContext context) {

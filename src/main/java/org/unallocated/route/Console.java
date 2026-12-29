@@ -32,7 +32,11 @@ final class Console {
         if (line.isEmpty()) return;
         Say.raw(p, "> " + raw.strip(), Say.WHITE);
         // Stopped, anything that carries one of the two answers is the answer.
-        if (s.fight == Fight.HELD && !s.awake && route.fight.answer(p, line)) return;
+        if (s.fight == Fight.HELD && !s.awake) {
+            // "1" is which order it was, not what it asked: a near miss that must not open a file over the countdown.
+            if (line.matches("(orden |order )?[1-3]")) { Say.line(p, "shell.unallocated.held.order", Say.YELLOW); return; }
+            if (route.fight.answer(p, line)) return;
+        }
         String[] words = line.split(" "); String command = command(words[0]);
         if (command.isEmpty() && file(line) != null) command = "cat";
         if (command.isEmpty() && s.fight != Fight.NONE && line.matches("\\d{3,5}")) command = "kill";

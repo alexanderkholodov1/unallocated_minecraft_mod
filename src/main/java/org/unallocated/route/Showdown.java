@@ -223,12 +223,15 @@ final class Showdown {
     private static final int[] FREED = {40, 120, 200, 280}, AFTER = {620, 680};
     private void complete(List<ServerPlayer> players) {
         int t = s.ticks;
+        if (t == 1) kneelBeforeThem(players);
+        // The three it took step out of it, one with each thing it says, and stand in front of you.
+        if (t < 405 && t >= FREED[0] && !players.isEmpty()) route.bodies.stand(world(), players.getFirst(), Math.min(3, 1 + (t - FREED[0]) / 60));
         for (int i = 0; i < FREED.length; i++) if (t == FREED[i]) speak(players, Say.WHITE, "scene.unallocated.complete." + i);
         for (int i = 0; i < AFTER.length; i++) if (t == AFTER[i]) speak(players, 0xFFFFFF, "scene.unallocated.after." + i);
         if (t == 1) for (ServerPlayer p : players) { AudioSounds.stop(p); p.level().playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, net.minecraft.sounds.SoundSource.MASTER, 1, 1); }
         if (t < 400) {
             // It kneels into the ground and comes apart into its own threads, while the others go out one by one.
-            if (t > 40) s.y -= 0.07; route.bodies.giant(world(), s.x, s.y, s.z, SIZE).setDeltaMovement(Vec3.ZERO); route.bodies.turnGiant(route.bodies.giant().getYRot(), Math.min(60, t * 0.3F));
+            if (t > 40) s.y -= 0.025; route.bodies.giant(world(), s.x, s.y, s.z, SIZE).setDeltaMovement(Vec3.ZERO); route.bodies.turnGiant(route.bodies.giant().getYRot(), Math.min(60, t * 0.3F));
             if (t % 4 == 0) world().sendParticles(new DustParticleOptions(t > 260 ? 0xE8E8E8 : 0x8A1020, 2), s.x, s.y + 5, s.z, 40, 2.5, 5, 2.5, 0.02);
             if (t % 50 == 0) { Say.sound(world(), BlockPos.containing(s.x, s.y + 4, s.z), UnallocatedContent.THREAD_SNAP, 2, 1.6F); var threads = world().getEntities(UnallocatedContent.THREAD_ENTITY, e -> true); for (int i = 0; i < threads.size() / 2; i++) threads.get(i).discard(); }
         }
@@ -248,6 +251,16 @@ final class Showdown {
             FakeRoster.remove(p, friends[i]); p.sendSystemMessage(Component.translatable("multiplayer.player.left", friends[i]).withColor(Say.YELLOW));
         }
         if (t == 780) route.finish(players, "COMPLETE");
+    }
+    /** Wherever it was stopped, the end happens in the middle of the square and in front of the eyes. */
+    private void kneelBeforeThem(List<ServerPlayer> players) {
+        BlockPos plaza = s.place("plaza");
+        s.x = plaza.getX() + 0.5; s.z = plaza.getZ() + 0.5; s.y = Bodies.ground(world(), s.x, s.z, plaza.getY() + 1);
+        // From the road in, where nothing stands between: the stall and the bed are to one side.
+        double west = plaza.getX() - 12.5; int beside = 0;
+        for (ServerPlayer p : players) { double z = s.z + 1.5 * (beside++); Say.move(p, world(), west, Bodies.ground(world(), west, z, plaza.getY() + 1), z, -90, -12); }
+        var giant = route.bodies.giant(world(), s.x, s.y, s.z, SIZE); if (!players.isEmpty()) Bodies.face(giant, players.getFirst());
+        route.bodies.clearFaces();
     }
     private void poison(List<ServerPlayer> players) {
         int t = s.ticks;

@@ -51,5 +51,9 @@ abstract class RouteHudMixin {
     // A remark goes just under the middle of the screen: where the game puts it, it lies over the last chat lines.
     @ModifyArg(method = "extractOverlayMessage", at = @At(value = "INVOKE", target = "Lorg/joml/Matrix3x2fStack;translate(FF)Lorg/joml/Matrix3x2f;"), index = 1)
     private float unallocated$remark(float y) { return RouteClient.inSession() ? unallocated$remarkY() : y; }
-    @Unique private int unallocated$remarkY() { return title != null && titleTime > 0 ? unallocated$titleY() + 38 : Math.max(net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledHeight() / 2 + 20, RouteClient.panelBottom() + 8); }
+    @Unique private int unallocated$remarkY() {
+        // Dead, the lower half is the console's: a remark goes to the top so that no file is cut short.
+        if (RouteClient.dead() && (title == null || titleTime <= 0)) return Math.max(RouteClient.panelBottom() + 10, 30);
+        return title != null && titleTime > 0 ? unallocated$titleY() + 38 : Math.max(net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledHeight() / 2 + 20, RouteClient.panelBottom() + 8);
+    }
 }

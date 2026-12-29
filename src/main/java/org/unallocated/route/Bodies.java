@@ -93,11 +93,25 @@ public final class Bodies {
             double a = time * 0.04 + i * Math.PI * 2 / 3, px = x + Math.cos(a) * 5, pz = z + Math.sin(a) * 5;
             if (faces[i] == null || faces[i].isRemoved() || faces[i].level() != level) {
                 if (faces[i] != null) faces[i].discard();
-                faces[i] = figure(level, null, "soul_" + (2 + i), px, y, pz);
-                faces[i].setCustomName(net.minecraft.network.chat.Component.literal(names[i])); faces[i].setCustomNameVisible(true);
+                faces[i] = portrait(level, i, names[i], px, y, pz, 3);
             }
             place(faces[i], px, y + Math.sin(a * 2) * 1.5, pz, (float) Math.toDegrees(Math.atan2(x - px, pz - z)), 20);
         }
+    }
+    /** Them, their own size, a few steps in front of the player and looking at them. */
+    void stand(ServerLevel level, ServerPlayer player, int count) {
+        String[] names = {"Kai", "Zuri", "Noor"}; double yaw = Math.toRadians(player.getYRot()), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        for (int i = 0; i < count; i++) {
+            if (faces[i] != null && !faces[i].isRemoved()) continue;
+            double side = (i - 1) * 2.2, px = player.getX() + fx * 6 - fz * side, pz = player.getZ() + fz * 6 + fx * side, py = ground(level, px, pz, player.getY());
+            faces[i] = portrait(level, i, names[i], px, py, pz, 1); face(faces[i], player);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, px, py + 1, pz, 30, 0.3, 0.8, 0.3, 0.02);
+        }
+    }
+    private static Mannequin portrait(ServerLevel level, int i, String name, double x, double y, double z, double scale) {
+        Mannequin face = figure(level, null, "soul_" + (2 + i), x, y, z);
+        face.setCustomName(net.minecraft.network.chat.Component.literal(name)); face.setCustomNameVisible(true);
+        face.getAttribute(Attributes.SCALE).setBaseValue(scale); return face;
     }
 
     // ------------------------------------------------------------------ the one that looks like you
@@ -156,7 +170,8 @@ public final class Bodies {
     }
     void turnGiant(float yaw, float pitch) { if (giant != null) place(giant, giant.getX(), giant.getY(), giant.getZ(), yaw, pitch); }
     ReclaimerEntity giant() { return giant; }
-    void clearGiant() { if (giant != null) giant.discard(); giant = null; for (int i = 0; i < 3; i++) { if (faces[i] != null) faces[i].discard(); faces[i] = null; } }
+    void clearGiant() { if (giant != null) giant.discard(); giant = null; clearFaces(); }
+    void clearFaces() { for (int i = 0; i < 3; i++) { if (faces[i] != null) faces[i].discard(); faces[i] = null; } }
     void clear() { souls.values().forEach(Entity::discard); souls.clear(); named.values().forEach(Entity::discard); named.clear(); clearSelf(); clearGiant(); }
 
     // ------------------------------------------------------------------ threads
