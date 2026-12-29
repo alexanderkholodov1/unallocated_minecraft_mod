@@ -361,7 +361,7 @@ public final class Route {
         if (!p.isScoping() || time % 5 != 0) return;
         Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
         for (var body : p.level().getEntities(net.minecraft.world.entity.EntityTypes.MANNEQUIN, p.getBoundingBox().inflate(64), e -> e.entityTags().contains(Bodies.TAG))) {
-            Vec3 to = body.getEyePosition().subtract(0, 0.4, 0).subtract(eye); if (to.normalize().dot(look) < 0.999 || !p.hasLineOfSight(body)) continue;
+            Vec3 to = body.getEyePosition().subtract(0, 0.4, 0).subtract(eye); if (to.normalize().dot(look) < 0.995 || !p.hasLineOfSight(body)) continue; // anywhere on them, not one point
             String name = body.getCustomName() == null ? "soul" : body.getCustomName().getString().toLowerCase(java.util.Locale.ROOT);
             if (!List.of("kai", "zuri", "noor", "soul").contains(name)) continue;
             if (!name.equals(t.spied)) { t.spied = name; Say.bar(p, "spy.unallocated." + name); }
