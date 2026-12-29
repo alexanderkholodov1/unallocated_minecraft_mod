@@ -22,7 +22,7 @@ Suggested response format for the owner: `D-03: B` or `D-07: A, pero …` [D-07:
 | D-10 | Resources and sound | CC0/credited; vanilla altered at runtime | v0.1.10 | Prefiero B [I prefer B]
 | D-21 | Settings that change | In memory, without touching `options.txt` | v0.2.5 | Prefiero B [I prefer B]
 | D-11 | Director | Pacing + visible learning, no bandit | v0.2.2 | Como fuimos por construir un mapa no se que tan aplicable sea [Since we went for building a map, I don't know how applicable it is]
-| D-12…D-20 | Upload early, testers, names, ritual, anchor, rules, license, memory, theft/ladder order | see below | v0.6 | Vamos a entregar la primera version COMPLETA; yo hago las pruebas; apruebo; B; no lo explicaste bien, pero supongo que A; B; si; me gusta!; esta bien. [We are going to deliver the first COMPLETE version; I do the tests; I approve; B; you didn't explain it well, but I suppose A; B; yes; I like it!; it's fine.]
+| D-12…D-20 | Upload early, testers, names, ritual, anchor, rules, license, memory, theft/ladder order | see below | v0.6 | The owner accepted or chose an option for each; their answers are kept in the private knowledge base. |
 
 ---
 
