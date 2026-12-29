@@ -449,7 +449,7 @@ final class Town {
     }
     /** Noor lit them on her way to the mine, so as to know where she had been. */
     private void candleTrail() {
-        BlockState lit = Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.LIT, true);
+        BlockState lit = Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.LIT, true).setValue(BlockStateProperties.CANDLES, 3); // three together: one alone is a speck at night
         for (int part = 1; part < LANTERN_ROADS.length; part++) {
             List<double[]> way = trace(LANTERN_ROADS[part]);
             for (int i = 7; i + 2 < way.size(); i += 8) {
