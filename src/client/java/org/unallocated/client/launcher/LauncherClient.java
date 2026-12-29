@@ -150,7 +150,7 @@ public final class LauncherClient {
             var state = readSession(world);
             var level = NbtIo.readCompressed(world.resolve("level.dat"), NbtAccounter.create(16 * 1024 * 1024)).getCompoundOrEmpty("Data");
             if (!state.getBooleanOr("armed", false) || state.getBooleanOr("started", false)
-                || state.getBooleanOr("finished", false) || level.getIntOr("GameType", -1) != 2
+                || state.getBooleanOr("finished", false) || level.getIntOr("GameType", -1) != 0
                 || level.getBooleanOr("allowCommands", true)) throw new IOException("Invalid release template state");
             return world;
         } catch (Exception exception) {

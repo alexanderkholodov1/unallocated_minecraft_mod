@@ -1,8 +1,6 @@
 package org.unallocated.client.mixin.interfacefx;
 
-import java.util.List;
 import java.util.Random;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -17,15 +15,14 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Inside a session the Reclaimer writes the death screen. It lags: "I agree" slips away from the cursor twice,
- * and a button nobody asked for, "Not yet", flickers in late. "Not yet" keeps you playing dead (LORE 1.10).
+ * The death screen is the ordinary one, with one button too many that looks like a fault: "I agree". It flickers in late
+ * and does not sit straight. Respawn brings the player back to life; the odd button leaves them dead.
  */
 @Mixin(DeathScreen.class)
 abstract class InterfaceDeathPuppetMixin extends Screen {
-    @Shadow @Final private List<Button> exitButtons;
     @Shadow @Final private LocalPlayer player;
     @Unique private Button unallocated$stay;
-    @Unique private int unallocated$age, unallocated$escapes;
+    @Unique private int unallocated$age;
     @Unique private final Random unallocated$random = new Random();
 
     protected InterfaceDeathPuppetMixin(Component title) { super(title); }
@@ -38,8 +35,8 @@ abstract class InterfaceDeathPuppetMixin extends Screen {
     @Inject(require = 0, method = "init()V", at = @At("TAIL"))
     private void interface$stayDead(CallbackInfo info) {
         if (!unallocated$session()) return;
-        unallocated$age = 0; unallocated$escapes = 0;
-        unallocated$stay = addRenderableWidget(Button.builder(Component.translatable("death.unallocated.not_yet"), button -> {
+        unallocated$age = 0;
+        unallocated$stay = addRenderableWidget(Button.builder(Component.translatable("death.unallocated.glitch"), button -> {
                 button.active = false;
                 player.connection.sendCommand("unallocated puppet"); // the server brings the body back itself
             }).bounds(width / 2 - 100, height / 4 + 120, 200, 20).build());
@@ -48,24 +45,13 @@ abstract class InterfaceDeathPuppetMixin extends Screen {
     }
 
     @Inject(require = 0, method = "tick()V", at = @At("TAIL"))
-    private void interface$lag(CallbackInfo info) {
+    private void interface$fault(CallbackInfo info) {
         if (unallocated$stay == null || !unallocated$session()) return;
         unallocated$age++;
-        // "Not yet" arrives late, stuttering in like a frame that did not load.
-        if (unallocated$age < 25) unallocated$stay.visible = false;
-        else if (unallocated$age < 40) unallocated$stay.visible = unallocated$random.nextInt(3) != 0;
-        else unallocated$stay.visible = true;
+        // It arrives late, stuttering in like a frame that did not load, and every so often it slips out of line.
+        unallocated$stay.visible = unallocated$age >= 40 || unallocated$age >= 25 && unallocated$random.nextInt(3) != 0;
         unallocated$stay.active = unallocated$age >= 25;
-        // "I agree" slips away from the cursor, twice.
-        if (exitButtons.isEmpty() || unallocated$escapes >= 2 || unallocated$age < 20) return;
-        Button agree = exitButtons.getFirst();
-        Minecraft mc = Minecraft.getInstance();
-        double mx = mc.mouseHandler.xpos() * width / Math.max(1, mc.getWindow().getScreenWidth());
-        double my = mc.mouseHandler.ypos() * height / Math.max(1, mc.getWindow().getScreenHeight());
-        if (agree.isMouseOver(mx, my)) {
-            unallocated$escapes++;
-            // Only between the two rows nothing else uses, so nobody presses "Title screen" by accident.
-            agree.setPosition(width / 2 - 100, unallocated$escapes % 2 == 1 ? height / 4 + 146 : height / 4 + 72);
-        }
+        int slip = unallocated$age % 60 < 4 ? unallocated$random.nextInt(9) - 4 : 0;
+        unallocated$stay.setPosition(width / 2 - 93 + slip, height / 4 + 122);
     }
 }

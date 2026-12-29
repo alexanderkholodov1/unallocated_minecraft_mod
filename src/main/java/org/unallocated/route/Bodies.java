@@ -33,7 +33,8 @@ public final class Bodies {
     private static final int LOOP = 180;
     private static final String[] NAMES = {"walk", "dig", "build", "dance", "door", "jump"};
     private final Map<Integer, Mannequin> souls = new HashMap<>();
-    private Mannequin self; private ReclaimerEntity giant;
+    private Mannequin self; private ReclaimerEntity giant; private final Mannequin[] faces = new Mannequin[3];
+    private final Map<String, Mannequin> named = new HashMap<>();
 
     // ------------------------------------------------------------------ souls
     /** Each soul repeats what was recorded of it, cut and all: at the end it is back at the start with no way between. */
@@ -70,15 +71,49 @@ public final class Bodies {
         return y;
     }
 
+    /** Kai digs where he always dug; Zuri walks, looking for him. */
+    void friends(ServerLevel level, Map<String, BlockPos> places, int time, boolean gone) {
+        for (String name : new String[] {"Kai", "Zuri"}) {
+            BlockPos at = places.get(name.toLowerCase(java.util.Locale.ROOT) + ".spot"); Mannequin friend = named.get(name);
+            if (at == null || gone || !level.hasNearbyAlivePlayer(at.getX(), at.getY(), at.getZ(), 90)) { if (friend != null) { friend.discard(); named.remove(name); } continue; }
+            if (friend == null || friend.isRemoved()) {
+                friend = figure(level, null, name.equals("Kai") ? "soul_2" : "soul_3", at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+                friend.setCustomName(net.minecraft.network.chat.Component.literal(name)); friend.setCustomNameVisible(true); named.put(name, friend);
+            }
+            double x = at.getX() + 0.5, z = at.getZ() + 0.5; float yaw = 0, pitch = 55;
+            if (name.equals("Kai")) { if (time % 7 == 0) friend.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true); }
+            else { double a = time % 200 / 200.0 * Math.PI * 2; x += Math.cos(a) * 3; z += Math.sin(a) * 3; yaw = (float) Math.toDegrees(a); pitch = 0; }
+            place(friend, x, ground(level, x, z, at.getY()), z, yaw, pitch);
+        }
+    }
+    /** The faces of the friends it took, going round its head. */
+    void faces(ServerLevel level, double x, double y, double z, int time) {
+        String[] names = {"Kai", "Zuri", "Noor"};
+        for (int i = 0; i < 3; i++) {
+            double a = time * 0.04 + i * Math.PI * 2 / 3, px = x + Math.cos(a) * 5, pz = z + Math.sin(a) * 5;
+            if (faces[i] == null || faces[i].isRemoved() || faces[i].level() != level) {
+                if (faces[i] != null) faces[i].discard();
+                faces[i] = figure(level, null, "soul_" + (2 + i), px, y, pz);
+                faces[i].setCustomName(net.minecraft.network.chat.Component.literal(names[i])); faces[i].setCustomNameVisible(true);
+            }
+            place(faces[i], px, y + Math.sin(a * 2) * 1.5, pz, (float) Math.toDegrees(Math.atan2(x - px, pz - z)), 20);
+        }
+    }
+
     // ------------------------------------------------------------------ the one that looks like you
     Mannequin self(ServerLevel level, ServerPlayer player, BlockPos at, float yaw) {
         if (self != null && !self.isRemoved() && self.level() == level) return self;
-        return self = figure(level, player, null, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw);
+        if (self != null) self.discard();
+        self = figure(level, player, null, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw);
+        self.setCustomName(net.minecraft.network.chat.Component.literal(player.getGameProfile().name()));
+        return self;
     }
-    /** It turns around, and it is not your face. */
-    void turnSelf(ServerPlayer player) {
+    /** It turns to face you, and then it comes. */
+    void approach(ServerPlayer player, double speed) {
         if (self == null) return;
-        dress(self, null, "soul_5"); face(self, player);
+        double dx = player.getX() - self.getX(), dz = player.getZ() - self.getZ(), far = Math.max(0.01, Math.hypot(dx, dz)), step = Math.min(speed, far);
+        double x = self.getX() + dx / far * step, z = self.getZ() + dz / far * step;
+        place(self, x, ground((ServerLevel) self.level(), x, z, self.getY()), z, self.getYRot(), self.getXRot()); face(self, player);
     }
     void clearSelf() { if (self != null) self.discard(); self = null; }
 
@@ -121,8 +156,8 @@ public final class Bodies {
     }
     void turnGiant(float yaw, float pitch) { if (giant != null) place(giant, giant.getX(), giant.getY(), giant.getZ(), yaw, pitch); }
     ReclaimerEntity giant() { return giant; }
-    void clearGiant() { if (giant != null) giant.discard(); giant = null; }
-    void clear() { souls.values().forEach(Entity::discard); souls.clear(); clearSelf(); clearGiant(); }
+    void clearGiant() { if (giant != null) giant.discard(); giant = null; for (int i = 0; i < 3; i++) { if (faces[i] != null) faces[i].discard(); faces[i] = null; } }
+    void clear() { souls.values().forEach(Entity::discard); souls.clear(); named.values().forEach(Entity::discard); named.clear(); clearSelf(); clearGiant(); }
 
     // ------------------------------------------------------------------ threads
     /** Keeps threads standing around a dead player. A cut thread is gone; others are always within reach. */

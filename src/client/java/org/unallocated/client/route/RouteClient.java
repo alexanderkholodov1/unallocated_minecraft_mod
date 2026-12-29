@@ -24,7 +24,7 @@ import org.unallocated.core.Act;
 import org.unallocated.core.network.CorePayloads.EffectPayload;
 import org.unallocated.route.ReadingTime;
 
-/** What the route draws on this screen: the objective that never leaves, the dead player's view, covers and scares. */
+/** What the route draws on this screen: the objective of a player who is lost, the dead player's view, covers and scares. */
 public final class RouteClient {
     private static CompoundTag objective = new CompoundTag();
     private static long shownAt, coverAt; private static int coverColor, coverIn, coverHold, coverOut;
@@ -74,7 +74,11 @@ public final class RouteClient {
     private static void effect(EffectPayload payload) {
         Minecraft client = Minecraft.getInstance(); CompoundTag data = payload.args();
         switch (payload.effectId()) {
-            case "route.objective" -> { if (!data.getStringOr("goal", "").equals(goal())) shownAt = System.nanoTime(); objective = data; }
+            case "route.objective" -> {
+                // It flashes when it first comes on screen and when what it says changes.
+                if (!data.getStringOr("goal", "").equals(goal()) || data.getIntOr("help", 0) != objective.getIntOr("help", 0)) shownAt = System.nanoTime();
+                objective = data;
+            }
             case "route.dead" -> setDead(data.getBooleanOr("on", false));
             case "route.cover" -> cover(data.getIntOr("color", 0), data.getIntOr("in", 1), data.getIntOr("hold", 5), data.getIntOr("out", 10));
             case "route.scare" -> { if (client.gui.screen() instanceof ChatScreen) client.gui.setScreen(null); cover(0x400000, 0, 3, 9); }
@@ -122,11 +126,12 @@ public final class RouteClient {
     /** Top left, and the chat ends under it. The text comes from the language file, the way from here. A console needs the height, so there the panel is wide and low. */
     private static Panel panel(GuiGraphicsExtractor g, Minecraft client) {
         String goal = goal(); if (goal.isEmpty()) return null;
-        Font font = client.font; int help = objective.getIntOr("help", 0), narrow = Math.min(210, g.guiWidth() / 3 + 20), width = dead ? Math.max(narrow, Math.min(320, g.guiWidth() - 200)) : narrow;
+        int help = objective.getIntOr("help", 0); if (help == 0 && !dead) return null; // nothing to read while the player is getting somewhere
+        Font font = client.font; int narrow = Math.min(210, g.guiWidth() / 3 + 20), width = dead ? Math.max(narrow, Math.min(320, g.guiWidth() - 200)) : narrow;
         List<Row> rows = new ArrayList<>();
         java.util.function.BiConsumer<Component, Integer> add = (text, color) -> { for (var line : font.split((FormattedText) text, width - 12)) rows.add(new Row(line, color)); };
         long age = (System.nanoTime() - shownAt) / 1_000_000;
-        add.accept(Component.translatable(goal), age < 2500 && age / 250 % 2 == 0 ? 0xFFFFFFFF : 0xFFFFE27A);
+        if (help > 0) add.accept(Component.translatable(goal), age < 2500 && age / 250 % 2 == 0 ? 0xFFFFFFFF : 0xFFFFE27A);
         int[] at = objective.getIntArray("at").orElse(new int[0]);
         if (at.length == 3) {
             double dx = at[0] + 0.5 - client.player.getX(), dz = at[2] + 0.5 - client.player.getZ(); int rest = objective.getIntOr("rest", 0);
@@ -137,10 +142,8 @@ public final class RouteClient {
             var text = Component.literal(height.turns() ? arrows[Math.floorMod((int) Math.round(turn / 45), 8)] + "  " : "");
             add.accept(text.append(Component.translatable("route.unallocated.metres" + height.key(), far)), 0xFF7FD6FF);
         }
-        for (int i = 1; i <= help; i++) add.accept(Component.translatable(goal + ".help" + i, Component.keybind("key.chat"), Component.keybind("key.use"), Component.keybind("key.sneak")), 0xFFC8C4BB);
-        if (!command().isEmpty() && help > 0) add.accept(Component.translatable("route.unallocated.type", Component.keybind("key.chat"), Component.literal(command()).withColor(0xFFFF55)), 0xFFC8C4BB);
-        var facts = objective.getListOrEmpty("facts");
-        for (int i = 0; i < facts.size(); i++) add.accept(Component.translatable("fact.unallocated." + facts.getStringOr(i, "")), 0xFF9BE39B);
+        for (int i = 1; i < help; i++) add.accept(Component.translatable(goal + ".help" + i, Component.keybind("key.chat"), Component.keybind("key.use"), Component.keybind("key.sneak")), 0xFFC8C4BB);
+        if (!command().isEmpty()) add.accept(Component.translatable("route.unallocated.type", Component.keybind("key.chat"), Component.literal(command()).withColor(0xFFFF55)), 0xFFC8C4BB);
         if (dead) add.accept(Component.translatable(objective.getBooleanOr("locked", false) ? "puppet.unallocated.no_return" : "puppet.unallocated.revive_hint"), 0xFFE07070);
         int longest = rows.stream().mapToInt(row -> font.width(row.text)).max().orElse(0);
         return new Panel(rows, fighting() ? 24 : 4, dead ? Math.min(width, longest + 13) : width);

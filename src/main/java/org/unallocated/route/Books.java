@@ -13,7 +13,9 @@ import net.minecraft.world.item.component.WrittenBookContent;
 /** Everything written on paper. Pages are language keys, so each player reads them in their own language. */
 public final class Books {
     private Books() {}
-    public static ItemStack diary() { return book("Noor", "Noor", "book.unallocated.diary.", 5); }
+    public static ItemStack diary() { return book("Noor", "Noor", "book.unallocated.diary.", 3); }
+    public static ItemStack kai() { return book("Kai", "Kai", "book.unallocated.kai.", 3); }
+    public static ItemStack zuri() { return book("Zuri", "Zuri", "book.unallocated.zuri.", 2); }
     static ItemStack book(String title, String author, String key, int pages) {
         ItemStack stack = new ItemStack(Items.WRITTEN_BOOK);
         List<Filterable<Component>> text = IntStream.range(0, pages).<Filterable<Component>>mapToObj(i -> Filterable.passThrough(Component.translatable(key + i))).toList();

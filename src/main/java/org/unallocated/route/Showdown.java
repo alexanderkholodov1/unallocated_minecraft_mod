@@ -55,7 +55,7 @@ final class Showdown {
         double a = random.nextDouble() * Math.PI * 2; gather(p);
         BlockPos plaza = s.place("plaza"); s.x = plaza.getX() + Math.cos(a) * 24; s.z = plaza.getZ() + Math.sin(a) * 24; s.y = plaza.getY() + 46;
         enter(Fight.LANDING);
-        Say.title(p, Component.literal("RECLAIMER").withColor(Say.RED), Component.empty(), 60); // the rest goes in the chat: a second line would lie over what ps has just answered
+        Say.title(p, Component.literal(s.knows(RouteState.NOOR) ? "RECLAIMER" : "reclaim").withColor(Say.RED), Component.empty(), 60); // the rest goes in the chat: a second line would lie over what ps has just answered
         Say.line(p, "fight.unallocated.typing", Say.RED); Say.line(p, "fight.unallocated.comes", Say.RED); AudioSounds.play(p, "threads", p.position());
         Say.sound(world(), p.blockPosition().above(20), UnallocatedContent.RECLAIMER_ROAR, 4, 0.5F);
     }
@@ -87,15 +87,16 @@ final class Showdown {
         Say.sound(world(), BlockPos.containing(s.x, s.y + 4, s.z), UnallocatedContent.RECLAIMER_CLICK, 3, 0.3F);
         for (ServerPlayer each : route.dead()) { AudioSounds.stop(each); each.removeEffect(MobEffects.DARKNESS); Say.untitle(each); Say.line(each, "fight.unallocated.stopped.under", Say.YELLOW); choices(each); } // nothing in the middle of the screen: there are two lines to read and one to type
     }
+    /** The two ways out, by what each one means: the number and the name are what was read in its files. */
     void choices(ServerPlayer p) {
         Say.line(p, "fight.unallocated.choose", Say.WHITE);
-        p.sendSystemMessage(Component.literal("  set success_threshold 0.82").withColor(Say.GREEN)); Say.line(p, "fight.unallocated.choose.complete", Say.GREY);
-        p.sendSystemMessage(Component.literal("  echo reclaimer >> dataset").withColor(Say.RED)); Say.line(p, "fight.unallocated.choose.poison", Say.GREY);
+        Say.line(p, "fight.unallocated.choose.complete", Say.GREEN);
+        Say.line(p, "fight.unallocated.choose.poison", Say.RED);
     }
     /** Either answer, however it is written. */
     boolean answer(ServerPlayer p, String line) {
-        if (line.matches("(.*[^\\d])?0?[.,]82([^\\d].*)?")) { enter(Fight.COMPLETE); Say.raw(p, "success_threshold = 0.82", Say.GREEN); }
-        else if (java.util.Arrays.stream(line.split("[^a-z]+")).anyMatch(w -> w.length() >= 8 && Console.distance(w, "reclaimer") <= 2)) { enter(Fight.POISON); Say.raw(p, "dataset << reclaimer", Say.RED); }
+        if (line.matches("(.*\\D)?82(\\D.*)?")) { enter(Fight.COMPLETE); Say.raw(p, "1 >> 82", Say.GREEN); }
+        else if (java.util.Arrays.stream(line.split("[^a-z]+")).anyMatch(w -> w.length() >= 8 && Console.distance(w, "reclaimer") <= 2)) { enter(Fight.POISON); Say.raw(p, "registro << reclaimer", Say.RED); }
         else return false;
         closeBar(); return true;
     }
@@ -131,6 +132,7 @@ final class Showdown {
     private void body() {
         var giant = route.bodies.giant(world(), s.x, s.y, s.z, SIZE); ServerPlayer near = (ServerPlayer) world().getNearestPlayer(giant, 120);
         if (near != null) Bodies.face(giant, near);
+        route.bodies.faces(world(), s.x, s.y + SIZE * 1.7, s.z, clock);
     }
 
     private void hunt(ServerPlayer p, List<ServerPlayer> prey) {
@@ -169,7 +171,7 @@ final class Showdown {
         Say.scare(p); Say.cover(p, 0x300000, 1, 16, 16);
         BlockPos plaza = s.place("plaza"); double a = random.nextDouble() * Math.PI * 2;
         s.x = plaza.getX() + Math.cos(a) * 27; s.z = plaza.getZ() + Math.sin(a) * 27; s.y = floor(); toSquare(p); body();
-        Say.line(p, s.fight == Fight.HELD ? "fight.unallocated.captured.time" : "fight.unallocated.captured", Say.RED); Console.suggest(route, p, route.traveler(p));
+        Say.line(p, s.fight == Fight.HELD ? "fight.unallocated.captured.time" : "fight.unallocated.captured", Say.RED); Console.suggest(route, p);
     }
     /** The world comes down around the square, never in it, and never the two towers. */
     private void crumble() {
@@ -218,7 +220,7 @@ final class Showdown {
 
     // ------------------------------------------------------------------ the three endings
     private static void speak(List<ServerPlayer> players, int color, String key) { for (ServerPlayer p : players) p.sendSystemMessage(Component.literal("<Reclaimer> ").append(Component.translatable(key)).withColor(color)); }
-    private static final int[] FREED = {40, 110, 180, 250, 320}, AFTER = {520, 570, 620};
+    private static final int[] FREED = {40, 120, 200, 280}, AFTER = {620, 680};
     private void complete(List<ServerPlayer> players) {
         int t = s.ticks;
         for (int i = 0; i < FREED.length; i++) if (t == FREED[i]) speak(players, Say.WHITE, "scene.unallocated.complete." + i);
@@ -234,15 +236,18 @@ final class Showdown {
         if (t == 405) {
             route.bodies.clear(); Bodies.clearThreads(world()); BlockPos spawn = s.place("spawn"); var server = world().getServer();
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "time set 23200");
-            for (ServerPlayer p : players) { route.wake(p); Welcome.sidebar(server, p, false); Say.move(p, server.overworld(), spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, -90, 0); }
+            for (ServerPlayer p : players) { route.wake(p); Say.move(p, server.overworld(), spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, -90, 0); }
         }
         if (t == 430) for (ServerPlayer p : players) {
             p.level().playSound(null, p.blockPosition(), SoundEvents.MUSIC_DISC_CAT.value(), net.minecraft.sounds.SoundSource.RECORDS, 4, 1);
-            Say.title(p, Component.literal("ValleCraft Network"), Component.translatable("scene.unallocated.dawn"), 70);
-            for (String name : List.of("Kai", "Zuri", "Noor")) { org.unallocated.route.FakeRoster.remove(p, name); p.sendSystemMessage(Component.translatable("multiplayer.player.left", name).withColor(Say.YELLOW)); }
-            Welcome.alone(p.level().getServer());
+            Say.title(p, Component.translatable("scene.unallocated.dawn"), Component.empty(), 50);
         }
-        if (t == 760) route.finish(players, "COMPLETE");
+        // Your friends go one by one.
+        String[] friends = {"Kai", "Zuri", "Noor"};
+        for (int i = 0; i < friends.length; i++) if (t == 470 + i * 45) for (ServerPlayer p : players) {
+            FakeRoster.remove(p, friends[i]); p.sendSystemMessage(Component.translatable("multiplayer.player.left", friends[i]).withColor(Say.YELLOW));
+        }
+        if (t == 780) route.finish(players, "COMPLETE");
     }
     private void poison(List<ServerPlayer> players) {
         int t = s.ticks;
@@ -264,10 +269,10 @@ final class Showdown {
             if (t % 9 == 0) world().sendParticles(new DustParticleOptions(0x8A1020, 1.5F), giant.getX(), 203, giant.getZ(), 20, 1.5, 2, 1.5, 0.05);
             if (t % 13 == 0) Say.sound(world(), giant.blockPosition(), random.nextBoolean() ? UnallocatedContent.RECLAIMER_CLICK : UnallocatedContent.RECLAIMER_WHISPER, 1.6F, 0.5F + random.nextFloat());
         }
-        for (int i = 0; i < 6; i++) if (t == 120 + i * 45) for (ServerPlayer p : players) Say.line(p, "scene.unallocated.poison.log." + i, Say.GREY);
-        for (int i = 0; i < 11; i++) if (t == 400 + i * 58) speak(players, Say.RED, "scene.unallocated.poison." + i);
-        if (t == 1070) for (ServerPlayer p : players) Say.cover(p, 0xFFFFFF, 40, 40, 1);
-        if (t == 1110) route.finish(players, "POISON");
+        for (int i = 0; i < 4; i++) if (t == 130 + i * 65) for (ServerPlayer p : players) Say.line(p, "scene.unallocated.poison.log." + i, Say.GREY);
+        for (int i = 0; i < 3; i++) if (t == 430 + i * 100) speak(players, Say.RED, "scene.unallocated.poison." + i);
+        if (t == 760) for (ServerPlayer p : players) Say.cover(p, 0xFFFFFF, 40, 40, 1);
+        if (t == 800) route.finish(players, "POISON");
     }
     private void consumed(List<ServerPlayer> players) {
         int t = s.ticks; ServerPlayer p = players.stream().filter(q -> q.level() == world()).findFirst().orElse(null); if (p == null) return;

@@ -11,11 +11,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
- * Before the world: who you are and why you are joining (LORE 3, three arrivals drawn per copy), told slowly on black,
- * then the server as it appears in a multiplayer list. A player who knows nothing about the mod gets the context here.
+ * Before the world: whose server it is and why you are joining (Noor's message), told slowly on black, then the server
+ * as it appears in a multiplayer list. A player who knows nothing about the mod gets the context here.
  */
 public final class IntroScreen extends Screen {
-    public static final List<String> ARRIVALS = List.of("explorer", "former", "invited");
+    public static final List<String> ARRIVALS = List.of("message");
     private static final int CARDS = 4;
     private static final int CHARS_PER_TICK = 2;
     private final String arrival;
@@ -104,7 +104,7 @@ public final class IntroScreen extends Screen {
         }
     }
 
-    /** One row of a multiplayer list, as the abandoned server shows itself: 0/500, yet names on hover. */
+    /** The friends' server as a multiplayer list shows it: three of the four are on it. */
     private void serverRow(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         int w = Math.min(305, width - 40);
         int left = (width - w) / 2;
@@ -114,10 +114,10 @@ public final class IntroScreen extends Screen {
         graphics.fill(left, top, left + 32, top + 32, 0xFF3C5A2E);
         graphics.fill(left + 6, top + 6, left + 26, top + 26, 0xFF5C8A3F);
         graphics.fill(left + 12, top + 12, left + 20, top + 20, 0xFF2A1A12);
-        graphics.text(font, Component.literal("ValleCraft Network"), left + 36, top + 1, 0xFFFFFFFF, false);
+        graphics.text(font, Component.literal("ValleCraft"), left + 36, top + 1, 0xFFFFFFFF, false);
         graphics.text(font, Component.translatable("intro.unallocated.motd.0"), left + 36, top + 12, 0xFFAAAAAA, false);
         graphics.text(font, Component.translatable("intro.unallocated.motd.1"), left + 36, top + 22, 0xFF7F7F7F, false);
-        Component count = Component.literal("0/500");
+        Component count = Component.literal("3/8");
         int countX = left + w - font.width(count) - 14;
         graphics.text(font, count, countX, top + 1, 0xFFAAAAAA, false);
         for (int bar = 0; bar < 5; bar++) {
@@ -127,8 +127,8 @@ public final class IntroScreen extends Screen {
         graphics.text(font, Component.literal("26.3"), left + w - font.width("26.3"), top + 22, 0xFF7F7F7F, false);
         if (mouseX >= countX && mouseX <= countX + font.width(count) && mouseY >= top && mouseY <= top + 10) {
             int y = mouseY + 12;
-            graphics.fill(mouseX + 6, y - 2, mouseX + 70, y + 7 * 10 + 1, 0xF0100010);
-            for (String name : List.of("Kai", "Noor", "Efe", "Makena", "Zuri", "Sunny", "Ari")) {
+            graphics.fill(mouseX + 6, y - 2, mouseX + 70, y + 3 * 10 + 1, 0xF0100010);
+            for (String name : List.of("Kai", "Zuri", "Noor")) {
                 graphics.text(font, Component.literal(name), mouseX + 9, y, 0xFFAAAAAA, false);
                 y += 10;
             }

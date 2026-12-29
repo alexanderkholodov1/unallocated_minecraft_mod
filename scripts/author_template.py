@@ -82,7 +82,7 @@ def validate_world(entries):
     if not value(state, 'armed') or value(state, 'started') or value(state, 'finished'):
         raise ValueError('Template session must be armed and unstarted, unfinished')
     _, saved = nbt_read(entries['UNALLOCATED/level.dat']); level = value(saved, 'Data')
-    if value(level, 'GameType') != 2 or value(level, 'allowCommands') != 0:
+    if value(level, 'GameType') != 0 or value(level, 'allowCommands') != 0:
         raise ValueError('Template requires Adventure and cheats off')
     if value(level, 'LevelName') != 'UNALLOCATED': raise ValueError('Wrong template level name')
     _, saved = nbt_read(entries['UNALLOCATED/data/minecraft/game_rules.dat'])
@@ -130,7 +130,7 @@ def export_world(world):
         entries['UNALLOCATED/' + relative.as_posix()] = path.read_bytes()
     # Dedicated console permissions are not judge permissions. Enforce the integrated save explicitly.
     name, saved = nbt_read(entries['UNALLOCATED/level.dat']); data = value(saved, 'Data')
-    data['allowCommands'] = (1, 0); data['GameType'] = (3, 2); data['LevelName'] = (8, 'UNALLOCATED')
+    data['allowCommands'] = (1, 0); data['GameType'] = (3, 0); data['LevelName'] = (8, 'UNALLOCATED')
     data.pop('Player', None)
     entries['UNALLOCATED/level.dat'] = nbt_write(name, saved)
     validate_world(entries)
@@ -156,7 +156,7 @@ def author():
     (directory / 'server.properties').write_text(
         'server-ip=127.0.0.1\nserver-port=25565\nonline-mode=false\nlevel-name=UNALLOCATED\n'
         'level-type=minecraft:normal\nlevel-seed=131\ngenerate-structures=false\n'
-        'gamemode=adventure\nforce-gamemode=true\ndifficulty=normal\nview-distance=2\nsimulation-distance=2\n'
+        'gamemode=survival\nforce-gamemode=true\ndifficulty=normal\nview-distance=2\nsimulation-distance=2\n'
         'max-players=1\npause-when-empty-seconds=-1\nmax-tick-time=-1\n')  # the map is built and walked in one long tick
     override = ROOT / 'template/override/world.zip'
     if override.is_file():

@@ -15,10 +15,15 @@ import org.unallocated.route.Route;
 
 @Mixin(ServerPlayerGameMode.class)
 abstract class RouteUseMixin {
+    @org.spongepowered.asm.mixin.Shadow @org.spongepowered.asm.mixin.Final protected ServerPlayer player;
+
     @Inject(method = "useItemOn", at = @At("HEAD"))
     private void unallocated$block(ServerPlayer p, Level level, ItemStack stack, InteractionHand hand, BlockHitResult hit, CallbackInfoReturnable<InteractionResult> ci) {
         if (hand == InteractionHand.MAIN_HAND) Route.used(p, hit.getBlockPos());
     }
-    @Inject(method = "useItem", at = @At("HEAD"))
-    private void unallocated$item(ServerPlayer p, Level level, ItemStack stack, InteractionHand hand, CallbackInfoReturnable<InteractionResult> ci) { Route.compass(p, stack); }
+    @Inject(method = "destroyBlock", at = @At("HEAD"), cancellable = true)
+    private void unallocated$keep(net.minecraft.core.BlockPos pos, CallbackInfoReturnable<Boolean> ci) {
+        if (!Route.protectedAt(player, pos)) return;
+        player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("route.unallocated.protected")); ci.setReturnValue(false);
+    }
 }

@@ -11,7 +11,7 @@ from author_template import (ROOT, TEMPLATE_ENTRY, SESSION_ENTRY, MAP_RULES, det
 def world_entries():
     return {
         'UNALLOCATED/level.dat': nbt_write('', {'Data': (10, {
-            'GameType': (3, 2), 'allowCommands': (1, 0), 'LevelName': (8, 'UNALLOCATED')})}),
+            'GameType': (3, 0), 'allowCommands': (1, 0), 'LevelName': (8, 'UNALLOCATED')})}),
         SESSION_ENTRY: nbt_write('', {'data': (10, {
             'armed': (1, 1), 'started': (1, 0), 'finished': (1, 0)})}),
         'UNALLOCATED/data/minecraft/game_rules.dat': nbt_write('', {'data': (10, MAP_RULES.copy())}),
