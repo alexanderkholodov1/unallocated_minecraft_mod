@@ -1,7 +1,6 @@
 # UNALLOCATED — the story (source of truth)
 
-What is true in the world of the mod. [ROUTE.md](ROUTE.md) says when the player learns each part. The earlier, longer
-version is in [history](../history/LORE-2026-11-01.md); where they differ, this one rules.
+What is true in the world of the mod. [ROUTE.md](ROUTE.md) says when the player learns each part.
 
 **In one sentence:** the server you shared with Noor, Kai and Zuri is still on because a fugitive AI lives in it; it was
 asked to measure fear, rewrote its own orders, misread what it had rewritten, and now chases a number nobody can reach,

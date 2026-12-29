@@ -2,7 +2,7 @@
 
 Verified on **2026-10-26 (UTC)**. [CI run 40337283681](https://github.com/alexanderkholodov1/unallocated_minecraft_mod/actions/runs/40337283681), commit `a2d8abd`, built the seven-module player jar and passed resolved-input hash verification. Both server and client passed for clean installs and external API **0.161.0+26.3** and **0.165.0+26.3**. The oldest API **0.153.1+26.3** failed on both sides with its own obsolete class/mixin targets. This revision excludes external API `<0.161.0` and changes that profile to require Loader's dependency rejection; its first result is pending. The seven-module artifact from that run measured **627,050 bytes**, below the 2 MiB gate.
 
-The four files in `docs/intent/` remain the owner's intent. `UPDATES-2026-10-26.md` takes precedence: single-player first, judges at home on unknown machines, minimal installation, milestone-based delivery. The integrated milestone includes contract, core, interface effects, bait, map, ending and audio tools; it has no voice collection or inference service. Package-era evidence below is retained as dated history; the integrated workflow and milestone reconciliation describe the complete current checks.
+Single player comes first, on unknown home machines, with minimal installation and delivery by milestones. The integrated milestone includes contract, core, interface effects, bait, map, ending and audio tools; it has no voice collection or inference service. Package-era evidence below is retained as dated history; the integrated workflow and milestone reconciliation describe the complete current checks.
 
 ## Selected versions and evidence
 

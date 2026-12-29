@@ -2,7 +2,7 @@
 
 # Story runtime v1
 
-Author JSON according to `docs/plan/milestones.md` §6. The shipped neutral chapter has a
+Chapters are authored as JSON. The shipped neutral chapter has a
 420-second budget and uses the existing SERVER_CLOSED farewell. Invalid data logs each
 `UNALLOCATED story invalid file#pointer: [rule] message` and leaves content-free core acts.
 The Java loader rejects duplicate JSON keys and parses vanilla commands at SERVER_STARTED

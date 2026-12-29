@@ -1,21 +1,14 @@
 # The spyglass bait (work package v0.1.5; plan v0.1.8)
 
-The owner's words it implements:
-
-- Brainstorm, "Detalles": "cada vez que usas el catalejo (nativo de Minecraft) a la distancia, la figura-cebo está un
-  poco más cerca. Es un cebo lejano con propósito."
-- Plan 4.3, step 5: "un cebo lejano, asemejandose a tu amigo o a ti, se aleja, llamando asi tu atencion e invitandolo
-  a seguir (Reclaimer lo hace como un anglerfish). Detalle: catalejo, cada vez que lo usas la figura está un poco más
-  cerca (sin moverse entre intentos) hasta un screamer estando demasiado cerca."
-- Plan 3.3, "Artefactos": "El Reclaimer los puede usar de **cebo** (anglerfish)"; "g1 casi perfectos y parecidos al
-  jugador original (los más inquietantes)".
+A far figure draws the player on: each look through the spyglass finds it a little nearer, without ever being seen
+to move, until a look from too near ends in a screamer. What was asked of it is in the private knowledge base.
 
 ## What the player experiences
 
-1. **It appears out of view.** A beat (or the director) starts it; after an optional delay ("en un momento inesperado")
+1. **It appears out of view.** A beat (or the director) starts it; after an optional delay (at an unexpected moment)
    the figure is placed beside or behind the player, so it is *discovered*, never spawned in front of them. It prefers
    higher ground: a person-shaped silhouette against the sky, about 90 blocks away.
-2. **It is you, slightly wrong** (the owner's g1 artefact). A vanilla mannequin wearing the player's own profile:
+2. **It is you, slightly wrong** (a first-generation artefact). A vanilla mannequin wearing the player's own profile:
    their skin, mirrored (it holds its spyglass in the other hand, like a reflection), 6 % too tall, no name tag. It is
    always looking back at the player **through its own spyglass**: from far away the raised arm reads as "someone is
    watching me with a spyglass", which teaches the mechanic without a single line of text.
@@ -36,7 +29,7 @@ How it behaves when the player does something else:
 
 | Player does | Bait does |
 | --- | --- |
-| Walks toward it | It keeps its distance: while unseen it recedes along the same bearing (or toward the `lure` point, where it finally waits). "Invitandolo a seguir": a speck that leads. |
+| Walks toward it | It keeps its distance: while unseen it recedes along the same bearing (or toward the `lure` point, where it finally waits). A speck that leads. |
 | Stares and walks up to it without looking away | Never moves; once closer than the last distance it is "too close", and the next steady look is the screamer. |
 | Walks away | It follows, unseen, and is there at the same distance when they look back. |
 | Looks away / lowers the spyglass | That is when it moves (one step per counted use). |

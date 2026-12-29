@@ -87,7 +87,7 @@ If a version or dependency error appears, check that the profile uses **exactly 
 
 The editable text and the proposed lore winks are in [Appendix C — The contract](docs/plan/CONTRACT-TEXT.md). The list distinguishes the acceptance record from other planned uses. This integration keeps the effect and audio tools; it adds no microphone, voice cloning or inference service.
 
-Perception changes to sensitivity/FOV/darkness live only in memory and end when you quit or restart; they never write `options.txt`. Sounds respect the volume and mute chosen by the player. Human testing at home and the complete 10-to-15-minute narrative experience are still pending. The owner's answers about real options and audio resources are kept unchanged in [DECISIONS.md](docs/plan/DECISIONS.md).
+Perception changes to sensitivity/FOV/darkness live only in memory and end when you quit or restart; they never write `options.txt`. Sounds respect the volume and mute chosen by the player. Human testing at home and the complete 10-to-15-minute narrative experience are still pending.
 
 ## Original content and credits
 
@@ -124,7 +124,7 @@ Successful clean jobs upload `unallocated-<commit SHA>` containing the JAR, its 
 
 Common sources live in `src/main/java/org/unallocated`; client sources in `src/client/java/org/unallocated/client`. Language files are in `src/main/resources/assets/unallocated/lang/` (`en_us.json` plus the same Spanish text in every `es_*.json`). Non-remapping Loom uses ordinary `implementation`, without a mappings dependency or `remapJar`. The reviewed module lock in `fabric-api-modules.json` drives inclusion and generated dependencies. `scripts/verify_jar.py` checks exact nested files, resolved-input hashes, module identities, dependency ranges/conflicts, licenses, Java 25 entrypoints, all mixin configurations, absence of helper code and a 6 MiB budget. The final artifact receives its own SHA-256. Toolchain sources and installation details remain in [TOOLCHAIN.md](docs/plan/TOOLCHAIN.md).
 
-Package APIs and review notes: [core](docs/core/INTEGRATION.md), [contract](docs/plan/CONTRACT-TEXT.md), [interface](docs/plan/INTERFACE.md), [bait](docs/plan/SPYGLASS-BAIT.md), [map](docs/map/INTEGRATION.md), [ending](docs/ending/INTEGRATION.md), [audio](docs/audio/AUDIO.md), and [milestone reconciliation](docs/integration/MILESTONE-v0.1.0.md). The design is in [docs/design/DESIGN.md](docs/design/DESIGN.md), which says which documents are current; the ones that are not are in [docs/history/](docs/history/). The owner's chat words are in [docs/intent/PALABRAS-DEL-DUENO.md](docs/intent/PALABRAS-DEL-DUENO.md) (English alongside). Lead and dispatch records are in [docs/process/](docs/process/).
+Package APIs and review notes: [core](docs/core/INTEGRATION.md), [contract](docs/plan/CONTRACT-TEXT.md), [interface](docs/plan/INTERFACE.md), [bait](docs/plan/SPYGLASS-BAIT.md), [map](docs/map/INTEGRATION.md), [ending](docs/ending/INTEGRATION.md), [audio](docs/audio/AUDIO.md), and [milestone reconciliation](docs/integration/MILESTONE-v0.1.0.md). The design is in [docs/design/DESIGN.md](docs/design/DESIGN.md), which says which documents are current. Older designs, plans and records, and the owner's own words, are kept in the private knowledge base.
 
 Original repository description (preserved):
 

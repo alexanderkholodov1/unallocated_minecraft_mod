@@ -1,7 +1,6 @@
 # Appendix C — The contract
 
-Status: agent draft for the owner's review. Based on "Strong ideas" and "What to do" from the brainstorm, sections
-3.6 and 6 of the owner's plan, and his updates of 26 October. This build adds the contract to the technical base; it
+Status: agent draft for the owner's review. This build adds the contract to the technical base; it
 does not yet implement the map or its scares. It requires no voice, no external services and no Fabric API.
 
 ## Editing the text in one place

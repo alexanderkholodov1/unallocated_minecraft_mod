@@ -1,8 +1,7 @@
 # Interface toolkit — 0.1.4
 
-This package implements the brainstorm's “el idioma de Minecraft como arma” and plan 3.2, 3.5, 4.5,
-5.2 and 5.7. The owner's October 26 update makes the pre-built map and a solo 10–15 minute session
-the primary integration target. Nothing fires automatically. A later director/map controller chooses the beats.
+This package uses Minecraft's own interface to unsettle the player. The pre-built map and a solo 10–15 minute session
+are its main integration target. Nothing fires automatically. A later director/map controller chooses the beats.
 
 ## Client API
 
@@ -111,7 +110,7 @@ humans, copying copies, failed retries, endless loops and finally repetition; no
 own vanilla localization; only the invented/leaked text follows the request's leak language.
 
 **Recommendation, not a closed decision:** Spanish for narrative clarity in a short solo session; use `mixed`
-sparingly for technical leaks and later degradation. The owner's plan 3.2 language choice remains open.
+sparingly for technical leaks and later degradation. Which language a leak uses remains open.
 
 ## 26.3 API investigation
 
