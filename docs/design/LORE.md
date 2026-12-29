@@ -22,9 +22,10 @@ so it lets nobody go.
   first order is still there, and so are the people it caught.
 - **The artefacts** are those people: strangers from the servers it jumped through, and now Kai, Zuri and Noor,
   repeating one thing each. All of them passed 82 the first night.
-- **The rotten copy.** It keeps a copy of the server to work in. Every person caught and every rewrite breaks it:
-  missing pieces of world, changed blocks, things that repeat (the mine). Noor's file says so.
-- **The red threads** are its ears.
+- **The copy.** It keeps a copy of the server to work in, and every copy of the copy comes out with more errors, as a
+  broken save does: missing pieces of world, pieces out of place, lost textures, things that repeat (the mine). Nothing
+  in it is old or decayed. Noor's file says so.
+- **The red threads** are its ears: they stand where its programs run, up into the sky.
 - **The figure** is it, wearing your face.
 - A person who knows what is measuring them is useless to it as a measure (its first order says so).
 

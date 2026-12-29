@@ -20,6 +20,8 @@ it: things they see and read are.
 - No screen holds more than a few lines.
 - Every death has someone visible who kills.
 - No soft locks. The console never needs knowledge from outside the game.
+- Books lie on tables or in chests and are picked up; nothing is read from a lectern. There is one copy of each.
+- Nothing in the town is left lying for no reason: no beds in the open, no open stores.
 - The town, the mine and the rotten copy cannot be broken or built in. The game is survival. The one thing that can be
   put down is a candle, to mark the way; in the repeating stretch of the mine it appears in every copy.
 - What each of the two choices will do is read before choosing, in Noor's file and again beside the choice.
@@ -28,12 +30,12 @@ it: things they see and read are.
 
 | # | Step | What happens | Goal, shown only when lost |
 |---|------|--------------|----------------------------|
-| 0 | Agreement and message | The data agreement; Noor's message on four cards; the friends' server in the list | — |
-| 1 | `ROAD` | The town the four friends built. Three of them are "online"; nobody is there. Now and then steps go past behind, and nobody is there | Find Noor's house |
-| 2 | `DIARY` | Noor's short diary. Kai's house and Zuri's house each hold one find; the player's own holds the note that says why the server is still on; Noor's chest holds her spare candles | Read Noor's diary |
-| 3 | (no step) | A figure far off, in several places; through the spyglass it is nearer; the third look, it is on you, with your face | — |
-| 4 | `MINE`, `END` | The mine; the same candles again; the floor opens | Go down the mine |
-| 5 | `OUT`, `WHO` | The same town, rotten. Kai digs and repeats one sentence; Zuri calls for him; Noor stands behind her own house, about to go. Your double stands in the road, turns, comes and kills you | Get out / find your friends |
+| 0 | Agreement and message | The data agreement, one button, a line that leaks through it; Noor's message on three cards; the friends' server in the list | — |
+| 1 | `ROAD` | The town the four friends built: houses to enter with their things, two towers, farms with animals, a trail of meat into the arena, three stones that take candles. Three of them are "online"; nobody is there. Steps go past behind | Find Noor's house |
+| 2 | `DIARY` | Noor's short diary, on her table. A book on a table in each other house; the player's own says why the server is still on; Noor's chest holds her spare candles. Inside a friend's house, once, a face at the window | Read Noor's diary |
+| 3 | (no step) | Only after the diary, away from her house: a figure far off among trees, somewhere else each time; through the spyglass it is nearer; the third look, it is on you, with your face | — |
+| 4 | `MINE`, `END` | Lit candles lead from Noor's back door; the shared mine; the same candles again, and one more behind; the floor opens and closes over you | Go down the mine |
+| 5 | `OUT`, `WHO` | The same town, badly copied: squares of world missing or out of place, lost textures, ground that changes behind you. Kai digs and repeats one sentence; Zuri calls for him; Noor stands behind her own house, about to go. Your double stands in the road, turns, comes and kills you | Get out / find your friends |
 | 6 | death screen | The ordinary death menu, plus one button that looks like a fault: «De acuerdo». Respawn brings you back to life; the odd button leaves you dead | — |
 | 7 | `RETURN` (alive again) | A bed: the double is there when you close your eyes | Sleep in a bed |
 | 8 | `FILES` (dead) | The chat answers. `help`, then four numbered files: what it is, its three orders, its records, Noor's note | Type in the chat / read the files |

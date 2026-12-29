@@ -60,6 +60,7 @@ public final class Route {
     private static final Map<MinecraftServer, Route> SERVERS = new IdentityHashMap<>();
     private static final double STRETCH_TOP = MineShape.START_Y + 9;
     final MinecraftServer server; final RouteState state; final Bodies bodies = new Bodies(); final Showdown fight;
+    private final java.util.Set<java.util.UUID> here = new java.util.HashSet<>();
     private final List<BlockPos> souls = new ArrayList<>(); private int time, due, summoned; private @Nullable Way way;
 
     private Route(MinecraftServer server) {
@@ -207,6 +208,8 @@ public final class Route {
         CompoundTag tag = new CompoundTag(); tag.putBoolean("on", t.dead); Say.effect(p, "dead", tag, 0); AudioSounds.play(p, "ambient", p.position()); t.taken = t.crack = -1; t.settle = 0; t.stalked = false;
         org.unallocated.route.FakeRoster.frame(p); for (String name : List.of("Kai", "Zuri", "Noor")) if (state.fight != Fight.COMPLETE) org.unallocated.route.FakeRoster.add(p, name, 40 + name.length() * 23);
         name(state.places.get("you.sign"), p.getGameProfile().name());
+        // Coming back to an unfinished visit: the program knows who this is.
+        if (here.add(p.getUUID()) && (t.diary || t.deaths > 0) && state.fight == Fight.NONE) Say.line(p, "route.unallocated.again", Say.RED);
         if (!t.away && t.deaths == 0 && !t.fell && !t.diary) { Welcome.first(p); t.welcome = time + 160; }
         if (t.dead) {
             shears(p); if (state.fight == Fight.NONE) Say.line(p, "route.unallocated.console", Say.WHITE); else fight.toSquare(p);
