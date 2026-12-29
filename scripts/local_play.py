@@ -27,11 +27,13 @@ def run(command, **extra):
     subprocess.run(command, cwd=ROOT, check=True, **extra)
 
 
-def start(gradle, ending, extra):
+def start(gradle, ending, extra, saves):
     folder = ROOT / f'.tmp/smoke/client-{ending}'
     shutil.rmtree(folder, ignore_errors=True)
     (folder / 'unallocated').mkdir(parents=True)
     (folder / 'unallocated/contract.properties').write_text(RECEIPT, encoding='utf-8')
+    if saves:  # worlds an earlier version left behind, copied: the game must start a new one and leave these alone
+        shutil.copytree(saves, folder / 'saves')
     log = open(folder / 'run.log', 'w', encoding='utf-8')
     return subprocess.Popen(gradle + ['runClientSmoke', '-x', 'jar', '-x', 'downloadAssets', '-PcontractSmokePhase=route',
                                       f'-ProuteEndings={ending}', f'-PsmokeRun={ending}'] + extra, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
@@ -59,6 +61,7 @@ def main():
     parser.add_argument('--hidden', action='store_true', help='never show the game windows')
     parser.add_argument('--lang', help='the language the game is played in, such as es_ec')
     parser.add_argument('--screen', help='window and interface scale, such as 1707x960@2')
+    parser.add_argument('--saves', help='a saves folder to start the game with, copied')
     args = parser.parse_args()
     if not os.environ.get('JAVA_HOME'):
         sys.exit('Set JAVA_HOME to a Java 25 JDK first')
@@ -72,7 +75,7 @@ def main():
     extra = (['-PsmokeHidden'] if args.hidden else []) + ([f'-PsmokeLang={args.lang}'] if args.lang else []) + ([f'-PsmokeScreen={args.screen}'] if args.screen else [])
     pending = {ending: 0 for ending in args.ending or ENDINGS}
     while pending:
-        games = {ending: start(gradle, ending, extra) for ending in pending}
+        games = {ending: start(gradle, ending, extra, args.saves) for ending in pending}
         again = {}
         for ending, game in games.items():
             code = finish(ending, game); folder = ROOT / f'.tmp/smoke/client-{ending}'

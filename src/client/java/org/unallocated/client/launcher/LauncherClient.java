@@ -43,6 +43,13 @@ public final class LauncherClient {
             .getCompoundOrEmpty("data");
     }
 
+    /** Which story a copy was made for: a new date whenever an older save could no longer be played to its end. */
+    private static final String STORY = "2026-12-29", STORY_FILE = "unallocated-story.txt";
+    private static boolean current(Path world) {
+        try { return Files.readString(world.resolve(STORY_FILE)).strip().equals(STORY); }
+        catch (IOException exception) { return false; }
+    }
+
     private static Path unfinished(Path saves) throws IOException {
         if (!Files.isDirectory(saves)) return null;
         List<Path> worlds;
@@ -54,7 +61,7 @@ public final class LauncherClient {
         for (Path world : worlds) {
             try {
                 var state = readSession(world);
-                if (state.getBooleanOr("armed", false) && !state.getBooleanOr("finished", false)) return world;
+                if (current(world) && state.getBooleanOr("armed", false) && !state.getBooleanOr("finished", false)) return world;
             } catch (IOException exception) {
                 UnallocatedMod.LOGGER.warn("UNALLOCATED launcher: unreadable save marker in {}", world, exception);
             }
@@ -98,7 +105,7 @@ public final class LauncherClient {
         if (!Files.isDirectory(saves)) return false;
         try (var paths = Files.list(saves)) {
             return paths.filter(p -> Files.isDirectory(p) && p.getFileName().toString().matches("UNALLOCATED(?: \\(\\d+\\))?"))
-                .anyMatch(world -> { try { return readSession(world).getBooleanOr("finished", false); } catch (IOException e) { return false; } });
+                .anyMatch(world -> { try { return current(world) && readSession(world).getBooleanOr("finished", false); } catch (IOException e) { return false; } });
         } catch (IOException exception) { return false; }
     }
 
@@ -108,6 +115,7 @@ public final class LauncherClient {
         CompletableFuture.supplyAsync(() -> {
             try {
                 Path world = copyTemplate(client.gameDirectory.toPath().resolve("saves"));
+                Files.writeString(world.resolve(STORY_FILE), STORY + "\n");
                 Files.writeString(world.resolve("unallocated-arrival.txt"), arrival + "\n" + System.getProperty("user.name", "") + "\n" + (returning ? "returning" : "first") + "\n");
                 return world;
             }
