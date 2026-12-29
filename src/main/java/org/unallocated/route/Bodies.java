@@ -71,7 +71,7 @@ public final class Bodies {
         return y;
     }
 
-    /** Each one repeats one thing: Kai digs where he always dug, Zuri walks looking for him, Noor knocks. */
+    /** Each one repeats one thing: Kai digs where he always dug, Zuri walks looking for him, Noor is about to go. */
     void friends(ServerLevel level, Map<String, BlockPos> places, int time, boolean gone) {
         for (String name : new String[] {"Kai", "Zuri", "Noor"}) {
             BlockPos at = places.get(name.toLowerCase(java.util.Locale.ROOT) + ".spot"); Mannequin friend = named.get(name);
@@ -82,8 +82,8 @@ public final class Bodies {
             }
             double x = at.getX() + 0.5, z = at.getZ() + 0.5; float yaw = 0, pitch = 55;
             if (name.equals("Kai")) { if (time % 7 == 0) friend.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true); }
-            // Noor stays at her own back door, knocking to be let in.
-            else if (name.equals("Noor")) { yaw = 90; pitch = 0; if (time % 40 < 3) friend.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true); }
+            // Noor stands behind her own house, forever about to go.
+            else if (name.equals("Noor")) { yaw = 90; pitch = 0; }
             else { double a = time % 200 / 200.0 * Math.PI * 2; x += Math.cos(a) * 3; z += Math.sin(a) * 3; yaw = (float) Math.toDegrees(a); pitch = 0; }
             place(friend, x, ground(level, x, z, at.getY()), z, yaw, pitch);
         }

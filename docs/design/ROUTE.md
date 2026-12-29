@@ -33,7 +33,7 @@ it: things they see and read are.
 | 2 | `DIARY` | Noor's short diary. Kai's house and Zuri's house each hold one find; the player's own holds the note that says why the server is still on; Noor's chest holds her spare candles | Read Noor's diary |
 | 3 | (no step) | A figure far off, in several places; through the spyglass it is nearer; the third look, it is on you, with your face | — |
 | 4 | `MINE`, `END` | The mine; the same candles again; the floor opens | Go down the mine |
-| 5 | `OUT`, `WHO` | The same town, rotten. Kai digs and repeats one sentence; Zuri calls for him; Noor knocks at her own back door. Your double stands in the road, turns, comes and kills you | Get out / find your friends |
+| 5 | `OUT`, `WHO` | The same town, rotten. Kai digs and repeats one sentence; Zuri calls for him; Noor stands behind her own house, about to go. Your double stands in the road, turns, comes and kills you | Get out / find your friends |
 | 6 | death screen | The ordinary death menu, plus one button that looks like a fault: «De acuerdo». Respawn brings you back to life; the odd button leaves you dead | — |
 | 7 | `RETURN` (alive again) | A bed: the double is there when you close your eyes | Sleep in a bed |
 | 8 | `FILES` (dead) | The chat answers. `help`, then four numbered files: what it is, its three orders, its records, Noor's note | Type in the chat / read the files |

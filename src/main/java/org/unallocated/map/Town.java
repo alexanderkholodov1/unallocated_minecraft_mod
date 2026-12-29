@@ -33,7 +33,7 @@ final class Town {
     static final int PLAZA_X = -50, PLAZA_Z = 800, PLAZA_R = 21;
     /**
      * The only road that is still lit. From the plaza gate straight to Noor's door, so the house closes the view from the
-     * first step; then round the house to the mine, and a path from her back door that joins it.
+     * first step; then round the house to the mine, and a path from the back of her house that joins it.
      */
     static final double[][][] LANTERN_ROADS = {{{-32, 800.5}, {-18, 800.5}, {-4, 800.5}, {10, 800.5}, {23, 800.5}},
         {{14, 801.5}, {19, 808}, {28, 812}, {38, 815}, {47, 815.5}, {58, 814}}, {{33, 800.5}, {39, 802}, {45, 808}, {48, 815}}};
@@ -349,15 +349,15 @@ final class Town {
             for (int u = 2; u < w; u += w - 5) { put(u, 4, 4, Blocks.OAK_PLANKS); put(u, 3, 4, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true)); }
             for (int y = -2; y <= 11; y++) put(w, y, 4, Site.pick(w, y, 4, Blocks.BRICKS, Blocks.BRICKS, Blocks.GRANITE));
             put(w, 12, 4, Blocks.HAY_BLOCK); put(w, 13, 4, Blocks.CAMPFIRE.defaultBlockState().setValue(BlockStateProperties.LIT, true).setValue(BlockStateProperties.SIGNAL_FIRE, true));
-            // The way on is straight ahead of whoever reads: a back door towards the mine.
-            for (int k = 0; k < 2; k++) put(m, 1 + k, d - 1, p.door.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front)
-                .setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, k == 0 ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER));
+            // The way on is straight ahead of whoever reads: a way out towards the mine. It has no door: she left it so,
+            // and nobody can shut it on themselves or catch on it.
+            put(m, 1, d - 1, Blocks.AIR); put(m, 2, d - 1, Blocks.AIR);
             put(m, 3, d - 2, Blocks.AIR); site.wallSign(x(m, d - 2), base + 3, z(m, d - 2), front, "", "map.unallocated.road.1", "", "");
             put(m, 4, 4, Blocks.OAK_PLANKS); put(m, 3, 4, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
             for (int y = 1; y <= 3; y++) put(1, y, d - 2, Blocks.BOOKSHELF); put(2, 1, d - 2, Blocks.BOOKSHELF);
-            put(w - 2, 1, 3, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, along.getOpposite()));
-            // The candles she did not take down the mine.
-            BlockPos left = new BlockPos(x(w - 2, 3), base + 1, z(w - 2, 3)); site.later(() -> { if (site.level.getBlockEntity(left) instanceof ChestBlockEntity chest) { ItemStack candles = new ItemStack(Items.CANDLE, 6); candles.set(net.minecraft.core.component.DataComponents.ITEM_NAME, net.minecraft.network.chat.Component.translatable("item.unallocated.candles")); chest.setItem(13, candles); } });
+            put(m + 2, 1, d - 2, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front));
+            // The candles she did not take down the mine, beside the way out.
+            BlockPos left = new BlockPos(x(m + 2, d - 2), base + 1, z(m + 2, d - 2)); site.later(() -> { if (site.level.getBlockEntity(left) instanceof ChestBlockEntity chest) { ItemStack candles = new ItemStack(Items.CANDLE, 6); candles.set(net.minecraft.core.component.DataComponents.ITEM_NAME, net.minecraft.network.chat.Component.translatable("item.unallocated.candles")); chest.setItem(13, candles); } });
             put(w - 2, 1, 1, Blocks.BOOKSHELF);
             put(1, 1, 3, Blocks.CARTOGRAPHY_TABLE); put(1, 1, 4, Blocks.CANDLE);
             site.wallSign(x(m, -1), base + 3, z(m, -1), front, "", "NOOR", "", "");

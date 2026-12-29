@@ -44,7 +44,7 @@ public final class LauncherClient {
     }
 
     /** Which story a copy was made for: a new date whenever an older save could no longer be played to its end. */
-    private static final String STORY = "2026-12-29b", STORY_FILE = "unallocated-story.txt";
+    private static final String STORY = "2026-12-29c", STORY_FILE = "unallocated-story.txt";
     private static boolean current(Path world) {
         try { return Files.readString(world.resolve(STORY_FILE)).strip().equals(STORY); }
         catch (IOException exception) { return false; }
