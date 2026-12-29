@@ -2,6 +2,9 @@
 
 # UNALLOCATED — Lore and story (source of truth)
 
+> **Disputed by the owner, 2026-12-29:** the g0-g5 drift (§1.5) is not his lore, and the corrupted number (§1.7) stays only
+> if a player can understand it. The story is being rewritten; do not build on either section as written.
+
 *This document rules the story; [ROUTE.md](ROUTE.md) rules what the player does. Spanish for what the player must understand; Reclaimer identifiers,
 logs and leaks in technical English that mixes with Spanish as it learns from the player.*
 
