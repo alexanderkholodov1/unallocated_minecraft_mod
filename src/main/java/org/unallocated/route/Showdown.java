@@ -134,7 +134,7 @@ final class Showdown {
     private void body() {
         var giant = route.bodies.giant(world(), s.x, s.y, s.z, SIZE); ServerPlayer near = (ServerPlayer) world().getNearestPlayer(giant, 120);
         if (near != null) Bodies.face(giant, near);
-        route.bodies.faces(world(), s.x, s.y + SIZE * 1.7, s.z, clock);
+        route.bodies.faces(world(), s.x, s.y, s.z, near, clock);
     }
 
     private void hunt(ServerPlayer p, List<ServerPlayer> prey) {

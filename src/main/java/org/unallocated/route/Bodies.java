@@ -88,10 +88,14 @@ public final class Bodies {
             place(friend, x, ground(level, x, z, at.getY()), z, yaw, pitch);
         }
     }
-    /** The faces of the friends it took, going round its head: only the heads, several times their size. */
-    void faces(ServerLevel level, double x, double y, double z, int time) {
+    /** The three faces it wears. Its body is far wider than any ring round its middle, so they hang between it and
+     *  whoever it looks at, where nothing of it can hide them, and sway there. */
+    void faces(ServerLevel level, double x, double y, double z, net.minecraft.world.entity.player.Player seen, int time) {
+        double dx = seen == null ? 1 : seen.getX() - x, dz = seen == null ? 0 : seen.getZ() - z;
+        double ahead = Math.clamp(Math.hypot(dx, dz) * 0.65, 4, 10), to = Math.atan2(dz, dx);
         for (int i = 0; i < 3; i++) {
-            double a = time * 0.04 + i * Math.PI * 2 / 3, px = x + Math.cos(a) * 5, pz = z + Math.sin(a) * 5, py = y + Math.sin(a * 2) * 1.5 - 1.6 * FACE;
+            double a = to + (i - 1) * 0.6 + Math.sin(time * 0.05 + i * 2) * 0.12, px = x + Math.cos(a) * ahead, pz = z + Math.sin(a) * ahead;
+            double py = y + (i == 1 ? 8 : 6) + Math.sin(time * 0.08 + i * 2) * 0.6 - 1.6 * FACE;
             if (faces[i] == null || faces[i].isRemoved() || faces[i].level() != level) {
                 if (faces[i] != null) faces[i].discard();
                 faces[i] = head(level, i, px, py, pz);
@@ -100,14 +104,16 @@ public final class Bodies {
         }
     }
     private static final double FACE = 4;
-    /** An unseen body wearing a head: the head is all there is to see. */
+    /** An unseen body wearing a head: the head is all there is to see. A story body is never ticked, and it is the
+     *  tick that tells a screen what a body came to wear, so it is dressed and hidden before it enters the world. */
     private static Mannequin head(ServerLevel level, int i, double x, double y, double z) {
-        Mannequin body = figure(level, null, "soul_" + (2 + i), x, y, z);
+        Mannequin body = EntityTypes.MANNEQUIN.create(level, EntitySpawnReason.TRIGGERED);
+        dress(body, null, "soul_" + (2 + i)); prepare(body);
         var worn = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PLAYER_HEAD);
         worn.set(net.minecraft.core.component.DataComponents.PROFILE, skin(null, "soul_" + (2 + i)));
         body.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, worn);
         body.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.INVISIBILITY, -1, 0, false, false));
-        body.getAttribute(Attributes.SCALE).setBaseValue(FACE); return body;
+        body.getAttribute(Attributes.SCALE).setBaseValue(FACE); place(body, x, y, z, 0, 0); level.addFreshEntity(body); return body;
     }
     /** Them, their own size, a few steps in front of the player and looking at them. */
     void stand(ServerLevel level, ServerPlayer player, int count) {
