@@ -306,15 +306,23 @@ final class Town {
             if (wear < 3) for (int k = 0; k < 2; k++) put(door, 1 + k, 0, p.door.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, back)
                 .setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, k == 0 ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER));
             if (floors == 2) {
-                for (int y = 1; y <= 5; y++) put(1, y, d - 2, Blocks.LADDER.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front));
+                // Real stairs along one wall, in sight from the door and walked down as easily as up. A ladder through a
+                // hole in the corner was not found again from above, and whoever had climbed it stayed upstairs.
+                for (int k = 0; k < 4; k++) {
+                    int v = 2 + k;
+                    for (int y = 1; y <= k; y++) put(1, y, v, p.floor);
+                    put(1, k + 1, v, p.roof.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, back));
+                    for (int y = k + 2; y <= 6; y++) put(1, y, v, Blocks.AIR);
+                }
                 put(3, 5, 2, Blocks.CRAFTING_TABLE); put(w - 2, 7, d / 2, Blocks.AIR);
             }
             bed(w - 2, d - 3, wear >= 3 ? Blocks.BED.pick(DyeColor.BROWN) : Site.hash(x0, 7, z0) > 0.5 ? Blocks.BED.pick(DyeColor.LIGHT_BLUE) : Blocks.BED.pick(DyeColor.LIME));
-            put(1, 1, 1, wear >= 3 ? Blocks.COBWEB : Blocks.FURNACE); put(2, 1, 1, Blocks.CRAFTING_TABLE);
+            if (floors == 1) { put(1, 1, 1, wear >= 3 ? Blocks.COBWEB : Blocks.FURNACE); put(2, 1, 1, Blocks.CRAFTING_TABLE); } // the foot of the stairs stays clear
             if (wear < 3) { put(door, 3, d - 2, Blocks.WALL_TORCH.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front)); put(w - 2, 1, 1, Blocks.BARREL); }
             else for (int k = 0; k < 4; k++) { int u = 1 + (int) (Site.hash(k, x0, z0) * (w - 2)), v = 1 + (int) (Site.hash(z0, k, x0) * (d - 2)); put(u, 1, v, k % 2 == 0 ? Blocks.COBWEB : p.roofSlab); }
             if (owner.equals("Noor")) return;
-            beam(4, d / 2); put(door, 3, d / 2, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
+            if (floors == 1) beam(4, d / 2); // upstairs houses hang it from their floor
+            put(door, 3, d / 2, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
             int sx = x(door + 2, -2), sz = z(door + 2, -2);
             if (site.get(sx, feetY(sx, sz), sz).isAir()) {
                 BlockPos sign = new BlockPos(sx, feetY(sx, sz), sz);
@@ -328,7 +336,7 @@ final class Town {
                 case "zuri" -> new ItemStack[] {named(Items.CARROT, 9, "item.unallocated.zuri.carrot"), named(Items.BONE_MEAL, 16, "item.unallocated.zuri.meal")};
                 default -> new ItemStack[] {named(Items.IRON_SWORD, 1, "item.unallocated.you.sword"), named(Items.PAINTING, 1, "item.unallocated.you.painting")};
             });
-            if (floors == 2) kept(new BlockPos(x(w - 2, 2), base + 5, z(w - 2, 2)), back, named(Items.COOKIE, 4, "item.unallocated.upstairs.cookie"), named(Items.MAP, 1, "item.unallocated.upstairs.map"));
+            if (floors == 2) kept(new BlockPos(x(w - 2, 2), base + 5, z(w - 2, 2)), back, named(Items.COOKIE, 4, "item.unallocated.upstairs.cookie"));
             places.put("house." + who, new BlockPos(x(door, d / 2), base + 1, z(door, d / 2)));
             places.put("window." + who, new BlockPos(x(-1, 2), base + 1, z(-1, 2)));
             if (owner.isEmpty()) { table("home", door, Books::home); return; }
@@ -398,7 +406,9 @@ final class Town {
             for (int y = 0; y < 3; y++) site.set(x, f.getY() + y, z, y == 0 ? Blocks.STONE_BRICK_WALL : Blocks.OAK_FENCE);
             site.set(x, f.getY() + 3, z, x > PLAZA_X + 12 ? Blocks.LANTERN.defaultBlockState() : glow());
         }
-        // Over the way out: the only sign anyone needs. The lantern road starts under it.
+        // Read from the spawn: the other signs lead to the two houses beside the square, and the story starts up the road.
+        site.post(PLAZA_X - 4, feet(PLAZA_X - 4, 797).getY(), 797, Direction.WEST, "", "map.unallocated.road.0", "map.unallocated.road.ahead", "");
+        // Over the way out: the lantern road starts under it.
         for (int side = -1; side <= 1; side += 2) { BlockPos f = feet(-31, 800 + side * 4); for (int y = 0; y < 6; y++) site.set(-31, f.getY() + y, 800 + side * 4, Blocks.STRIPPED_OAK_LOG); }
         int beam = feet(-31, 796).getY(); int by = Math.max(feet(-31, 800).getY() + 4, beam - 1);
         for (int z = -4; z <= 4; z++) site.set(-31, by, 800 + z, z % 4 == 0 ? Blocks.STRIPPED_OAK_LOG : Blocks.OAK_PLANKS);

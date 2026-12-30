@@ -1,6 +1,5 @@
 {
   "audio.ambient_drone": {
-    "subtitle": "audio.unallocated.subtitle.ambient_drone",
     "sounds": [
       {
         "name": "unallocated:ambient/drone",
@@ -9,7 +8,6 @@
     ]
   },
   "audio.ambient_cave": {
-    "subtitle": "audio.unallocated.subtitle.ambient_cave",
     "sounds": [
       {
         "name": "unallocated:ambient/distant_1"

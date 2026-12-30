@@ -134,6 +134,7 @@ public final class Route {
             case STOP -> new int[] {200, 600, 1200};
             case DECIDE -> new int[] {60, 240, 600};
             case END -> new int[] {1200, 2400, 3600};
+            case ROAD -> new int[] {1200, 2400, 3600}; // nobody has anything to explore yet: a minute without her house is being lost
             default -> new int[] {2400, 4200, 6000};
         };
     }
@@ -636,6 +637,12 @@ public final class Route {
     public static void used(ServerPlayer p, BlockPos pos) {
         Route r = of(p.level().getServer()); if (r == null) return; Traveler t = r.traveler(p);
         if (t.deaths > 0 && !t.dead && t.taken < 0 && p.level() == r.server.overworld() && p.level().getBlockState(pos).is(BlockTags.BEDS)) t.taken = 0;
+        // What lies on a table is a thin target: reaching for the table, or past the thing into what is behind it, takes it too.
+        if (p.level().getBlockEntity(pos) instanceof net.minecraft.world.Container) return;
+        for (var frame : p.level().getEntitiesOfClass(ItemFrame.class, p.getBoundingBox().inflate(4), f -> f.entityTags().contains(Books.TABLE_TAG))) {
+            Vec3 to = frame.position().add(0, 0.1, 0).subtract(p.getEyePosition());
+            if (frame.blockPosition().equals(pos.above()) || to.length() < 4.5 && to.normalize().dot(p.getLookAngle()) > 0.985) { pickUp(p, frame); break; }
+        }
         // Reaching for the candles is as good as looking at them.
         if (r.state.hole == null && t.crack < 0 && r.inStretch(p, MineShape.START_X) && p.level().getBlockState(pos).is(Blocks.CANDLE) && loop(t) != Loop.NEW) t.crack = 0;
     }
