@@ -28,6 +28,8 @@ so it lets nobody go.
 - **The red threads** are its ears: they stand where its programs run, up into the sky.
 - **The figure** is it, wearing your face.
 - A person who knows what is measuring them is useless to it as a measure (its first order says so).
+- Noor and Kai each stayed dead for a while, connected and typing at the console, before it caught them: that is how
+  Noor wrote its files' note and Kai saw it come down.
 
 ## Endings
 

@@ -407,7 +407,7 @@ final class Town {
             site.set(x, f.getY() + 3, z, x > PLAZA_X + 12 ? Blocks.LANTERN.defaultBlockState() : glow());
         }
         // Read from the spawn: the other signs lead to the two houses beside the square, and the story starts up the road.
-        site.post(PLAZA_X - 4, feet(PLAZA_X - 4, 797).getY(), 797, Direction.WEST, "", "map.unallocated.road.0", "map.unallocated.road.ahead", "");
+        site.post(PLAZA_X - 6, feet(PLAZA_X - 6, 797).getY(), 797, Direction.WEST, "", "map.unallocated.road.0", "map.unallocated.road.ahead", "");
         // Over the way out: the lantern road starts under it.
         for (int side = -1; side <= 1; side += 2) { BlockPos f = feet(-31, 800 + side * 4); for (int y = 0; y < 6; y++) site.set(-31, f.getY() + y, 800 + side * 4, Blocks.STRIPPED_OAK_LOG); }
         int beam = feet(-31, 796).getY(); int by = Math.max(feet(-31, 800).getY() + 4, beam - 1);
@@ -468,7 +468,7 @@ final class Town {
                     int x = (int) Math.floor(p[0] - (q[1] - p[1]) / len * off), z = (int) Math.floor(p[1] + (q[0] - p[0]) / len * off);
                     BlockPos at = feet(x, z);
                     if (!site.get(x, at.getY(), z).isAir() || !lit.canSurvive(site.level, at)) continue;
-                    site.set(x, at.getY(), z, lit); break;
+                    site.set(x, at.getY(), z, lit); org.unallocated.UnallocatedMod.LOGGER.info("UNALLOCATED map candle part={} at={} {} {}", part, x, at.getY(), z); break;
                 }
             }
         }

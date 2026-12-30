@@ -134,16 +134,21 @@ public final class Route {
             case STOP -> new int[] {200, 600, 1200};
             case DECIDE -> new int[] {60, 240, 600};
             case END -> new int[] {1200, 2400, 3600};
-            case ROAD -> new int[] {1200, 2400, 3600}; // nobody has anything to explore yet: a minute without her house is being lost
+            // Before her house and between it and the mine there is one way on: a minute without finding it is being lost.
+            case ROAD, MINE -> new int[] {1200, 2400, 3600};
             default -> new int[] {2400, 4200, 6000};
         };
+    }
+    /** How much is on screen: what the time spent in this step has earned, or what was asked for if that is more. */
+    private static int help(Traveler t, Step step) {
+        int[] wait = patience(step); return Math.max(t.level, t.stepTicks >= wait[2] ? 3 : t.stepTicks >= wait[1] ? 2 : t.stepTicks >= wait[0] ? 1 : 0);
     }
     /**
      * The objective panel. Nothing of it is on screen while the player is getting somewhere; a lost player gets the goal,
      * later where it is, and only at the end what to type.
      */
     private void show(ServerPlayer p, Traveler t, Step step, boolean force) {
-        int[] wait = patience(step); int help = Math.max(t.level, t.stepTicks >= wait[2] ? 3 : t.stepTicks >= wait[1] ? 2 : t.stepTicks >= wait[0] ? 1 : 0);
+        int help = help(t, step);
         Loop loop = step == Step.END && inStretch(p, MineShape.START_X) ? loop(t) : Loop.NEW; BlockPos bed = step == Step.RETURN ? bed(p) : null; boolean beside = bed != null && beside(p, bed);
         String key = step.key() + (beside ? ".near" : loop == Loop.SAME ? ".same" : loop == Loop.ENDLESS ? ".back" : step == Step.END && t.early ? ".on" : "");
         BlockPos at = help < 2 ? null : switch (step) {
@@ -600,10 +605,11 @@ public final class Route {
         Route r = of(p.level().getServer()); if (r == null || !p.isAlive()) return; Traveler t = r.traveler(p);
         if (t.taken >= 0 || t.crack >= 0 || t.falling > 0 || r.state.fight.ordinal() >= Fight.COMPLETE.ordinal()) return;
         // Asking says one thing more than was on screen.
-        t.level = Math.min(3, t.level + 1); r.show(p, t, r.step(p, t), true);
+        Step step = r.step(p, t); t.level = Math.min(3, help(t, step) + 1); r.show(p, t, step, true);
         if (r.state.fight != Fight.NONE) { r.fight.toSquare(p); return; }
         boolean below = p.level() == r.pocket(); if (below && !t.dead) t.out = true;
-        BlockPos at = r.state.place(below ? "self.road" : t.diary ? "noor.house" : "spawn"); Say.cover(p, 0, 1, 8, 14);
+        // Whoever is wedged in the gallery goes back to its mouth, not all the way to her house.
+        BlockPos at = r.state.place(below ? "self.road" : step == Step.END ? "mine.inside" : t.diary ? "noor.house" : "spawn"); Say.cover(p, 0, 1, 8, 14);
         Say.move(p, below ? r.pocket() : r.server.overworld(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, below ? 90 : -90, 0); r.state.setDirty();
     }
     /** Where the next body appears. Decided before it exists, so nobody ever sees the wrong place first. */
