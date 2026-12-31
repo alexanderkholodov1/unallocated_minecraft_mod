@@ -127,9 +127,11 @@ public final class Bodies {
 
     // ------------------------------------------------------------------ anywhere
     /** Walking height near {@code y}: the floor of that place, not a roof above it. */
-    static double ground(ServerLevel level, double x, double z, double y) {
+    static double ground(ServerLevel level, double x, double z, double y) { return ground(level, x, z, y, 6); }
+    /** @param deep how many blocks down to look, for what falls from high up */
+    static double ground(ServerLevel level, double x, double z, double y, int deep) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos((int) Math.floor(x), (int) Math.floor(y) + 2, (int) Math.floor(z));
-        for (int i = 0; i < 6; i++, p.move(0, -1, 0)) {
+        for (int i = 0; i < deep; i++, p.move(0, -1, 0)) {
             var shape = level.getBlockState(p).getCollisionShape(level, p);
             if (!shape.isEmpty()) return p.getY() + shape.max(net.minecraft.core.Direction.Axis.Y);
         }

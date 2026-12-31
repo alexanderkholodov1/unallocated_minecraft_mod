@@ -255,11 +255,13 @@ final class Showdown {
         if (s.places.containsKey("you.spot")) return; double[] round = {0.75, 2.3, -0.75, -2.3, 3.6}; BlockPos plaza = s.place("plaza");
         for (int i = 0; i < ORDER.length; i++) {
             BlockPos was = s.places.get(ORDER[i] + ".spot"); if (was != null) s.places.put(ORDER[i] + ".home", was); BlockPos at = null;
-            for (int tries = 0; at == null || tries < 60 && !open(at); tries++) { double a = round[i] + tries * 0.11, r = 13 + tries % 4; at = BlockPos.containing(plaza.getX() + Math.cos(a) * r, plaza.getY() + 1, plaza.getZ() + Math.sin(a) * r); at = at.atY((int) Math.round(Bodies.ground(world(), at.getX() + 0.5, at.getZ() + 0.5, plaza.getY() + 1))); }
+            for (int tries = 0; at == null || tries < 60 && !(open(at) && apart(at, i)); tries++) { double a = round[i] + tries * 0.11, r = 13 + tries % 4; at = BlockPos.containing(plaza.getX() + Math.cos(a) * r, plaza.getY() + 1, plaza.getZ() + Math.sin(a) * r); at = at.atY((int) Math.round(Bodies.ground(world(), at.getX() + 0.5, at.getZ() + 0.5, plaza.getY() + 1))); }
             s.places.put(ORDER[i] + ".spot", at);
         }
         s.setDirty();
     }
+    /** Room for each to do what it does. */
+    private boolean apart(BlockPos at, int before) { for (int i = 0; i < before; i++) if (s.place(ORDER[i] + ".spot").distSqr(at) < 49) return false; return true; }
     private boolean open(BlockPos at) { for (BlockPos near : BlockPos.betweenClosed(at.offset(-2, 0, -2), at.offset(2, 2, 2))) if (!world().isEmptyBlock(near)) return false; return world().getBlockState(at.below()).isSolidRender(); }
     /** Their own artifact is there from the start. It does nothing. It only looks at them. */
     private void yours(ServerPlayer p) {
@@ -306,10 +308,10 @@ final class Showdown {
         for (int i = 0; i < Math.min(many, ORDER.length); i++) {
             String id = ORDER[i]; Puppet q = fallen.get(id);
             if (q == null || q.body.isRemoved()) { // the game was closed since
-                var who = route.dead(); if (who.isEmpty()) return; route.bodies.take(id); BlockPos at = s.places.getOrDefault(id + ".spot", s.place("plaza.gate")); var body = id.equals("you") ? Bodies.artifact(world(), Bodies.own(who.getFirst()), who.getFirst().getName(), id, null, at.getX() + 0.5, at.getY(), at.getZ() + 0.5) : Bodies.kept(world(), id, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+                var who = route.dead(); if (who.isEmpty()) return; ArtifactEntity body = id.equals("you") ? mine : route.bodies.take(id); if (id.equals("you")) mine = null; BlockPos at = s.places.getOrDefault(id + ".spot", s.place("plaza.gate")); if (body == null || body.isRemoved()) body = id.equals("you") ? Bodies.artifact(world(), Bodies.own(who.getFirst()), who.getFirst().getName(), id, null, at.getX() + 0.5, at.getY(), at.getZ() + 0.5) : Bodies.kept(world(), id, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
                 q = new Puppet(id, body, 0); q.fall(); fallen.put(id, q);
             }
-            if (q.phase != Puppet.DOWN) continue; double floor = Bodies.ground(world(), q.x, q.z, q.y); q.down = Math.min(1.2, q.down + 0.08); q.y = Math.max(floor, q.y - q.down); if (q.y <= floor) q.down = 0; Bodies.place(q.body, q.x, q.y, q.z, q.body.getYRot(), 0);
+            if (q.phase != Puppet.DOWN) continue; double floor = Bodies.ground(world(), q.x, q.z, q.y, 40); q.down = Math.min(1.2, q.down + 0.08); q.y = Math.max(floor, q.y - q.down); if (q.y <= floor) q.down = 0; Bodies.place(q.body, q.x, q.y, q.z, q.body.getYRot(), 0);
         }
     }
     void clearPuppets() { if (puppet != null) puppet.body.discard(); puppet = null; for (Puppet q : fallen.values()) q.body.discard(); fallen.clear(); if (mine != null) mine.discard(); mine = null; route.bodies.giveBack(); route.bodies.hub = null; }

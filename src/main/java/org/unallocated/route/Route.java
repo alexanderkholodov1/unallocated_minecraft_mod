@@ -208,7 +208,7 @@ public final class Route {
         }
         ServerLevel pocket = pocket(); boolean off = state.off.contains(Console.PID);
         // Switched off, they stop where they are; with each of its programs gone they notice who is there for a little longer.
-        if (!off) bodies.tapes(pocket, state.places, time, state.fight == Fight.NONE, time < stare ? players.stream().filter(p -> p.level() == pocket).findFirst().orElse(null) : null);
+        if (!off) bodies.tapes(pocket, state.places, time, state.fight.compareTo(Fight.PUPPETS) <= 0, time < stare ? players.stream().filter(p -> p.level() == pocket).findFirst().orElse(null) : null);
         if (time % 100 == 50) papers(players);
         fight.tick(players);
         CoreRuntime.get(server).act(state.fight != Fight.NONE ? Act.CLIMAX : players.stream().anyMatch(p -> p.level() == pocket) ? Act.POCKET : Act.LOBBY);
