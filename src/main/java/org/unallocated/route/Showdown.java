@@ -63,7 +63,7 @@ final class Showdown {
         var line = Component.empty(); int n = 0;
         for (String topic : Talk.OFFERED) if (!asked.containsKey(topic) && n++ < 3) {
             var words = Component.translatable("talk.unallocated.ask." + topic); String plain = words.getString().equals("talk.unallocated.ask." + topic) ? topic : words.getString();
-            line.append(n > 1 ? "   " : "").append(Component.literal("[").append(words).append("]").withStyle(style -> style.withColor(Say.YELLOW).withClickEvent(new net.minecraft.network.chat.ClickEvent.SuggestCommand(plain))));
+            line.append(n > 1 ? "\n" : "").append(Component.literal("[").append(words).append("]").withStyle(style -> style.withColor(Say.YELLOW).withClickEvent(new net.minecraft.network.chat.ClickEvent.SuggestCommand(plain))));
         }
         if (n > 0) Say.tell(p, line, null);
     }
@@ -95,9 +95,11 @@ final class Showdown {
 
     /** Back on the paving, on the side furthest from it, facing it. */
     void toSquare(ServerPlayer p) {
-        BlockPos plaza = s.place("plaza"); double dx = plaza.getX() - s.x, dz = plaza.getZ() - s.z, len = Math.max(1, Math.hypot(dx, dz));
-        double x = plaza.getX() + 0.5 + dx / len * 13, z = plaza.getZ() + 0.5 + dz / len * 13, y = Bodies.ground(world(), x, z, plaza.getY() + 1);
-        Say.move(p, world(), x, y, z, (float) Math.toDegrees(Math.atan2(dx, -dz)), 0);
+        BlockPos plaza = s.place("plaza"); double dx = plaza.getX() + 0.5 - s.x, dz = plaza.getZ() + 0.5 - s.z, len = Math.hypot(dx, dz), back = 13; float up = 0;
+        // When it sits in the middle they stand on the road, where nothing is between, far enough to see its face.
+        if (len < 4) { dx = -1; dz = 0; len = 1; back = 15; up = -10; }
+        double x = plaza.getX() + 0.5 + dx / len * back, z = plaza.getZ() + 0.5 + dz / len * back, y = Bodies.ground(world(), x, z, plaza.getY() + 1);
+        Say.move(p, world(), x, y, z, (float) Math.toDegrees(Math.atan2(dx, -dz)), up);
     }
 
     // ------------------------------------------------------------------ what the player does to it
