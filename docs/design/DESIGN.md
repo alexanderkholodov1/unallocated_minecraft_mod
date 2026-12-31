@@ -1,22 +1,18 @@
 # UNALLOCATED: design (index)
 
-*Horror mod for Minecraft Java 26.3 (Fabric), 10 to 15 minutes, by NULL_Threshold Interactive. The owner is Alexander Kholodov.*
+*Horror mod for Minecraft Java 26.3 (Fabric), one sitting, single player, by NULL_Threshold Interactive. The owner is Alexander Kholodov.*
 
-These documents say how the game should be, from the owner's words and from what he approved. They do not describe the build. What is not
-decided is not written here: ask him, do not fill it in.
+These documents say how the game should be. While it is being built they are ahead of the code.
 
-1. **[ROUTE.md](ROUTE.md)**: what the player sees and does, step by step, and the places, the console and the fight.
-2. **[LORE.md](LORE.md)**: the story, the names of things and the three endings.
+1. **[LORE.md](LORE.md)**: what is true in the story, and where the player learns each thing.
+2. **[ROUTE.md](ROUTE.md)**: what the player sees and does, in order, with the rules of play, the fight and the endings.
 
-His own words, in the private knowledge base (`caspian-kb/projects/unallocated/`), win over both; the newer over the older.
+**They are a guide.** What decides is whether a person who knows nothing is frightened, understands and wants to go on. When a scene works better
+another way it is built that way, and these pages are corrected in the same change. What the owner says about the game wins over both.
 
-**The kernel is not a place.** It is literally the kernel of the server that runs the Minecraft server. A dead player reaches its console by
-writing in the chat. There is no room, no centre of a web and no door to it.
-
-**The owner's fixed principles:**
-- The story must make sense in the real world: at no point should the player be able to say "I do not believe it".
-- No soft locks, ever, in any situation, however unlikely.
-- The player always knows what to do.
-- Single player first. Multiplayer comes after this story is finished.
-- The scripted map is the engine of fear.
-- No online service (LLM, TTS, GPU): everything is local and made beforehand.
+**What holds in every version:**
+- The story must stand up as if it had happened: a real program, real servers, people who behave like people.
+- No soft locks, however unlikely the situation.
+- What the player must do next follows from something they have just seen or read.
+- It cannot be won on the first visit to the copy. Each return to the town opens something and teaches something.
+- Everything runs locally and was made beforehand: no online service, no language model, no microphone.
