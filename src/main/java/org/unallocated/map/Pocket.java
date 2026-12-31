@@ -75,8 +75,9 @@ final class Pocket {
             double side = Math.hypot(x + 0.5 - s.x(), z + 0.5 - s.z()), up = y - s.y();
             if (side < s.r() + 4 && up > -5 && up < 8 && target.isEmptyBlock(new BlockPos(x, y, z))) copy(x, y, z, 0, false, true);
         }
-        // The boarded drift too, as far as its boards.
-        for (int x = 74; x <= Cave.BOARDS_X + 2; x++) for (int z = Cave.DRIFT_Z - 4; z <= Cave.DRIFT_Z + 4; z++) for (int y = drift - 3; y <= drift + 6; y++) if (target.isEmptyBlock(new BlockPos(x, y, z))) copy(x, y, z, 0, false, true);
+        // The boarded drift too, with the camp behind its boards. Where the shaft goes on in the living mine, here it is filled: this is what one lands on.
+        for (int x = 74; x <= Cave.SHAFT_X + 4; x++) for (int z = Cave.DRIFT_Z - 6; z <= Cave.DRIFT_Z + 6; z++) for (int y = drift - 3; y <= drift + 7; y++) if (target.isEmptyBlock(new BlockPos(x, y, z))) copy(x, y, z, 0, false, true);
+        for (int x = Cave.SHAFT_X; x <= Cave.SHAFT_X + 1; x++) for (int z = Cave.DRIFT_Z - 1; z <= Cave.DRIFT_Z; z++) for (int y = drift - 3; y < drift; y++) target.setBlock(new BlockPos(x, y, z), Site.pick(x, y, z, Blocks.COBBLESTONE, Blocks.STONE, Blocks.ANDESITE).defaultBlockState(), Site.FLAGS);
         return written;
     }
 

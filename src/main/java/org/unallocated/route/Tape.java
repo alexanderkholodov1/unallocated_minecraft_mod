@@ -10,7 +10,7 @@ import java.util.Map;
 record Tape(String name, String skin, int length, int speaks, List<Key> keys) {
     /** From this tick on: walking from here towards the next key, looking there, doing that. */
     record Key(int at, double x, double z, float yaw, float pitch, String act) {}
-    record Frame(double x, double z, double lift, float yaw, float pitch, boolean crouch, boolean swing, boolean cut) {}
+    record Frame(double x, double z, double lift, float yaw, float pitch, org.unallocated.content.ArtifactPose.Act act, boolean cut) {}
 
     static final Map<String, Tape> ALL = Map.of(
         // He gets up, goes to the tunnel he was digging, digs, says it, sets the last stone, and steps onto a road that is no longer there.
@@ -30,15 +30,13 @@ record Tape(String name, String skin, int length, int speaks, List<Key> keys) {
         int t = Math.floorMod(time, length), skip = length * 2 / 5; if (t >= skip && t < skip + 9) t = skip; // a few frames are missing: it stays, and then it is further on
         int i = 0; while (i + 1 < keys.size() && keys.get(i + 1).at <= t) i++;
         Key a = keys.get(i), b = i + 1 < keys.size() ? keys.get(i + 1) : a; double k = b.at > a.at ? (t - a.at) / (double) (b.at - a.at) : 0, x = a.x + (b.x - a.x) * k, z = a.z + (b.z - a.z) * k, lift = 0;
-        int since = t - a.at; float yaw = a.yaw, pitch = a.pitch; boolean swing = false, crouch = false;
+        int since = t - a.at; float yaw = a.yaw, pitch = 0;
         switch (a.act) {
             case "walk" -> yaw = (float) Math.toDegrees(Math.atan2(-(b.x - a.x), b.z - a.z));
-            case "dig" -> swing = since % 7 == 0; case "chop" -> swing = since % 8 == 0; case "knock" -> swing = since % 6 == 0 && since / 18 % 2 == 0;
-            case "build" -> { crouch = true; swing = since == 12; } case "sow" -> { crouch = since / 20 % 2 == 0; swing = since % 20 == 6; }
-            case "write" -> { swing = since % 26 == 0; yaw += (float) Math.sin(since * 0.08) * 3; } case "bump" -> z -= 0.12 * Math.abs(Math.sin(since * 0.35)); case "sit" -> crouch = true;
+            case "write" -> yaw += (float) Math.sin(since * 0.08) * 3; case "bump" -> z -= 0.12 * Math.abs(Math.sin(since * 0.35));
             case "fall" -> lift = -0.05 * since * since; default -> { }
         }
-        return new Frame(x, z, lift, yaw, pitch, crouch, swing, t >= length - 4);
+        return new Frame(x, z, lift, yaw, pitch, org.unallocated.content.ArtifactPose.Act.valueOf(a.act.toUpperCase(java.util.Locale.ROOT)), t >= length - 4);
     }
     boolean speaks(int time) { return Math.floorMod(time, length) == speaks; }
 }

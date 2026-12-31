@@ -29,7 +29,7 @@ public final class Books {
     /** Noor's page, where they died; how the programs work, by Zuri; and the last Noor wrote. */
     static ItemStack page() { return book("Noor I", "Noor", "book.unallocated.page.", 3); }
     static ItemStack programs() { return book("Zuri II", "Zuri", "book.unallocated.programs.", 7); }
-    static ItemStack last() { return book("Noor II", "Noor", "book.unallocated.last.", 7); }
+    static ItemStack last() { return book("Noor II", "Noor", "book.unallocated.last.", 8); }
     public static ItemStack watch() { return book("Torre", "Kai", "book.unallocated.watch.", 2); }
     /** Marks what lies on a table to be picked up; the second tag says which of the things in {@link #onTable} it is. */
     public static final String TABLE_TAG = "unallocated.table", TABLE_ID = "unallocated.table.";

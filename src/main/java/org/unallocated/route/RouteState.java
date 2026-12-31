@@ -63,6 +63,8 @@ public final class RouteState extends SavedData {
         /** Where they have walked lately along the road, to be played back to them in the copy. Never written down. */
         final java.util.ArrayDeque<Trace> trail = new java.util.ArrayDeque<>();
         double best = -1e9;
+        /** The way they are falling, to be pulled back up by; an older piece of firm ground, further off. */
+        final java.util.ArrayDeque<net.minecraft.world.phys.Vec3> fallen0 = new java.util.ArrayDeque<>(); BlockPos firm;
         /** What is playing on this screen. */
         String music = "";
         /** In the mine: how often the recording was heard, ticks since it went, ticks since its note was read; the opening floor; the fall. */

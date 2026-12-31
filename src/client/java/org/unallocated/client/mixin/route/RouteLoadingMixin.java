@@ -14,6 +14,6 @@ abstract class RouteLoadingMixin {
     @Inject(method = {"extractRenderState", "extractBackground"}, at = @At("HEAD"), cancellable = true)
     private void unallocated$dark(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (!RouteClient.inSession()) return;
-        graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), 0xFF000000); ci.cancel();
+        graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), RouteClient.dark()); ci.cancel();
     }
 }

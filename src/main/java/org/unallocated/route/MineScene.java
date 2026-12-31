@@ -36,8 +36,8 @@ final class MineScene extends Scene {
 
     @Override void tick(ServerPlayer p, Traveler t) {
         if (!t.mine && p.getY() < state.place("mine.mouth").getY() - 2 && state.place("mine.inside").closerToCenterThan(p.position(), 9)) { t.mine = true; route.read(p, t); SpyglassBait.clear(p, "mine"); state.setDirty(); }
-        if (t.falling > 0) { falling(p, t); return; }
-        if (into(p, "drift.shaft", 1.6, 7)) { if (!t.camp) { t.camp = true; Books.give(p, Books.programs()); } fall(p, t); return; }
+        if (t.falling > 0) { route.fall.tick(p, t); return; }
+        if (into(p, "drift.shaft", 1.6, 6)) { if (!t.camp) { t.camp = true; Books.give(p, Books.programs()); } route.fall.begin(p, t); return; }
         boolean here = route.inStretch(p, MineShape.START_X), near = route.inStretch(p, MineShape.START_X - 34);
         if (route.time % 20 == 0) bodies.carts(server.overworld(), route.anyIn(MineShape.START_X - 34));
         if (state.visit > 1) return;
@@ -47,7 +47,7 @@ final class MineScene extends Scene {
             if (!near) t.leaving = false; return;
         }
         if (state.hole != null) {
-            if (p.getY() < MineShape.START_Y - 1.5) { fall(p, t); return; }
+            if (p.getY() < MineShape.START_Y - 5) { route.fall.begin(p, t); return; }
             if (p.onGround() && route.time % 9 == 0) under(p); return;
         }
         repeat(p, t); kai(p, t);
@@ -113,7 +113,7 @@ final class MineScene extends Scene {
     /** In every copy of the stretch, so that it is still there whichever way anyone comes back. */
     private void open(Vec3 at) {
         int u = Math.floorMod((int) Math.floor(at.x) - MineShape.START_X, MineShape.PERIOD), z = (int) Math.floor(at.z); ServerLevel level = server.overworld(); if (state.hole == null) { state.hole = new BlockPos(MineShape.START_X + u, MineShape.START_Y, z); state.setDirty(); }
-        for (int copy = 0; copy < MineShape.COPIES; copy++) for (int y = -14; y <= 1; y++) for (int x = -3; x <= 3; x++) for (int c = -3; c <= 3; c++) if (Math.hypot(x, c) < 2.9) level.setBlock(new BlockPos(MineShape.START_X + u + copy * MineShape.PERIOD + x, MineShape.START_Y + y, z + c), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        for (int copy = 0; copy < MineShape.COPIES; copy++) for (int y = -24; y <= 1; y++) for (int x = -3; x <= 3; x++) for (int c = -3; c <= 3; c++) if (Math.hypot(x, c) < 2.9) level.setBlock(new BlockPos(MineShape.START_X + u + copy * MineShape.PERIOD + x, MineShape.START_Y + y, z + c), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
     private void breakFloor(ServerPlayer p) {
         open(p.position().add(p.getKnownMovement().multiply(6, 0, 6)));
@@ -124,31 +124,22 @@ final class MineScene extends Scene {
         BlockPos at = state.places.get(shaft); return at != null && Math.abs(p.getX() - at.getX() - 1) < wide && Math.abs(p.getZ() - at.getZ() - 1) < wide && p.getY() < at.getY() - deep && p.getY() > at.getY() - 40;
     }
     boolean intoTrap(ServerPlayer p) { return into(p, "cabin.trap", 1.8, 6); }
-    /** Everything goes black, and the ground comes. */
-    void fall(ServerPlayer p, Traveler t) { t.falling = 1; Say.hush(p); Say.cover(p, 0, 5, 38, 40); }
-    /** Nobody sees the bottom. Under the mine lies the same mine, whole: they come to on the floor they fell through. */
-    void falling(ServerPlayer p, Traveler t) {
-        p.fallDistance = 0; if (++t.falling < 14) return;
-        t.falling = 0; t.fell = true; t.crack = -1; state.setDirty(); ServerLevel pocket = pocket();
-        if (state.visit == 1) {
-            double u = Math.floorMod((int) Math.floor(p.getX()) - MineShape.START_X, MineShape.PERIOD); BlockPos floor = MineShape.along(Math.max(u, 4)); for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) pocket.getChunk((floor.getX() >> 4) + i, (floor.getZ() >> 4) + j);
-            p.teleport(new TeleportTransition(pocket, Vec3.atBottomCenterOf(floor), Vec3.ZERO, p.getYRot(), 25, Set.of(), TeleportTransition.DO_NOTHING));
-        }
-        route.landed(p, t); p.level().playSound(null, p.blockPosition(), SoundEvents.GENERIC_BIG_FALL, SoundSource.PLAYERS, 1, 0.7F);
-    }
 
     // ------------------------------------------------------------------ the second visit
     /** The floor that gave way brought down the way it was on, and the boards of the drift with it. */
     void collapse() {
-        if (state.opened) return; state.opened = true; state.setDirty(); ServerLevel level = server.overworld(); BlockPos buried = place("mine.buried"), boards = place("drift.boards");
+        if (state.opened) return; state.opened = true; state.setDirty(); ServerLevel level = server.overworld(); BlockPos buried = place("mine.buried");
         for (BlockPos at : BlockPos.betweenClosed(buried.offset(-5, -2, -5), buried.offset(5, 6, 5))) {
             BlockState now = level.getBlockState(at); if (now.isSolidRender() || Math.sqrt(at.distSqr(buried)) > 5.4) continue; int pick = Math.floorMod(at.getX() * 31 + at.getY() * 17 + at.getZ() * 7, 5);
             level.setBlock(at, (pick == 0 ? Blocks.GRAVEL : pick < 3 ? Blocks.COBBLESTONE : Blocks.STONE).defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }
-        level.setBlock(boards.offset(-1, 1, 0), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-        // One of them is still nailed on, from the inside.
-        for (int k = 0; k < 3; k++) for (int dz = -1; dz <= 1; dz++) if (k != 2 || dz != 1) level.setBlock(boards.offset(0, k, dz), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-        level.setBlock(boards.offset(1, 0, -1), Blocks.SPRUCE_SLAB.defaultBlockState(), Block.UPDATE_CLIENTS);
+        // Below as above: whoever falls into the copy of her camp walks out by the same drift.
+        BlockPos boards = place("drift.boards"); for (ServerLevel each : new ServerLevel[] {level, pocket()}) {
+            each.setBlock(boards.offset(-1, 1, 0), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            // One of them is still nailed on, from the inside.
+            for (int k = 0; k < 3; k++) for (int dz = -1; dz <= 1; dz++) if (k != 2 || dz != 1) each.setBlock(boards.offset(0, k, dz), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            each.setBlock(boards.offset(1, 0, -1), Blocks.SPRUCE_SLAB.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
         UnallocatedMod.LOGGER.info("UNALLOCATED mine drift open at {}", boards.toShortString());
     }
 }

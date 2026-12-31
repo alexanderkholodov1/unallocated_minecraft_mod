@@ -60,7 +60,7 @@ final class TownScene extends Scene {
     private void cabin(ServerPlayer p, Traveler t) {
         if (t.falling > 0) return;
         if (++t.rumble == 200) { openCabin(); Say.bar(p, "route.unallocated.light"); }
-        if (route.mine.intoTrap(p)) { route.mine.fall(p, t); return; }
+        if (route.mine.intoTrap(p)) { route.fall.begin(p, t); return; }
         if (!t.last || !t.shears || Say.busy(p) || !place("cabin.inside").closerToCenterThan(p.position(), 9)) return;
         if (++t.trap != 40) return;
         BlockPos from = place("cabin.trap"), to = place("cabin.trap.far"); ServerLevel level = server.overworld();

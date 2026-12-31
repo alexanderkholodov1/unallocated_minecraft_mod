@@ -130,11 +130,9 @@ public final class Lived {
     private void noor(Town.House h) {
         int m = h.w / 2; for (int side = -1; side <= 1; side += 2) { BlockPos at = town.feet(h.x(m + 3 * side, -1), h.z(m + 3 * side, -1)); if (site.get(at.getX(), at.getY(), at.getZ()).isAir()) site.set(at.getX(), at.getY(), at.getZ(), side < 0 ? Blocks.POTTED_ALLIUM : Blocks.POTTED_AZURE_BLUET); }
     }
-    /** Her sheep are beside it and a sign says so: nobody takes it for her house. Inside, pieces of the red threads she cut. */
+    /** Her sheep are beside it and a sign says so: nobody takes it for her house. */
     private void cabin(Town.House h) {
         int m = h.w / 2, x = h.x(m - 2, -2), z = h.z(m - 2, -2); site.post(x, town.feet(x, z).getY(), z, h.front, "map.unallocated.shed.0", "map.unallocated.shed.1", "", "");
-        BlockState across = UnallocatedContent.THREAD.defaultBlockState(), along = across.setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.Z);
-        h.put(2, 1, 4, along); h.put(2, 1, 5, across); h.put(m + 1, 1, 2, across); h.put(h.w - 2, 1, 3, along); h.put(1, 2, 1, across);
     }
     private static BlockState lit(Block furnace, Direction facing) { return furnace.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing).setValue(BlockStateProperties.LIT, true); }
 
@@ -144,6 +142,11 @@ public final class Lived {
      * of wall Noor walks against. Copied on their own and put down in the wrong place, as everything else.
      */
     static void leftovers(ServerLevel pocket, Map<String, BlockPos> places) {
+        // The copied cabin: its door hangs open, a cold light burns in it, and nobody has cut a way down in its floor.
+        BlockPos way = places.get("cabin.door"), trap = places.get("cabin.trap"), to = places.get("cabin.trap.far"), lamp = places.get("cabin.lamp");
+        for (BlockPos half : new BlockPos[] {way, way.above()}) pocket.setBlock(half, Blocks.AIR.defaultBlockState(), Site.FLAGS);
+        for (BlockPos at : BlockPos.betweenClosed(trap, to)) { pocket.setBlock(at, Blocks.SPRUCE_PLANKS.defaultBlockState(), Site.FLAGS); pocket.setBlock(at.below(), Blocks.STONE.defaultBlockState(), Site.FLAGS); }
+        pocket.setBlock(lamp, Blocks.SOUL_LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true), Site.FLAGS);
         // The seats round the fire did not come over: people have to run here.
         for (BlockPos at : BlockPos.betweenClosed(Town.PLAZA_X - 3, 80, 811, Town.PLAZA_X + 3, 98, 817)) if (pocket.getBlockState(at).is(Blocks.SPRUCE_STAIRS) || pocket.getBlockState(at).is(Blocks.BARREL)) pocket.setBlock(at, Blocks.AIR.defaultBlockState(), Site.FLAGS);
         BlockPos kai = places.get("kai.spot"), zuri = places.get("zuri.spot"), noor = places.get("noor.spot");

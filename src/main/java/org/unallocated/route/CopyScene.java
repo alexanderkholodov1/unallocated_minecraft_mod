@@ -25,13 +25,14 @@ final class CopyScene extends Scene {
         if (t.fell && !t.dead && state.fight == Fight.NONE && t.out && route.time >= t.miscopyAt) miscopy(p, t);
         glass(p, t);
         if (!t.out && p.getX() < mouth.getX() + 3 && p.getY() > mouth.getY() - 5) arrival(p, t);
-        if (p.getY() < 44 && state.fight == Fight.NONE) {
-            // A second fall right after the first means the last firm ground was an island: go back to the road itself.
+        if (p.getY() < 44 && state.fight == Fight.NONE && !route.fall.on(p)) {
+            // A second fall right after the first means the last firm ground was an island: further back, then.
             boolean again = route.time - t.fallen < 1200; t.fallen = route.time;
-            BlockPos back = t.safe != null && !again ? t.safe : t.out ? state.place("self.road") : state.place("mine.end");
-            Say.cover(p, 0, 2, 8, 14); Say.move(p, pocket(), back.getX() + 0.5, back.getY(), back.getZ() + 0.5, p.getYRot(), 0); Say.bar(p, "route.unallocated.void");
+            BlockPos back = t.safe != null && !again ? t.safe : t.firm != null ? t.firm : t.out ? state.place("self.road") : state.place("mine.end");
+            route.fall.back(p, t, Vec3.atBottomCenterOf(back), 2.5, q -> Say.bar(q, "route.unallocated.void"));
         }
-        if (route.time % 10 == 0 && p.onGround() && firm(p)) t.safe = p.blockPosition();
+        route.fall.remember(p, t);
+        if (route.time % 10 == 0 && p.onGround() && firm(p)) { if (t.safe != null && !t.safe.closerThan(p.blockPosition(), 14)) t.firm = t.safe; t.safe = p.blockPosition(); }
         if (state.fight == Fight.NONE && !state.off.contains(Console.PID)) Tape.ALL.forEach((id, tape) -> echo(p, t, id, tape));
         if (t.dead) { if (route.time % 30 == 0 && !route.ending()) Bodies.threads(pocket(), p, state.places, state.off); return; }
         if (t.fell && t.out && t.taken < 0) yourself(p, t);
@@ -70,7 +71,7 @@ final class CopyScene extends Scene {
     }
     /** A hand on a recording: it comes apart, and what the program wrote under it can be read. */
     void touched(ServerPlayer p, String id) {
-        if (state.fight != Fight.NONE || bodies.recording(id) == null) return;
+        if (state.fight != Fight.NONE || bodies.artifact(id) == null) return;
         bodies.shatter(pocket(), id, route.time + 60); Say.sound(pocket(), p.blockPosition(), UnallocatedContent.GLITCH, 1.4F, 0.7F); Say.tell(p, Component.translatable("tape.unallocated." + id).withColor(Say.LEAK), null);
     }
     private boolean firm(ServerPlayer p) {

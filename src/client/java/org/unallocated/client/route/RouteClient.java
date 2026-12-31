@@ -32,6 +32,9 @@ public final class RouteClient {
     private RouteClient() {}
 
     public static boolean dead() { return dead; }
+    private static String crossing = "";
+    /** What a change of world is drawn as: the colour that was covering the screen. */
+    public static int dark() { return 0xFF000000 | (coverAt == 0 ? 0 : coverColor); }
     private static boolean agreed;
     /** Whether the button too many has been pressed in this world. */
     public static boolean agreed() { return agreed; }
@@ -70,6 +73,8 @@ public final class RouteClient {
         ClientSession.onEffect(RouteClient::effect);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { objective = new CompoundTag(); coverAt = 0; agreed = false; setDead(false); });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            // The fall waits for this: the other world is here and nothing covers it.
+            if (!crossing.isEmpty() && client.level != null && client.player != null && client.gui.screen() == null && client.level.dimension().identifier().toString().equals(crossing)) { crossing = ""; client.getConnection().sendCommand("unallocated arrived"); }
             boolean asked = reviveAsked; reviveAsked = false;
             if (asked && dead && client.player != null && client.gui.screen() == null && !objective.getBooleanOr("locked", false)) client.gui.setScreen(new ReviveScreen());
         });
@@ -92,6 +97,7 @@ public final class RouteClient {
             case "route.dead" -> setDead(data.getBooleanOr("on", false));
             case "route.consent" -> consent = data.getBooleanOr("on", false);
             case "route.cover" -> cover(data.getIntOr("color", 0), data.getIntOr("in", 1), data.getIntOr("hold", 5), data.getIntOr("out", 10));
+            case "route.crossing" -> crossing = data.getStringOr("to", "");
             case "route.wipe" -> client.gui.hud.getChat().clearMessages(false);
             case "route.scare" -> { if (client.gui.screen() instanceof ChatScreen) client.gui.setScreen(null); cover(0x400000, 0, 3, 9); }
             case "route.ending" -> EndingClient.story(data.getStringOr("id", "CONSUMED"));

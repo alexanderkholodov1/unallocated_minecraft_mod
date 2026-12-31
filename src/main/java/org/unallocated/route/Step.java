@@ -9,7 +9,7 @@ enum Step {
     /** The second town and the second visit. */
     GALLERY, SHAFT, PROGRAMS, OPTIONS,
     /** The third town and the third visit. */
-    CABIN, DOWN, TALK, MEASURE, PUPPETS, BLIND, SILENCE,
+    CABIN, DOWN, SQUARE, TALK, MEASURE, PUPPETS, BLIND, SILENCE,
     NONE;
     String key() { return "route.unallocated." + name().toLowerCase(java.util.Locale.ROOT); }
 }

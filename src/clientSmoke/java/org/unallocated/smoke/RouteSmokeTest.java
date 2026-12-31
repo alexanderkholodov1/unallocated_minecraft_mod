@@ -124,7 +124,7 @@ final class RouteSmokeTest {
         }
         throw new AssertionError("The first stage never ended: " + report(context));
     }
-    /** Every recording it throws has its thread cut as soon as it hangs there. */
+    /** Every artifact it moves has its threads cut as soon as they hold it. */
     private static void cut(ClientGameTestContext context) {
         for (int i = 0; i < 60; i++) {
             if (context.computeOnClient(client -> RouteClient.goal()).equals("route.unallocated.blind")) return;
@@ -165,7 +165,7 @@ final class RouteSmokeTest {
             stand(context, MineShape.PERIOD + MineShape.CART - 5, MineShape.cart(MineShape.START_X + MineShape.PERIOD + MineShape.CART)); context.waitTicks(20); shot(context, "cart");
             for (int lap = 0; lap < 3; lap++) { cmd(context, "tp @p 206 70 872.2 -90 0"); context.waitTicks(10); cmd(context, "tp @p 212.4 70 866.5 -90 0"); context.waitTicks(20); double x = context.computeOnClient(client -> client.player.getX()); if (x > 180) throw new AssertionError("The mine did not repeat, x=" + x); }
             goal(context, "end.kai"); reload(context, "end.kai"); BlockPos kai = MineShape.kai(1); stand(context, MineShape.PERIOD + MineShape.KAI - 7, kai.above()); context.waitTicks(150); shot(context, "kai-mine");
-            if (!onServer(context, server -> !server.overworld().getEntitiesOfClass(net.minecraft.world.entity.decoration.Mannequin.class, new net.minecraft.world.phys.AABB(kai).inflate(1.5)).isEmpty())) throw new AssertionError("Kai is not where he is heard");
+            if (!onServer(context, server -> !server.overworld().getEntitiesOfClass(org.unallocated.content.ArtifactEntity.class, new net.minecraft.world.phys.AABB(kai).inflate(1.5)).isEmpty())) throw new AssertionError("Kai is not where he is heard");
             stand(context, MineShape.PERIOD + MineShape.KAI - 1, kai.above()); context.waitTicks(30); shot(context, "kai-close"); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT); context.waitTicks(25); shot(context, "kai-gone");
             stand(context, MineShape.PERIOD + MineShape.KAI - 1, kai); context.waitTicks(10); shot(context, "note"); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT); context.waitTicks(15); shot(context, "note-read"); context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         } else { cmd(context, "tp @p 182 70 860"); context.waitTicks(10); onServer(context, server -> { person(server, "kai", 2); person(server, "note", true); return null; }); }

@@ -17,10 +17,11 @@ abstract class ReclaimerAttributesMixin {
     private static void unallocated$reclaimerSupplier(EntityType<? extends LivingEntity> type, CallbackInfoReturnable<AttributeSupplier> result) {
         if (type == UnallocatedContent.RECLAIMER) result.setReturnValue(UnallocatedContent.reclaimerAttributes());
         if (type == UnallocatedContent.THREAD_ENTITY) result.setReturnValue(UnallocatedContent.threadAttributes());
+        if (type == UnallocatedContent.ARTIFACT) result.setReturnValue(UnallocatedContent.artifactAttributes());
     }
 
     @Inject(method = "hasSupplier", at = @At("HEAD"), cancellable = true)
     private static void unallocated$reclaimerHasSupplier(EntityType<?> type, CallbackInfoReturnable<Boolean> result) {
-        if (type == UnallocatedContent.RECLAIMER || type == UnallocatedContent.THREAD_ENTITY) result.setReturnValue(true);
+        if (type == UnallocatedContent.RECLAIMER || type == UnallocatedContent.THREAD_ENTITY || type == UnallocatedContent.ARTIFACT) result.setReturnValue(true);
     }
 }

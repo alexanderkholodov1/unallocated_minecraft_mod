@@ -73,7 +73,7 @@ public final class Builder {
         above.put("mine.loop", new BlockPos(MineShape.START_X + 14, MineShape.START_Y, (int) (MineShape.START_Z + MineShape.offset(14))));
         Walk town = town(level, places);
         Walk below = under(pocket);
-        var under = new LinkedHashMap<String, BlockPos>(); for (String name : java.util.List.of("mine.end", "mine.mouth", "self", "self.road", "kai.spot", "zuri.spot", "noor.spot", "cabin.front", "plaza.gate", "spawn", "tower.clock", "tower.watch")) under.put(name, places.get(name));
+        var under = new LinkedHashMap<String, BlockPos>(); for (String name : java.util.List.of("mine.end", "mine.mouth", "self", "self.road", "drift.front", "kai.spot", "zuri.spot", "noor.spot", "cabin.front", "plaza.gate", "spawn", "tower.clock", "tower.watch")) under.put(name, places.get(name));
         var missing = new java.util.ArrayList<String>(); town.unreachable(above).forEach(n -> missing.add("above " + n)); below.unreachable(under).forEach(n -> missing.add("below " + n));
         var easy = new LinkedHashMap<String, BlockPos>(); for (String name : java.util.List.of("noor.house", "noor.diary", "noor.bed", "mine.mouth", "mine.inside", "mine.end")) easy.put(name, places.get(name));
         new Walk(level, -145, 128, 695, 905).noJump().from(places.get("spawn")).unreachable(easy).forEach(n -> missing.add("without jumping " + n));

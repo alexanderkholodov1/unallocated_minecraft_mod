@@ -22,7 +22,7 @@ abstract class Scene {
     void glass(ServerPlayer p, Traveler t) {
         if (!p.isScoping() || route.time % 5 != 0) return;
         Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
-        for (var body : p.level().getEntities(net.minecraft.world.entity.EntityTypes.MANNEQUIN, p.getBoundingBox().inflate(64), e -> e.entityTags().contains(Bodies.TAG))) {
+        for (var body : p.level().getEntities(org.unallocated.content.UnallocatedContent.ARTIFACT, p.getBoundingBox().inflate(64), e -> e.entityTags().contains(Bodies.TAG))) {
             Vec3 to = body.getEyePosition().subtract(0, 0.4, 0).subtract(eye); if (to.normalize().dot(look) < 0.995 || !p.hasLineOfSight(body)) continue; // anywhere on them, not one point
             String name = body.entityTags().stream().filter(tag -> tag.startsWith("unallocated.tape.")).map(tag -> tag.substring("unallocated.tape.".length())).findFirst().orElse(""); if (!Tape.ALL.containsKey(name)) continue;
             if (!name.equals(t.spied)) { t.spied = name; Say.bar(p, "spy.unallocated." + name); }

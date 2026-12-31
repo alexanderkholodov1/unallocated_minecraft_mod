@@ -1,9 +1,11 @@
 package org.unallocated.client.creature;
 
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import org.joml.Vector3f;
+import org.unallocated.content.ReclaimerPose;
 
-/** Vanilla living state plus what the Reclaimer's pose reads: how fast it moves and a per-body seed. */
-public final class ReclaimerRenderState extends LivingEntityRenderState {
-    public float speed;
-    public int seed;
+/** Reclaimer at one moment, in the space of its model. */
+public final class ReclaimerRenderState extends EntityRenderState {
+    public final float[] body = new float[ReclaimerPose.VALUES]; public final Vector3f[] tips = new Vector3f[ReclaimerPose.LIMBS];
+    public float bodyRot, scale = 1, fade; public boolean hangs, threads;
 }
