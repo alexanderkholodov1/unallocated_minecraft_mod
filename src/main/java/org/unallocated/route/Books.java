@@ -17,10 +17,15 @@ import net.minecraft.world.item.component.WrittenBookContent;
 /** Everything written on paper. Pages are language keys, so each player reads them in their own language. */
 public final class Books {
     private Books() {}
-    public static ItemStack diary() { return book("Noor", "Noor", "book.unallocated.diary.", 3); }
+    public static ItemStack diary() { return book("Noor", "Noor", "book.unallocated.diary.", 4); }
     public static ItemStack kai() { return book("Kai", "Kai", "book.unallocated.kai.", 3); }
     public static ItemStack home() { return book("Casa", "Noor", "book.unallocated.home.", 1); }
-    public static ItemStack zuri() { return book("Zuri", "Zuri", "book.unallocated.zuri.", 2); }
+    /** What the program has written under the recording of Kai. */
+    static ItemStack recording() { return book("Kai.rec", "Reclaimer", "book.unallocated.recording.", 1); }
+    /** Named on an anvil by her, and they do not wear out. */
+    static ItemStack shears() {
+        ItemStack stack = new ItemStack(Items.SHEARS); stack.set(DataComponents.CUSTOM_NAME, Component.translatable("item.unallocated.shears")); stack.set(DataComponents.UNBREAKABLE, net.minecraft.util.Unit.INSTANCE); return stack;
+    }
     /** Noor's page, where they died; how the programs work, by Zuri; and the last Noor wrote. */
     static ItemStack page() { return book("Noor I", "Noor", "book.unallocated.page.", 3); }
     static ItemStack programs() { return book("Zuri II", "Zuri", "book.unallocated.programs.", 7); }

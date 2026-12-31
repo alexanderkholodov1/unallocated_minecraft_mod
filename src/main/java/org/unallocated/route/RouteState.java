@@ -41,6 +41,8 @@ public final class RouteState extends SavedData {
     /** The limit it was given at the end. */
     int limit;
     double x, y, z;
+    /** Whether the boards of the drift are down and the old way buried. */
+    boolean opened;
     /** Where the mine floor gave way, or null while it holds. */
     BlockPos hole;
     /** Where Noor's page lies in the copy, or null until somebody has died there. */
@@ -48,14 +50,33 @@ public final class RouteState extends SavedData {
 
     /** One player's own way through the story. */
     static final class Traveler {
-        boolean diary, mine, fell, out, dead, staying, away;
+        /** What they have read or taken: her notebook, the note Kai leaves, Zuri's notebook, the last pages, the shears. */
+        boolean diary, note, camp, last, shears;
+        boolean mine, fell, out, dead, staying, away;
+        /** Kai in the mine: 0 not met, 1 met, 2 gone. */
+        int kai;
         int deaths, wraps, notes, stepTicks, sights;
         String step = "";
         BlockPos grave, safe;
         // Not saved: what is happening to this player right now.
         final Map<String, Integer> echoes = new HashMap<>();
-        double best = -1e9; boolean caught; int wait, pending; int crack = -1, sighted = -9999, welcome, looped, gazed, falling, taken = -1, settle, lost, fallen = -9999, deepest, knock = -9999, level, stalkTicks, steps; boolean fresh = true, early, stalked; org.unallocated.map.Way.Next arrow; String shown = "", spied = ""; boolean rite, seen; int miscopied; long miscopyAt;
+        /** Where they have walked lately along the road, to be played back to them in the copy. Never written down. */
+        final java.util.ArrayDeque<Trace> trail = new java.util.ArrayDeque<>();
+        double best = -1e9;
+        /** What is playing on this screen. */
+        String music = "";
+        /** In the mine: how often the recording was heard, ticks since it went, ticks since its note was read; the opening floor; the fall. */
+        int heard, gone, noted, crack = -1, falling; boolean cart, leaving;
+        /** What it does to them: ticks until somebody switches it back on, since the last file, since it found them, since their recording saw them. */
+        int pending, wait, taken = -1, stalkTicks; boolean caught, stalked;
+        /** Small things of the town. */
+        int sighted = -9999, welcome, steps, stepped, lost, fallen = -9999, rumble, trap, level; boolean rite, seen, own, same;
+        int miscopied; long miscopyAt;
+        boolean fresh = true; org.unallocated.map.Way.Next arrow; String shown = "", spied = "";
     }
+
+    /** One moment of somebody walking. */
+    record Trace(double x, double y, double z, float yaw, float pitch, boolean crouched) {}
 
     static RouteState get(MinecraftServer server) { return server.overworld().getDataStorage().computeIfAbsent(TYPE); }
     Traveler traveler(UUID id) { return travelers.computeIfAbsent(id, k -> new Traveler()); }
@@ -75,10 +96,11 @@ public final class RouteState extends SavedData {
         tag.putString("known", String.join(",", known)); tag.putString("fight", fight.name());
         tag.putInt("ticks", ticks); tag.putInt("captures", captures); tag.putInt("countdown", countdown); tag.putInt("count", count); tag.putInt("wakes", wakes); tag.putInt("limit", limit); tag.putInt("visit", visit); tag.putInt("told", told);
         tag.putIntArray("off", off.stream().mapToInt(Integer::intValue).toArray());
-        tag.putDouble("x", x); tag.putDouble("y", y); tag.putDouble("z", z); put(tag, "hole", hole); put(tag, "page", page);
+        tag.putDouble("x", x); tag.putDouble("y", y); tag.putDouble("z", z); put(tag, "hole", hole); put(tag, "page", page); tag.putBoolean("opened", opened);
         travelers.forEach((id, t) -> {
             CompoundTag p = new CompoundTag();
             p.putBoolean("diary", t.diary); p.putBoolean("mine", t.mine); p.putBoolean("fell", t.fell); p.putBoolean("out", t.out); p.putBoolean("dead", t.dead);
+            p.putBoolean("note", t.note); p.putBoolean("camp", t.camp); p.putBoolean("last", t.last); p.putBoolean("shears", t.shears); p.putInt("kai", t.kai);
             p.putBoolean("staying", t.staying); p.putBoolean("away", t.away); p.putInt("sights", t.sights); p.putInt("deaths", t.deaths); p.putInt("wraps", t.wraps); p.putInt("notes", t.notes);
             p.putInt("stepTicks", t.stepTicks); p.putString("step", t.step); put(p, "grave", t.grave); put(p, "safe", t.safe);
             people.put(id.toString(), p);
@@ -92,10 +114,11 @@ public final class RouteState extends SavedData {
         s.fight = Fight.valueOf(tag.getStringOr("fight", "NONE")); s.ticks = tag.getIntOr("ticks", 0); s.captures = tag.getIntOr("captures", 0);
         s.countdown = tag.getIntOr("countdown", 0); s.count = tag.getIntOr("count", 0); s.wakes = tag.getIntOr("wakes", 0); s.limit = tag.getIntOr("limit", 0); s.visit = tag.getIntOr("visit", 1); s.told = tag.getIntOr("told", 1);
         for (int program : tag.getIntArray("off").orElse(new int[0])) s.off.add(program);
-        s.x = tag.getDoubleOr("x", 0); s.y = tag.getDoubleOr("y", 0); s.z = tag.getDoubleOr("z", 0); s.hole = pos(tag, "hole"); s.page = pos(tag, "page");
+        s.x = tag.getDoubleOr("x", 0); s.y = tag.getDoubleOr("y", 0); s.z = tag.getDoubleOr("z", 0); s.hole = pos(tag, "hole"); s.page = pos(tag, "page"); s.opened = tag.getBooleanOr("opened", false);
         for (String id : people.keySet()) {
             CompoundTag p = people.getCompoundOrEmpty(id); Traveler t = new Traveler();
             t.diary = p.getBooleanOr("diary", false); t.mine = p.getBooleanOr("mine", false); t.fell = p.getBooleanOr("fell", false); t.out = p.getBooleanOr("out", false);
+            t.note = p.getBooleanOr("note", false); t.camp = p.getBooleanOr("camp", false); t.last = p.getBooleanOr("last", false); t.shears = p.getBooleanOr("shears", false); t.kai = p.getIntOr("kai", 0);
             t.dead = p.getBooleanOr("dead", false); t.staying = p.getBooleanOr("staying", false); t.away = p.getBooleanOr("away", false); t.sights = p.getIntOr("sights", 0);
             t.deaths = p.getIntOr("deaths", 0); t.wraps = p.getIntOr("wraps", 0); t.notes = p.getIntOr("notes", 0);
             t.stepTicks = p.getIntOr("stepTicks", 0); t.step = p.getStringOr("step", ""); t.grave = pos(p, "grave"); t.safe = pos(p, "safe");

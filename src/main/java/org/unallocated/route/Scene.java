@@ -1,6 +1,5 @@
 package org.unallocated.route;
 
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -25,22 +24,34 @@ abstract class Scene {
         Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
         for (var body : p.level().getEntities(net.minecraft.world.entity.EntityTypes.MANNEQUIN, p.getBoundingBox().inflate(64), e -> e.entityTags().contains(Bodies.TAG))) {
             Vec3 to = body.getEyePosition().subtract(0, 0.4, 0).subtract(eye); if (to.normalize().dot(look) < 0.995 || !p.hasLineOfSight(body)) continue; // anywhere on them, not one point
-            String name = body.getCustomName() == null ? "soul" : body.getCustomName().getString().toLowerCase(java.util.Locale.ROOT);
-            if (!List.of("kai", "zuri", "noor", "soul").contains(name)) continue;
+            String name = body.entityTags().stream().filter(tag -> tag.startsWith("unallocated.tape.")).map(tag -> tag.substring("unallocated.tape.".length())).findFirst().orElse(""); if (!Tape.ALL.containsKey(name)) continue;
             if (!name.equals(t.spied)) { t.spied = name; Say.bar(p, "spy.unallocated." + name); }
             return;
         }
         t.spied = "";
     }
-    /** Steps of nobody: now and then someone walks past behind the player, and there is nobody there. */
+    /** Minutes of nothing before somebody is heard walking, and between one time and the next; and how often in one stay. */
+    private static final int CALM = 4200, APART = 6000, OFTEN = 3;
+    /** Steps of nobody, a few times and far apart, and only from where the player cannot see that there is nobody: behind a wall, among the trees. */
     void passing(ServerPlayer p, Traveler t) {
-        if (t.steps == 0) t.steps = route.time + 700 + p.getRandom().nextInt(500);
-        int k = route.time - t.steps; if (k < 0) return;
-        if (k >= 42) { t.steps = route.time + 1800 + p.getRandom().nextInt(900); return; }
-        if (k % 6 != 0) return;
-        Vec3 back = Vec3.directionFromRotation(0, p.getYRot()).scale(-4), side = new Vec3(-back.z, 0, back.x).scale(0.25);
-        BlockPos at = BlockPos.containing(p.position().add(back).add(side.scale(k / 6 - 3)));
-        var below = p.level().getBlockState(at.below()); if (below.isAir()) below = p.level().getBlockState(p.blockPosition().below());
-        p.level().playSound(null, at, below.getSoundType().getStepSound(), SoundSource.PLAYERS, 0.9F, 0.85F);
+        if (t.steps == 0) t.steps = route.time + CALM + p.getRandom().nextInt(1200);
+        int k = route.time - t.steps; if (k < 0 || t.stepped >= OFTEN) return;
+        if (k == 0) {
+            for (int i = 0; i < 24; i++) {
+                double a = p.getRandom().nextDouble() * Math.PI * 2, far = 5 + p.getRandom().nextInt(5); BlockPos at = BlockPos.containing(p.getX() + Math.cos(a) * far, p.getY(), p.getZ() + Math.sin(a) * far);
+                at = BlockPos.containing(at.getX(), Bodies.ground(p.level(), at.getX(), at.getZ(), p.getY()), at.getZ()); if (!p.level().getBlockState(at).isAir() || !hidden(p, at)) continue;
+                state.places.put("heard." + t.stepped, at); state.setDirty(); return;
+            }
+            t.steps = route.time + 100; return; // everything here is in the open: not now
+        }
+        if (k >= 42) { t.stepped++; t.steps = route.time + APART + p.getRandom().nextInt(2400); return; }
+        BlockPos at = state.places.get("heard." + t.stepped); if (k % 6 != 0 || at == null) return;
+        BlockPos now = at.offset(k / 6 - 3, 0, 0); if (!hidden(p, now)) now = at; var below = p.level().getBlockState(at.below());
+        if (k == 6) org.unallocated.UnallocatedMod.LOGGER.info("UNALLOCATED steps heard from {} by a player at {}, hidden={}", now.toShortString(), p.blockPosition().toShortString(), hidden(p, now));
+        p.level().playSound(null, now, below.getSoundType().getStepSound(), SoundSource.PLAYERS, 1, 0.85F);
+    }
+    private static boolean hidden(ServerPlayer p, BlockPos at) {
+        for (double y : new double[] {0.2, 1.6}) { Vec3 to = Vec3.atBottomCenterOf(at).add(0, y, 0); if (p.level().clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(), to, net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, p)).getType() == net.minecraft.world.phys.HitResult.Type.MISS) return false; }
+        return true;
     }
 }

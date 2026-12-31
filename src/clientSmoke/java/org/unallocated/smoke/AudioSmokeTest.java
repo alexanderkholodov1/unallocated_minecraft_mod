@@ -58,7 +58,7 @@ final class AudioSmokeTest {
                     count++;
                 }
             }
-            if (count != 7) throw new AssertionError("Expected seven registered audio layers");
+            if (count != 14) throw new AssertionError("Expected fourteen registered audio layers, not " + count);
         });
         try (var world = context.worldBuilder().create()) {
             world.getConnection().waitForChunksDownload();
@@ -100,8 +100,8 @@ final class AudioSmokeTest {
                         SoundEffects.play(AudioCue.MUFFLE, client.player.getEyePosition());
                     }
                 });
-                context.waitTicks(cue == AudioCue.AMBIENT ? 4 : cue.durationTicks() + 3);
-                if (cue != AudioCue.AMBIENT) context.runOnClient(client -> {
+                context.waitTicks(cue.bed() ? 4 : cue.durationTicks() + 3);
+                if (!cue.bed()) context.runOnClient(client -> {
                     for (AudioCue.Layer layer : cue.layers()) {
                         var sound = played.get(layer.sound().location()).getLast();
                         if (!((TickableSoundInstance) sound).isStopped()) {

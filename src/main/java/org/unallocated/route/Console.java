@@ -18,10 +18,10 @@ final class Console {
     /** Name, what reading it teaches, language key, lines, the line that matters, and the visit it first appears on. */
     private record File(String name, String fact, String key, int lines, int marked, int visit) {}
     private static final List<File> FILES = List.of(
-        new File("LEEME.txt", RouteState.README, "shell.unallocated.readme.", 6, 0, 1),
+        new File("LEEME.txt", RouteState.README, "shell.unallocated.readme.", 6, -1, 1),
         new File("ordenes.txt", RouteState.ORDERS, "shell.unallocated.orders.", 6, 4, 1),
         new File("registro.log", RouteState.LOG, "shell.unallocated.log.", 7, 5, 1),
-        new File("zuri.rec", RouteState.TAPE, "shell.unallocated.tape.", 8, 4, 2));
+        new File("zuri.rec", RouteState.TAPE, "shell.unallocated.tape.", 7, -1, 2));
     private Console() {}
 
     /** A first word that somebody in the town would only type to reach the console. */
@@ -35,23 +35,25 @@ final class Console {
     static void read(Route route, ServerPlayer p, String raw) {
         RouteState s = route.state; String line = clean(raw); if (line.isEmpty() && !raw.strip().equals("?")) return; if (line.isEmpty()) line = "help";
         if (s.fight == Fight.TALK) { route.fight.talk(p, raw.strip(), line); return; }
-        p.sendSystemMessage(Component.empty()); Say.raw(p, "> " + raw.strip(), Say.WHITE);
+        Say.gap(p); Say.raw(p, "> " + raw.strip(), 0xFFFFFF);
+        // Nothing leaks on a console that somebody is using: what it had to say on its own waits until this has been read.
         String[] words = line.split(" "); String command = command(words[0]);
-        if (s.visit == 1 && s.knows(RouteState.NOTICED)) { if (command.equals("help")) Say.line(p, "shell.unallocated.help.cut", Say.WHITE); route.caught(p); return; }
+        if (s.visit == 1 && s.knows(RouteState.NOTICED)) { if (command.equals("help")) Say.line(p, "shell.unallocated.help.cut", Say.LEAK); route.later(command.equals("help") ? 30 : 8, () -> route.caught(p)); return; }
         if (s.fight == Fight.SILENCE && route.fight.order(p, line) || s.fight == Fight.NONE && route.programs.order(p, line)) return;
         if (command.isEmpty() && file(s, line) != null) command = "cat";
         if (command.isEmpty() && s.visit > 1 && line.matches("\\d{3,5}")) command = "kill";
         if (!command.isEmpty() && !allowed(s, command)) command = "";
         if (command.equals("ps") || command.equals("kill")) s.known.add("used." + command);
+        Say.gap(p);
         switch (command) {
             case "help" -> help(route, p);
             case "ls" -> list(s, p);
             case "cat" -> open(route, p, words);
             case "ps" -> processes(route, p);
             case "kill" -> kill(route, p, line);
-            case "limite", "medir" -> Say.line(p, "shell.unallocated.locked", Say.RED);
+            case "limite", "medir" -> Say.line(p, "shell.unallocated.locked", Say.GREY);
             case "whoami" -> Say.line(p, "shell.unallocated.whoami", Say.GREY, p.getGameProfile().name());
-            case "exit" -> Say.line(p, "shell.unallocated.exit", Say.RED);
+            case "exit" -> Say.line(p, "shell.unallocated.exit", Say.GREY);
             default -> { Say.line(p, "shell.unallocated.unknown", Say.GREY, words[0]); suggest(p); }
         }
     }
@@ -108,28 +110,33 @@ final class Console {
     }
     private static void list(RouteState s, ServerPlayer p) {
         for (File f : FILES) if (f.visit() <= s.visit) {
-            MutableComponent line = Component.literal("  " + f.name()).withColor(Say.CYAN); p.sendSystemMessage(f.visit() > 1 && !s.knows(f.fact()) ? line.append(Say.text("shell.unallocated.new", Say.YELLOW)) : line);
+            MutableComponent line = Component.literal("  " + f.name()).withColor(Say.WHITE); p.sendSystemMessage(f.visit() > 1 && !s.knows(f.fact()) ? line.append(Say.text("shell.unallocated.new", Say.YELLOW)) : line);
         }
     }
     private static void open(Route route, ServerPlayer p, String[] words) {
         String asked = words[words.length - 1]; File f = file(route.state, asked);
         if (f == null) { Say.line(p, words.length > 1 ? "shell.unallocated.nofile" : "shell.unallocated.whichfile", Say.GREY, asked); list(route.state, p); return; }
-        for (int i = 0; i < f.lines(); i++) Say.line(p, f.key() + i, i == f.marked() ? Say.YELLOW : Say.WHITE, p.getGameProfile().name());
+        if (f.fact().equals(RouteState.TAPE)) { route.programs.tape(p); return; }
+        // Prose has air between its paragraphs; a list is a list.
+        for (int i = 0; i < f.lines(); i++) {
+            if (i > 0 && (f.fact().equals(RouteState.README) || f.fact().equals(RouteState.ORDERS) && i == 4 || f.fact().equals(RouteState.LOG) && (i == 2 || i == 6))) Say.gap(p);
+            Say.line(p, f.key() + i, i == f.marked() ? Say.YELLOW : f.fact().equals(RouteState.ORDERS) && i == 5 ? Say.GREY : Say.WHITE, p.getGameProfile().name());
+        }
         route.traveler(p).wait = 0; route.learn(p, f.fact());
     }
     private static void processes(Route route, ServerPlayer p) {
         var numbers = new ArrayList<>(List.of(STEPS, FIGURE, DOOR, RETURN, PID)); if (route.state.visit > 2) numbers.add(WATCHMAN); // it acted once: now it can be seen
         for (int n : numbers) {
             boolean off = route.state.off.contains(n) || n == PID && route.state.fight == Fight.SILENCE;
-            Say.line(p, "shell.unallocated.ps", off ? 0x5A5A5A : n >= PID ? Say.YELLOW : Say.WHITE, n, name(n), Component.translatable(off ? "shell.unallocated.ps.off" : "shell.unallocated.ps." + n));
+            Say.line(p, "shell.unallocated.ps", off ? 0x6A6A6A : n == PID ? Say.YELLOW : Say.WHITE, n, name(n), Component.translatable(off ? "shell.unallocated.ps.off" : "shell.unallocated.ps." + n));
         }
         route.learn(p, RouteState.PID);
     }
     private static void kill(Route route, ServerPlayer p, String line) {
         int number = number(line);
         if (number < 0) number = named(line) ? PID : line.contains("vigil") ? WATCHMAN : line.contains("paso") ? STEPS : line.contains("figura") ? FIGURE : line.contains("puerta") ? DOOR : line.contains("regreso") ? RETURN : -1;
-        if (number < 0) { Say.line(p, "shell.unallocated.kill.which", Say.RED); return; }
-        if (number != WATCHMAN && (number < STEPS || number > RETURN) && number != PID || number == WATCHMAN && route.state.visit < 3) { Say.line(p, "shell.unallocated.kill.wrong", Say.RED, number); return; }
+        if (number < 0) { Say.line(p, "shell.unallocated.kill.which", Say.GREY); return; }
+        if (number != WATCHMAN && (number < STEPS || number > RETURN) && number != PID || number == WATCHMAN && route.state.visit < 3) { Say.line(p, "shell.unallocated.kill.wrong", Say.GREY, number); return; }
         if (route.state.fight == Fight.NONE || number <= RETURN) route.programs.kill(p, number); else route.fight.kill(p, number);
     }
     /** After something it does not understand: the one command that tells the others. */

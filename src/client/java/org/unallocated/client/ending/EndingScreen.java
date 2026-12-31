@@ -1,51 +1,49 @@
 package org.unallocated.client.ending;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import org.unallocated.client.route.Pages;
 
-/** The ending told like the intro: on black, written letter by letter, one paragraph at a time. */
+/** The closing, told like the message at the beginning: on black, one card at a time and at the player's own pace, and then who made it. */
 public final class EndingScreen extends Screen {
-    private static final int CHARS_PER_TICK = 2;
-    private final Component heading;
+    private static final double CHARS_PER_TICK = 1.6;
+    private static final URI FOLLOW = URI.create("https://github.com/alexanderkholodov1");
+    private static final int CREDITS = 7;
+    private final Component heading, back;
     private final List<String> cards = new ArrayList<>();
-    private final Component back;
-    private int card, shown;
+    /** From this card on it is about the ending that was reached, so its name is over the text. */
+    private final int own;
+    private int card; private double shown;
     private boolean done, scored;
     private final String ending;
 
+    /** @param message cards, one to a line; the last two are the ending's own and the one about the others */
     public EndingScreen(Component heading, Component message, Component back, String ending) {
         super(heading);
-        this.ending = ending;
-        this.heading = heading; this.back = back;
+        this.ending = ending; this.heading = heading; this.back = back;
         for (String part : message.getString().split("\n")) if (!part.isBlank()) cards.add(part.strip());
         if (cards.isEmpty()) cards.add("");
+        own = Math.max(0, cards.size() - 2);
     }
 
     @Override
     protected void init() {
-        clearWidgets();
-        if (!scored) {
-            scored = true;
-            var sounds = minecraft.getSoundManager();
-            if (ending.equals("COMPLETE")) {
-                // Released: the world comes back, and so does the music.
-                sounds.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1F, 1F));
-                sounds.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.MUSIC_DISC_CAT, 1F));
-            } else {
-                sounds.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvent.createVariableRangeEvent(
-                    net.minecraft.resources.Identifier.fromNamespaceAndPath("unallocated", "audio.ambient_drone")), ending.equals("POISON") ? 0.7F : 0.85F, 0.9F));
-            }
-        }
-        if (done) addRenderableWidget(Button.builder(back, b -> minecraft.gui.setScreen(new TitleScreen())).bounds(width / 2 - 100, height - 40, 200, 20).build());
+        clearWidgets(); if (!scored) { scored = true; Pages.sound("music." + ending.toLowerCase(java.util.Locale.ROOT), 0.8F, 1); }
+        if (!done) return;
+        int w = 200, y = height - 34;
+        addRenderableWidget(Button.builder(Component.translatable("credits.unallocated.follow"), ConfirmLinkScreen.confirmLink(this, FOLLOW)).bounds(width / 2 - w - 4, y, w, 20).build());
+        addRenderableWidget(Button.builder(back, b -> { minecraft.getSoundManager().stop(); minecraft.gui.setScreen(new TitleScreen()); }).bounds(width / 2 + 4, y, w, 20).build());
     }
 
     /** True once every card has been read and the return button is shown. */
@@ -86,14 +84,24 @@ public final class EndingScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-        int w = Math.min(380, width - 60), left = (width - w) / 2;
-        graphics.text(font, heading, (width - font.width(heading)) / 2, 28, 0xFFB01020, false);
-        String full = cards.get(card);
-        List<FormattedCharSequence> lines = font.split(Component.literal(full.substring(0, Math.min(full.length(), shown))), w);
-        int y = height / 2 - lines.size() * 6;
-        for (FormattedCharSequence line : lines) { graphics.text(font, line, left, y, 0xFFD8D4CB, false); y += 12; }
-        if (!done && shown >= full.length())
-            graphics.text(font, Component.translatable("intro.unallocated.next"), left, height - 30, 0xFF6E6A63, false);
-        graphics.text(font, Component.literal((card + 1) + "/" + cards.size()), width - 40, height - 30, 0xFF3A3A3A, false);
+        float scale = Pages.scale(); if (done) { credits(graphics, scale); return; }
+        if (card >= own) Pages.centered(graphics, font, heading.getVisualOrderText(), width, 30 * scale, scale, 0xFFC8303C);
+        String full = cards.get(card); var whole = font.split(Component.literal(full), (int) (Math.min(380 * scale, width - 60) / scale)); int left = (int) shown;
+        List<FormattedCharSequence> lines = new ArrayList<>();
+        for (var line : whole) {
+            var some = new StringBuilder(); line.accept((at, style, letter) -> { some.appendCodePoint(letter); return true; });
+            lines.add(Component.literal(some.substring(0, Math.clamp(left, 0, some.length()))).getVisualOrderText()); left -= some.length() + 1;
+        }
+        Pages.lines(graphics, font, lines, (width - whole.stream().mapToInt(font::width).max().orElse(0) * scale) / 2, height / 2F - whole.size() * Pages.LINE * scale / 2, scale, 0xFFD8D4CB);
+        if (shown >= full.length()) Pages.centered(graphics, font, Component.translatable("intro.unallocated.next").getVisualOrderText(), width, height - 34, 1, 0xFF6E6A63);
+        graphics.text(font, Component.literal((card + 1) + "/" + cards.size()), width - 40, height - 34, 0xFF4A4A4A, false);
+    }
+    private void credits(GuiGraphicsExtractor graphics, float scale) {
+        float y = Math.max(16, (height - 50 - (CREDITS * 18 + 24) * scale) / 2);
+        for (int i = 0; i < CREDITS; i++) {
+            boolean title = i == 0, small = i == CREDITS - 1; float size = title ? scale * 2 : scale;
+            for (var line : font.split(Component.translatable("credits.unallocated." + i), (int) ((width - 40) / size))) { Pages.centered(graphics, font, line, width, y, size, title ? 0xFFC8303C : small ? 0xFF6E6A63 : 0xFFD8D4CB); y += Pages.LINE * size; }
+            y += 6 * scale;
+        }
     }
 }

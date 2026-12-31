@@ -40,6 +40,9 @@ final class Town {
     /** Every point of the lantern road, two to a block. */
     static List<double[]> lanternRoad() { List<double[]> all = new ArrayList<>(); for (double[][] part : LANTERN_ROADS) all.addAll(trace(part)); return all; }
     private static final int FOUNTAIN_Z = 792;
+    /** Noor's sheep shed, in the woods south of the road: in sight of it, and shut. */
+    static final int CABIN_X = -1, CABIN_Z = 826;
+    private static final double[][] CABIN_PATH = {{-9, 803}, {-6, 810}, {0, 817}, {2, 824}};
     private static final double[][][] STREETS = {
         {{-50, 781}, {-46, 766}, {-34, 752}, {-26, 736}}, {{-50, 819}, {-54, 836}, {-48, 856}, {-34, 872}, {-12, 878}},
         {{-69, 797}, {-86, 790}, {-104, 778}, {-112, 760}}, {{-34, 752}, {-14, 756}, {4, 764}, {18, 776}}};
@@ -71,6 +74,7 @@ final class Town {
         noor.ground(); houses.add(noor); site.take(noor.x(NOOR_W, 4), noor.z(NOOR_W, 4));
         road(LANTERN_ROADS[0], 2.1, true, Double.NaN, noor.base); double join = road(LANTERN_ROADS[1], 2.1, true, Double.NaN, Double.NaN).applyAsDouble(LANTERN_ROADS[2][3]); road(LANTERN_ROADS[2], 2.1, true, noor.base, join);
         for (double[][] street : STREETS) road(street, 1.6, false, Double.NaN, Double.NaN);
+        House cabin = new House(CABIN_X, CABIN_Z, 7, 7, Direction.NORTH, PALETTES[2], "cabin", 1, 0); cabin.ground(); houses.add(cabin); road(CABIN_PATH, 0.9, false, Double.NaN, cabin.base);
         arena(-92, 836); farms(-22, 852); farms(-8, 852);
         int owner = 0;
         for (int s = 0; s < STREETS.length; s++) owner = claims(STREETS[s], owner);
@@ -78,7 +82,7 @@ final class Town {
         // Every column is in place; now everything that stands on them.
         for (House house : houses) house.raise();
         noor.furnishNoor();
-        candleTrail();
+        cabin.furnishCabin();
         ritualStones();
         // The town has more sky than the woods around it, and nothing grows against its roads.
         for (int x = -118; x <= 62; x++) for (int z = 728; z <= 892; z++) {
@@ -87,6 +91,10 @@ final class Town {
         }
         // No trunk between a lantern and the next, nor between the gate and Noor's door.
         for (double[] p : lanternRoad()) for (int x = -10; x <= 10; x++) for (int z = -10; z <= 10; z++) if (Math.hypot(x, z) <= 10) site.thin((int) Math.floor(p[0]) + x, (int) Math.floor(p[1]) + z);
+        // The cabin is seen from the road and, with a light in it, from the square.
+        for (double[] from : new double[][] {{-60, 800}, {-32, 800}, {-14, 800}, {8, 802}}) for (double k = 0; k <= 1; k += 0.01) {
+            int x = (int) Math.floor(from[0] + (CABIN_X + 3 - from[0]) * k), z = (int) Math.floor(from[1] + (CABIN_Z - 1 - from[1]) * k); for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) site.thin(x + i, z + j);
+        }
         plazaBuildings();
         tower(-68, 782, 13, "tower.clock"); tower(-30, 820, 11, "tower.watch");
         places.put("plaza", new BlockPos(PLAZA_X, (int) Math.round(plaza) + 1, PLAZA_Z));
@@ -95,10 +103,8 @@ final class Town {
         places.put("self", feet(-4, 800)); places.put("self.road", feet(14, 800));
         // Where the two who are missing are found, in the rotten copy, on the way back from the mine.
         places.put("kai.spot", feet(24, 816)); places.put("zuri.spot", feet(8, 794)); places.put("noor.spot", feet(35, 803));
-        // Which of the two ways goes to the mine, said where they part.
-        int[][] souls = {{-44, 790}, {-20, 850}, {-58, 812}, {-42, 808}, {-52, 832}, {-38, 798}, {-84, 791}, {-17, 851}, {-24, 803}, {-92, 836}, {-36, 756}, {-60, 794}, {-6, 757}, {-46, 858}};
-        for (int i = 0; i < souls.length; i++) places.put("soul." + i, feet(souls[i][0], souls[i][1]));
-        int n = 0; for (House house : houses) if (house != noor && house.wear < 3) {
+        places.put("stranger.spot", feet(-15, 793));
+        int n = 0; for (House house : houses) if (house != noor && house != cabin && house.wear < 3) {
             places.put("bed." + n++, new BlockPos(house.x(house.w - 2, house.d - 3), house.base + 1, house.z(house.w - 2, house.d - 3)));
         }
         org.unallocated.UnallocatedMod.LOGGER.info("UNALLOCATED map houses={}", houses.size());
@@ -133,7 +139,7 @@ final class Town {
         // On the way to the mine there is always a lantern further on, or the frame of its mouth.
         for (int part = 1; part < LANTERN_ROADS.length; part++) {
             List<double[]> way = trace(LANTERN_ROADS[part]); double[] end = LANTERN_ROADS[1][LANTERN_ROADS[1].length - 1]; List<BlockPos> lights = new ArrayList<>();
-            for (BlockPos p : BlockPos.betweenClosed(12, house.getY() - 6, 794, 62, house.getY() + 16, 826)) if (level.getBlockState(p).is(Blocks.LANTERN)) lights.add(p.immutable());
+            for (BlockPos p : BlockPos.betweenClosed(12, house.getY() - 6, 794, 62, house.getY() + 16, 826)) if (level.getBlockState(p).is(Blocks.LANTERN) || level.getBlockState(p).is(Blocks.WALL_TORCH)) lights.add(p.immutable());
             for (int i = 0; i + 6 < way.size(); i++) {
                 double[] p = way.get(i); Vec3 eye = eye(level, p[0], p[1], house.getY()); double left = Math.hypot(end[0] - p[0], end[1] - p[1]);
                 if (left > 6 && lights.stream().noneMatch(l -> Math.hypot(end[0] - l.getX(), end[1] - l.getZ()) < left - 3 && eye.distanceTo(Vec3.atCenterOf(l)) < SIGHT && sees(level, eye, Vec3.atCenterOf(l)))) missing.add("no lantern ahead from " + BlockPos.containing(eye).toShortString());
@@ -320,7 +326,7 @@ final class Town {
             if (floors == 1) { put(1, 1, 1, wear >= 3 ? Blocks.COBWEB : Blocks.FURNACE); put(2, 1, 1, Blocks.CRAFTING_TABLE); } // the foot of the stairs stays clear
             if (wear < 3) { put(door, 3, d - 2, Blocks.WALL_TORCH.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front)); put(w - 2, 1, 1, Blocks.BARREL); }
             else for (int k = 0; k < 4; k++) { int u = 1 + (int) (Site.hash(k, x0, z0) * (w - 2)), v = 1 + (int) (Site.hash(z0, k, x0) * (d - 2)); put(u, 1, v, k % 2 == 0 ? Blocks.COBWEB : p.roofSlab); }
-            if (owner.equals("Noor")) return;
+            if (owner.equals("Noor") || owner.equals("cabin")) return;
             if (floors == 1) beam(4, d / 2); // upstairs houses hang it from their floor
             put(door, 3, d / 2, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
             int sx = x(door + 2, -2), sz = z(door + 2, -2);
@@ -331,20 +337,37 @@ final class Town {
             }
             String who = owner.isEmpty() ? "you" : owner.toLowerCase(java.util.Locale.ROOT);
             BlockPos chest = new BlockPos(x(w - 3, 1), base + 1, z(w - 3, 1));
-            kept(chest, back, switch (who) {
-                case "kai" -> new ItemStack[] {named(Items.IRON_PICKAXE, 1, "item.unallocated.kai.pickaxe"), named(Items.COBBLESTONE, 64, "item.unallocated.kai.stone")};
-                case "zuri" -> new ItemStack[] {named(Items.CARROT, 9, "item.unallocated.zuri.carrot"), named(Items.BONE_MEAL, 16, "item.unallocated.zuri.meal")};
-                default -> new ItemStack[] {named(Items.IRON_SWORD, 1, "item.unallocated.you.sword"), named(Items.PAINTING, 1, "item.unallocated.you.painting")};
-            });
-            if (floors == 2) kept(new BlockPos(x(w - 2, 2), base + 5, z(w - 2, 2)), back, named(Items.COOKIE, 4, "item.unallocated.upstairs.cookie"));
             places.put("house." + who, new BlockPos(x(door, d / 2), base + 1, z(door, d / 2)));
             places.put("window." + who, new BlockPos(x(-1, 2), base + 1, z(-1, 2)));
-            if (owner.isEmpty()) { table("home", door, Books::home); return; }
-            // Each friend's house keeps one thing that tells who they were.
-            int hx = x(door - 2, -2), hz = z(door - 2, -2);
-            if (site.get(hx, feetY(hx, hz), hz).isAir()) site.post(hx, feetY(hx, hz), hz, front, "map.unallocated." + who + ".0", "map.unallocated." + who + ".1", "map.unallocated." + who + ".2", "");
-            table(who, door, owner.equals("Kai") ? Books::kai : Books::zuri);
+            if (floors == 2) kept(new BlockPos(x(w - 2, 2), base + 5, z(w - 2, 2)), back, 3, new ItemStack(Items.COOKIE, 4), 17, new ItemStack(Items.LEATHER_BOOTS), 22, new ItemStack(Items.OAK_SAPLING, 3));
+            // Four people, four ways of living: what they do is in what they keep, how they keep it, and how they write.
+            BlockPos crate = new BlockPos(x(w - 2, 2), base + 1, z(w - 2, 2));
+            switch (who) {
+                case "kai" -> {
+                    // He digs and builds, throws everything in, and writes on whatever is beside the bed.
+                    kept(chest, back, 0, new ItemStack(Items.COBBLESTONE, 64), 1, new ItemStack(Items.COBBLESTONE, 64), 4, new ItemStack(Items.COAL, 23), 11, renamed(Items.IRON_PICKAXE, "item.unallocated.kai.pickaxe"), 14, new ItemStack(Items.COBBLESTONE, 37), 20, new ItemStack(Items.TORCH, 9), 25, new ItemStack(Items.RAW_IRON, 5));
+                    put(w - 2, 1, 2, Blocks.SMITHING_TABLE); onTable("kai", crate, Books::kai); put(w - 2, 1, 3, Blocks.COBBLESTONE); put(w - 4, 1, d - 2, Blocks.COBBLESTONE); put(w - 4, 2, d - 2, Blocks.COBBLESTONE); put(w - 5, 1, d - 2, Blocks.STONE);
+                    // Zuri came by, found the pickaxe and not him, and left word over the chest.
+                    paper(w - 3, "map.unallocated.zuri.here.0", "map.unallocated.zuri.here.1", "map.unallocated.zuri.here.2", "map.unallocated.zuri.here.3");
+                }
+                case "zuri" -> {
+                    // She farms, has a place for each thing, and keeps lists.
+                    kept(chest, back, 0, new ItemStack(Items.CARROT, 31), 1, new ItemStack(Items.WHEAT_SEEDS, 18), 2, new ItemStack(Items.BONE_MEAL, 16), 9, new ItemStack(Items.IRON_HOE), 10, new ItemStack(Items.SHEARS));
+                    put(w - 2, 1, 2, Blocks.COMPOSTER); put(w - 2, 1, 3, Blocks.HAY_BLOCK); put(door, 1, d - 2, Blocks.POTTED_POPPY); put(door - 1, 1, d - 2, Blocks.BARREL); put(door - 1, 2, d - 2, Blocks.POTTED_DANDELION); put(door, 3, d - 2, Blocks.AIR);
+                    paper(w - 3, "map.unallocated.zuri.list.0", "map.unallocated.zuri.list.1", "map.unallocated.zuri.list.2", "map.unallocated.zuri.list.3");
+                    int hx = x(door - 2, -2), hz = z(door - 2, -2);
+                    if (site.get(hx, feetY(hx, hz), hz).isAir()) site.post(hx, feetY(hx, hz), hz, front, "map.unallocated.zuri.0", "map.unallocated.zuri.1", "map.unallocated.zuri.2", "");
+                }
+                default -> {
+                    // Nobody has lived here for a long time, and somebody has kept it for you.
+                    ItemStack sword = new ItemStack(Items.IRON_SWORD); sword.setDamageValue(160);
+                    kept(chest, back, 6, sword, 12, new ItemStack(Items.BREAD, 3), 19, new ItemStack(Items.MAP));
+                    put(1, 3, 1, Blocks.COBWEB); put(w - 2, 3, d - 2, Blocks.COBWEB); table("home", door, Books::home);
+                }
+            }
         }
+        /** A sign on the inside of the front wall, over the chest. */
+        private void paper(int u, String... keys) { put(u, 2, 0, p.wall); site.wallSign(x(u, 1), base + 2, z(u, 1), back, keys); }
         /** A ceiling beam from wall to wall, so that nothing hangs from a block in mid air. */
         private void beam(int y, int v) {
             BlockState wood = p.post.defaultBlockState(); if (wood.hasProperty(BlockStateProperties.AXIS)) wood = wood.setValue(BlockStateProperties.AXIS, along.getAxis());
@@ -378,12 +401,30 @@ final class Town {
             put(m, 3, 4, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
             for (int y = 1; y <= 3; y++) put(1, y, d - 2, Blocks.BOOKSHELF); put(2, 1, d - 2, Blocks.BOOKSHELF);
             put(m + 2, 1, d - 2, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front));
-            // The candles she did not take down the mine, beside the way out.
-            BlockPos left = new BlockPos(x(m + 2, d - 2), base + 1, z(m + 2, d - 2)); site.later(() -> { if (site.level.getBlockEntity(left) instanceof ChestBlockEntity chest) { ItemStack candles = new ItemStack(Items.CANDLE, 6); candles.set(net.minecraft.core.component.DataComponents.ITEM_NAME, net.minecraft.network.chat.Component.translatable("item.unallocated.candles")); chest.setItem(13, candles); } });
+            // What she takes down a mine, beside the way out.
+            BlockPos left = new BlockPos(x(m + 2, d - 2), base + 1, z(m + 2, d - 2)); site.later(() -> { if (site.level.getBlockEntity(left) instanceof ChestBlockEntity chest) { chest.setItem(4, new ItemStack(Items.TORCH, 12)); chest.setItem(15, new ItemStack(Items.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE), 7)); chest.setItem(18, new ItemStack(Items.BOOK, 2)); } });
             put(w - 2, 1, 1, Blocks.BOOKSHELF);
             put(1, 1, 3, Blocks.CARTOGRAPHY_TABLE); put(1, 1, 4, Blocks.CANDLE);
             site.wallSign(x(m, -1), base + 3, z(m, -1), front, "", "NOOR", "", "");
             places.put("noor.bed", new BlockPos(x(w - 2, d - 3), base + 1, z(w - 2, d - 3)));
+        }
+        /** Dark and shut on the first visits. What she left is on the desk, and in the middle of the floor there is a way down that nobody built. */
+        void furnishCabin() {
+            int m = w / 2; put(m, 3, d - 2, Blocks.AIR); put(1, 1, 1, Blocks.HAY_BLOCK); put(2, 1, 1, Blocks.AIR); put(w - 2, 1, 1, Blocks.HAY_BLOCK); put(w - 2, 2, 1, Blocks.HAY_BLOCK);
+            for (int k = 0; k < 2; k++) put(1, 1, 3 + k, tableTop()); put(1, 1, 5, Blocks.BOOKSHELF); put(1, 2, 5, Blocks.BOOKSHELF);
+            places.put("table.last", new BlockPos(x(1, 3), base + 2, z(1, 3))); places.put("table.shears", new BlockPos(x(1, 4), base + 2, z(1, 4)));
+            // Two of its threads, cut, and the list of what she tried.
+            put(w - 2, 2, 2, p.wall); site.wallSign(x(w - 2, 1), base + 3, z(w - 2, 1), back, "map.unallocated.tries.0", "map.unallocated.tries.1", "map.unallocated.tries.2", "map.unallocated.tries.3"); put(w - 2, 3, 0, p.wall); put(w - 2, 2, 2, Blocks.AIR);
+            beam(4, 3); places.put("cabin.lamp", new BlockPos(x(m, 3), base + 3, z(m, 3)));
+            for (int u = m; u <= m + 1; u++) for (int v = 4; v <= 5; v++) {
+                for (int y = 1; y <= 20; y++) put(u, -y, v, y == 20 ? Blocks.STONE : Blocks.AIR);
+                for (int[] side : new int[][] {{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) for (int y = 1; y < 20; y++) if ((u + side[0] < m || u + side[0] > m + 1 || v + side[1] < 4 || v + side[1] > 5)) put(u + side[0], -y, v + side[1], Blocks.STONE);
+                put(u, 0, v, Blocks.SPRUCE_TRAPDOOR.defaultBlockState().setValue(BlockStateProperties.HALF, net.minecraft.world.level.block.state.properties.Half.TOP).setValue(BlockStateProperties.HORIZONTAL_FACING, u == m ? along : along.getOpposite()));
+            }
+            places.put("cabin.trap", new BlockPos(x(m, 4), base, z(m, 4))); places.put("cabin.trap.far", new BlockPos(x(m + 1, 5), base, z(m + 1, 5)));
+            for (int y = 0; y <= 8; y++) put(w, y, 3, Site.pick(w, y, 3, Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE)); put(w, 9, 3, Blocks.HAY_BLOCK);
+            put(w, 10, 3, Blocks.CAMPFIRE.defaultBlockState().setValue(BlockStateProperties.LIT, false).setValue(BlockStateProperties.SIGNAL_FIRE, true)); places.put("cabin.chimney", new BlockPos(x(w, 3), base + 10, z(w, 3)));
+            places.put("cabin.door", new BlockPos(x(m, 0), base + 1, z(m, 0))); places.put("cabin.front", new BlockPos(x(m, -2), feetY(x(m, -2), z(m, -2)), z(m, -2))); places.put("cabin.inside", new BlockPos(x(m, 2), base + 1, z(m, 2)));
         }
     }
     private static Block horizontal(Block post, Direction along) { return post; }
@@ -439,7 +480,7 @@ final class Town {
         site.post(x + 2, feet(x + 2, z + 4 * door).getY(), z + 4 * door, door < 0 ? Direction.NORTH : Direction.SOUTH, "", "map.unallocated." + short_ + ".0", "map.unallocated." + short_ + ".1", "");
         BlockPos table = new BlockPos(x - 1, y + height + 1, z + 1);
         site.set(table.getX(), table.getY(), table.getZ(), tableTop());
-        if (short_.equals("watch")) onTable("watch", table, Books::watch); else onTable("clock", table, () -> named(Items.CLOCK, 1, "item.unallocated.clock"));
+        if (short_.equals("watch")) onTable("watch", table, Books::watch); else onTable("clock", table, () -> new ItemStack(Items.CLOCK));
         places.put(name, new BlockPos(x - 1, y + height + 1, z)); places.put(name + ".door", new BlockPos(x, y + 1, z + 4 * door));
     }
 
@@ -449,44 +490,35 @@ final class Town {
         places.put("table." + id, table.above());
         site.later(() -> Books.lay(site.level, table.above(), what.get(), id));
     }
-    private static ItemStack named(Item item, int count, String key) {
-        ItemStack stack = new ItemStack(item, count); stack.set(net.minecraft.core.component.DataComponents.ITEM_NAME, net.minecraft.network.chat.Component.translatable(key)); return stack;
+    /** As an anvil leaves it. */
+    private static ItemStack renamed(Item item, String key) {
+        ItemStack stack = new ItemStack(item); stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.translatable(key)); return stack;
     }
-    /** A chest holding what somebody kept, in the middle rows where it is seen first. */
-    private void kept(BlockPos at, Direction facing, ItemStack... things) {
+    /** A chest as somebody left it: slot, thing, slot, thing. */
+    private void kept(BlockPos at, Direction facing, Object... things) {
         site.set(at.getX(), at.getY(), at.getZ(), Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing));
-        site.later(() -> { if (site.level.getBlockEntity(at) instanceof ChestBlockEntity chest) for (int i = 0; i < things.length; i++) chest.setItem(12 + i, things[i]); });
+        site.later(() -> { if (site.level.getBlockEntity(at) instanceof ChestBlockEntity chest) for (int i = 0; i < things.length; i += 2) chest.setItem((Integer) things[i], (ItemStack) things[i + 1]); });
     }
-    /** Noor lit them on her way to the mine, so as to know where she had been. */
-    private void candleTrail() {
-        BlockState lit = Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.LIT, true).setValue(BlockStateProperties.CANDLES, 3); // three together: one alone is a speck at night
-        for (int part = 1; part < LANTERN_ROADS.length; part++) {
-            List<double[]> way = trace(LANTERN_ROADS[part]);
-            for (int i = 7; i + 2 < way.size(); i += 8) {
-                double[] p = way.get(i), q = way.get(i + 2); double len = Math.hypot(q[0] - p[0], q[1] - p[1]);
-                for (double off : new double[] {1.4, -1.4, 0.8, -0.8, 1.9, -1.9, 0}) {
-                    int x = (int) Math.floor(p[0] - (q[1] - p[1]) / len * off), z = (int) Math.floor(p[1] + (q[0] - p[0]) / len * off);
-                    BlockPos at = feet(x, z);
-                    if (!site.get(x, at.getY(), z).isAir() || !lit.canSurvive(site.level, at)) continue;
-                    site.set(x, at.getY(), z, lit); org.unallocated.UnallocatedMod.LOGGER.info("UNALLOCATED map candle part={} at={} {} {}", part, x, at.getY(), z); break;
-                }
-            }
-        }
-    }
-    /** Three flat stones behind her house, beside the way: whoever lights a candle on each is answered. */
-    /** Three stones in a row on level ground beside the way from her back door to the mine, and the sign that says what they are. */
+    /**
+     * Deep in the trees north of the road, where nobody is sent: a stone for each of the four, with a candle. Three burn. Whoever lights the fourth is answered.
+     */
     private void ritualStones() {
-        int floor = feet(NOOR_X + NOOR_W, NOOR_Z + NOOR_D / 2).getY(), bestX = NOOR_X + NOOR_W + 3, bestZ = NOOR_Z + NOOR_D / 2 + 3; double best = Double.MAX_VALUE;
-        for (int x = NOOR_X + NOOR_W + 2; x <= NOOR_X + NOOR_W + 9; x++) for (int z = NOOR_Z - 8; z <= NOOR_Z + NOOR_D + 6; z++) {
-            double cost = Math.hypot(x - (NOOR_X + NOOR_W + 3), z - (NOOR_Z + NOOR_D / 2 + 3)); boolean clear = true;
-            for (int dz = -2; dz <= 4 && clear; dz++) { BlockPos at = feet(x, z + dz); clear = site.free(x, z + dz) && Math.abs(z + dz - (NOOR_Z + NOOR_D / 2)) >= 3; cost += Math.abs(at.getY() - floor) * 6; }
+        int bestX = 0, bestZ = 0; double best = Double.MAX_VALUE;
+        for (int x = -22; x <= 12; x++) for (int z = 768; z <= 784; z++) {
+            double cost = Math.hypot(x + 6, z - 775) * 0.3; boolean clear = true; int floor = feet(x, z).getY();
+            for (int dx = -2; dx <= 1 && clear; dx++) for (int dz = -3; dz <= 7 && clear; dz++) { clear = site.free(x + dx, z + dz); cost += Math.abs(feet(x + dx, z + dz).getY() - floor); }
             if (clear && cost < best) { best = cost; bestX = x; bestZ = z; }
         }
-        int y = feet(bestX, bestZ + 2).getY();
-        for (int dz = -2; dz <= 4; dz++) { site.take(bestX, bestZ + dz); site.set(bestX, y - 1, bestZ + dz, Blocks.COARSE_DIRT); for (int up = 0; up < 4; up++) site.set(bestX, y + up, bestZ + dz, Blocks.AIR); }
-        for (int i = 0; i < 3; i++) { BlockPos at = new BlockPos(bestX, y, bestZ + i * 2); site.set(bestX, y, at.getZ(), Blocks.CHISELED_STONE_BRICKS); places.put("ritual." + i, at); }
-        site.post(bestX, y, bestZ - 2, Direction.WEST, "", "map.unallocated.ritual.0", "map.unallocated.ritual.1", "");
-        org.unallocated.UnallocatedMod.LOGGER.info("UNALLOCATED map ritual={}, {}, {} level={}", bestX, y, bestZ, floor);
+        if (best == Double.MAX_VALUE) throw new IllegalStateException("No room in the woods for the four stones");
+        int y = feet(bestX, bestZ).getY(); String[] names = {"Kai", "Zuri", "Noor", ""};
+        for (int dz = -2; dz <= 7; dz++) for (int dx = -2; dx <= 0; dx++) { site.take(bestX + dx, bestZ + dz); site.set(bestX + dx, y - 1, bestZ + dz, Site.pick(bestX + dx, 2, bestZ + dz, Blocks.COARSE_DIRT, Blocks.PODZOL, Blocks.GRASS_BLOCK)); for (int up = 0; up < 4; up++) site.set(bestX + dx, y + up, bestZ + dz, Blocks.AIR); }
+        for (int i = 0; i < 4; i++) {
+            BlockPos at = new BlockPos(bestX, y, bestZ + i * 2); site.set(bestX, y, at.getZ(), Blocks.MOSSY_COBBLESTONE); places.put("ritual." + i, at);
+            site.set(bestX, y + 1, at.getZ(), Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.LIT, i < 3).setValue(BlockStateProperties.CANDLES, i < 3 ? 1 + i % 2 : 1));
+            site.wallSign(bestX - 1, y, at.getZ(), Direction.WEST, "", names[i], "", ""); if (i == 3) places.put("ritual.sign", at.west());
+        }
+        site.post(bestX - 1, y, bestZ - 2, Direction.WEST, "", "map.unallocated.ritual.0", "map.unallocated.ritual.1", "");
+        org.unallocated.UnallocatedMod.LOGGER.info("UNALLOCATED map stones={}, {}, {}", bestX, y, bestZ);
     }
 
     /**
@@ -510,7 +542,7 @@ final class Town {
         int k = 0;
         for (int i = 0; i + 1 < path.length; i++) {
             double dx = path[i + 1][0] - path[i][0], dz = path[i + 1][1] - path[i][1], length = Math.hypot(dx, dz);
-            for (double d = 0; d < length; d += 2.6, k++) {
+            for (double d = 0; d < length; d += 8, k++) {
                 double x = path[i][0] + dx * d / length + (Site.hash(k, 1, i) - 0.5), z = path[i][1] + dz * d / length + (Site.hash(k, 2, i) - 0.5);
                 BlockPos at = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(x, 0, z));
                 var drop = new net.minecraft.world.entity.item.ItemEntity(level, x, at.getY() + 0.1, z, new ItemStack(trail[k % trail.length]), 0, 0, 0);
@@ -519,6 +551,11 @@ final class Town {
         }
     }
 
+    /** Named on an anvil and enchanted, as a prize is. */
+    private ItemStack trophy() {
+        ItemStack bow = renamed(Items.BOW, "item.unallocated.arena.bow"); bow.setDamageValue(21);
+        bow.enchant(site.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PUNCH), 1); return bow;
+    }
     private void arena(int cx, int cz) {
         double h = site.soft(cx, cz, 12); int y = (int) Math.round(h);
         for (int x = cx - 22; x <= cx + 22; x++) for (int z = cz - 22; z <= cz + 22; z++) {
@@ -530,7 +567,7 @@ final class Town {
         }
         site.post(cx + 16, feet(cx + 16, cz + 3).getY(), cz + 3, Direction.EAST, "map.unallocated.arena", "", "", "");
         // At the end of the trail: the bow nobody took with them.
-        kept(new BlockPos(cx - 4, y + 1, cz - 3), Direction.SOUTH, named(Items.BOW, 1, "item.unallocated.arena.bow"), named(Items.ARROW, 12, "item.unallocated.arena.arrows"));
+        kept(new BlockPos(cx - 4, y + 1, cz - 3), Direction.SOUTH, 8, new ItemStack(Items.ARROW, 12), 13, trophy(), 21, new ItemStack(Items.LEATHER_HELMET));
         places.put("arena", new BlockPos(cx, y + 1, cz));
     }
     private void farms(int x0, int z0) {

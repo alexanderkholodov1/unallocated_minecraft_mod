@@ -19,6 +19,7 @@ import org.unallocated.audio.AudioPayload;
 /** Client-thread audio API. Never changes or saves Options; silence remains silence. */
 public final class SoundEffects {
     private static final Map<AudioCue, List<AudioLayerSound>> ACTIVE = new EnumMap<>(AudioCue.class);
+    private static final List<AudioLayerSound> LEAVING = new ArrayList<>();
     private static int muffleTicks;
 
     private SoundEffects() {}
@@ -44,7 +45,7 @@ public final class SoundEffects {
                 client.getSoundManager().stop(sound);
                 return true;
             }));
-            ACTIVE.values().removeIf(List::isEmpty);
+            ACTIVE.values().removeIf(List::isEmpty); LEAVING.removeIf(sound -> { if (!sound.isStopped()) return false; client.getSoundManager().stop(sound); return true; });
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clearAll());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> clearAll());
@@ -56,6 +57,8 @@ public final class SoundEffects {
     public static void play(AudioCue cue, Vec3 position) {
         Minecraft client = Minecraft.getInstance();
         if (client.level == null) return;
+        // One bed fades while the next comes in.
+        if (cue.bed()) for (AudioCue other : AudioCue.values()) if (other != cue && other.bed() && ACTIVE.containsKey(other)) for (AudioLayerSound sound : ACTIVE.remove(other)) { sound.leave(); LEAVING.add(sound); }
         stop(cue);
         if (cue == AudioCue.MUFFLE) {
             muffleTicks = cue.durationTicks();
@@ -91,5 +94,6 @@ public final class SoundEffects {
 
     public static void clearAll() {
         for (AudioCue cue : AudioCue.values()) stop(cue);
+        for (AudioLayerSound sound : LEAVING) { sound.finish(); Minecraft.getInstance().getSoundManager().stop(sound); } LEAVING.clear();
     }
 }

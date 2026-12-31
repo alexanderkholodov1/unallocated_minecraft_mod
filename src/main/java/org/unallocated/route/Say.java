@@ -1,6 +1,10 @@
 package org.unallocated.route;
 
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.nbt.CompoundTag;
@@ -17,15 +21,48 @@ import org.unallocated.audio.AudioSounds;
 import org.unallocated.core.network.CoreNetworking;
 import org.unallocated.core.network.CorePayloads.EffectPayload;
 
-/** What the story shows and plays to one player. Every line is a language key. */
+/**
+ * What the story shows and plays to one player. Every line is a language key.
+ *
+ * <p>Whatever the story says by itself waits for its turn: nothing appears while a book, a chest or a menu is open, and nothing before the last thing could
+ * be read. Only the answers of the console come at once, because somebody is waiting for them.
+ */
 final class Say {
     static final int GREY = 0x9A9A9A, WHITE = 0xE8E8E8, RED = 0xD03030, GREEN = 0x55FF55, CYAN = 0x55FFFF, YELLOW = 0xFFFF55;
+    /** What leaks out of the program, wherever it shows. Nothing else has this colour, and the client makes it stutter. */
+    static final int LEAK = 0xD64545;
     private Say() {}
     static MutableComponent text(String key, int color, Object... args) { return Component.translatable(key, args).withColor(color); }
     static void line(ServerPlayer p, String key, int color, Object... args) { p.sendSystemMessage(text(key, color, args)); }
     static void raw(ServerPlayer p, String text, int color) { p.sendSystemMessage(Component.literal(text).withColor(color)); }
-    /** A thought or a remark over the hotbar: flavour, never the only instruction. */
-    static void bar(ServerPlayer p, String key, Object... args) { p.sendOverlayMessage(Component.translatable(key, args)); }
+    static void gap(ServerPlayer p) { p.sendSystemMessage(Component.empty()); }
+
+    // ------------------------------------------------------------------ one thing at a time
+    private record Waiting(Component text, boolean over, Runnable with) {}
+    private static final class Turn { final ArrayDeque<Waiting> waiting = new ArrayDeque<>(); int free; }
+    private static final Map<UUID, Turn> TURNS = new HashMap<>();
+    private static Turn turn(ServerPlayer p) { return TURNS.computeIfAbsent(p.getUUID(), id -> new Turn()); }
+    /** A line of the story in the chat, when it can be read. */
+    static void tell(ServerPlayer p, String key, int color, Object... args) { tell(p, text(key, color, args), null); }
+    /** @param with what happens together with the line, or null */
+    static void tell(ServerPlayer p, Component line, Runnable with) { turn(p).waiting.add(new Waiting(line, false, with)); }
+    /** A thought or a remark over the hotbar, when it can be read: flavour, never the only instruction. */
+    static void bar(ServerPlayer p, String key, Object... args) { turn(p).waiting.add(new Waiting(Component.translatable(key, args), true, null)); }
+    /** Somebody speaking in the chat. */
+    static void voice(ServerPlayer p, String who, String key, int color, Object... args) { tell(p, Component.literal("<" + who + "> ").append(Component.translatable(key, args)).withColor(color), null); }
+    /** The same, at this very moment: whoever says it is in front of the player, moving with it. */
+    static void speak(ServerPlayer p, String who, String key, int color, Object... args) { p.sendSystemMessage(Component.literal("<" + who + "> ").append(Component.translatable(key, args)).withColor(color)); }
+    static boolean busy(ServerPlayer p) { return CoreNetworking.signals(p).busy(); }
+    /** Whether everything told so far has been on screen long enough to be read. */
+    static boolean read(ServerPlayer p) { Turn t = turn(p); return t.waiting.isEmpty() && now(p) >= t.free && !busy(p); }
+    private static int now(ServerPlayer p) { return p.level().getServer().getTickCount(); }
+    static void turns(ServerPlayer p) {
+        Turn t = turn(p); if (t.waiting.isEmpty() || now(p) < t.free || busy(p)) return;
+        Waiting next = t.waiting.poll(); if (next.over) p.sendOverlayMessage(next.text); else p.sendSystemMessage(next.text);
+        t.free = now(p) + ReadingTime.pace(next.text.getString()); if (next.with != null) next.with.run();
+    }
+    /** What was still to be said belongs to a moment that is over. */
+    static void hush(ServerPlayer p) { TURNS.remove(p.getUUID()); }
     static void title(ServerPlayer p, Component title, Component under, int stay) {
         p.connection.send(new ClientboundSetTitlesAnimationPacket(6, stay, 20));
         p.connection.send(new ClientboundSetSubtitleTextPacket(under)); p.connection.send(new ClientboundSetTitleTextPacket(title));

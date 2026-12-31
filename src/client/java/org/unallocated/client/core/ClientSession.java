@@ -22,6 +22,11 @@ public final class ClientSession {
     public static Act act() { return act; }
     public static Set<String> flags() { return flags; }
     public static void onEffect(Consumer<EffectPayload> handler) { effects = java.util.Objects.requireNonNull(handler); }
+    /** Something other than the world has the eyes: a book, a chest, a menu. A console being typed into is where its lines are read, so it does not count. */
+    private static boolean busy(net.minecraft.client.Minecraft client) {
+        var screen = client.gui.screen();
+        return screen != null && !(screen instanceof net.minecraft.client.gui.screens.ChatScreen && org.unallocated.client.route.RouteClient.dead());
+    }
     public static void initialize() {
         features = Features.load();
         ClientPlayNetworking.registerGlobalReceiver(ActPayload.TYPE, (payload, context) -> act = payload.act());
@@ -36,7 +41,7 @@ public final class ClientSession {
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null || !ClientPlayNetworking.canSend(ClientSignalsPayload.TYPE)) { lastSignals = null; return; }
-            var signals = new ClientSignalsPayload(client.getDebugOverlay().showDebugScreen(), client.isPaused(), client.isWindowActive());
+            var signals = new ClientSignalsPayload(client.getDebugOverlay().showDebugScreen(), client.isPaused(), client.isWindowActive(), busy(client));
             if (!signals.equals(lastSignals)) { ClientPlayNetworking.send(signals); lastSignals = signals; }
         });
     }

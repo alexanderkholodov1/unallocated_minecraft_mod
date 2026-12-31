@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class EndingTextTest {
     @Test void withoutAnAgreementItOnlyThanks() {
         String text = EndingText.message(Optional.empty());
-        assertEquals("reclaim: thank you for your data.", text);
+        assertEquals("Reclaimer: thank you for your data.", text);
         assertFalse(text.contains("you said")); // do not invent a consent receipt
     }
 

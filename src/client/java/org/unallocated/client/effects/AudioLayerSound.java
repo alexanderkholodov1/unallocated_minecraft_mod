@@ -14,13 +14,15 @@ final class AudioLayerSound extends AbstractTickableSoundInstance {
     private final float targetVolume;
     private int age;
     private int elapsedTicks;
+    /** Ticks left of a bed that another one has taken over from, or -1. */
+    private int leaving = -1;
 
     AudioLayerSound(AudioCue cue, AudioCue.Layer layer, Vec3 position) {
         super(layer.sound(), cue.loud() ? SoundSource.HOSTILE : SoundSource.AMBIENT, RandomSource.create());
         this.cue = cue;
         targetVolume = layer.volume();
         pitch = layer.pitch();
-        looping = cue == AudioCue.AMBIENT;
+        looping = cue.bed();
         delay = layer.loopDelay();
         relative = cue != AudioCue.THREADS;
         attenuation = relative ? SoundInstance.Attenuation.NONE : SoundInstance.Attenuation.LINEAR;
@@ -39,6 +41,9 @@ final class AudioLayerSound extends AbstractTickableSoundInstance {
 
     @Override
     public float getPitch() { return Math.clamp(super.getPitch(), 0.5f, 2f); }
+
+    void leave() { if (leaving < 0) leaving = 50; }
+    boolean isLeaving() { return leaving >= 0; }
 
     void finish() {
         volume = 0f;
@@ -64,8 +69,9 @@ final class AudioLayerSound extends AbstractTickableSoundInstance {
             finish();
             return;
         }
-        if (cue == AudioCue.AMBIENT) {
-            volume = targetVolume * Math.min(1f, (age + 1) / 40f);
+        if (cue.bed()) {
+            if (leaving >= 0 && --leaving < 0) { finish(); return; }
+            volume = targetVolume * Math.min(1f, (age + 1) / 40f) * (leaving < 0 ? 1 : leaving / 50f);
         } else {
             int fadeTicks = cue.loud() ? 4 : 10;
             volume = targetVolume * Math.clamp((cue.durationTicks() - age) / (float) fadeTicks, 0f, 1f);

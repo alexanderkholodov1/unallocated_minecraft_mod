@@ -27,7 +27,7 @@ public final class CoreNetworking {
         });
     }
     public static ClientSignalsPayload signals(ServerPlayer player) {
-        return SIGNALS.getOrDefault(player.getUUID(), new ClientSignalsPayload(false, false, true));
+        return SIGNALS.getOrDefault(player.getUUID(), new ClientSignalsPayload(false, false, true, false));
     }
     public static void forget(ServerPlayer player) {
         SIGNALS.remove(player.getUUID()); KNOWLEDGE.remove(player.getUUID());

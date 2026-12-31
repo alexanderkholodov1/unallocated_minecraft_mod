@@ -9,13 +9,15 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import org.unallocated.client.route.Leak;
+import org.unallocated.client.route.Pages;
 import org.unallocated.contract.ContractSubmission;
 
 /** Static, silent agreement; warnings are visible without opening the optional data list. */
 public final class ContractScreen extends Screen {
     private final Screen next;
     private boolean reading;
-    private int frames;
+    private final long opened = System.nanoTime() / 1_000_000;
     private int page;
     private List<FormattedCharSequence> dataLines = List.of();
     private int linesPerPage;
@@ -29,38 +31,32 @@ public final class ContractScreen extends Screen {
         return Component.translatable("contract.unallocated." + key);
     }
 
+    private float scale = 1;
+    private int block, left, top, body;
+
+    /** Everything is one block in the middle of the window, and it grows with it. */
     @Override
     protected void init() {
-        int contentWidth = Math.min(420, width - 40);
-        int left = (width - contentWidth) / 2;
+        scale = Pages.scale();
+        block = Math.min(width - 40, (int) (400 * scale)); left = (width - block) / 2; int words = (int) (block / scale);
         if (reading) {
             List<FormattedCharSequence> lines = new ArrayList<>();
             for (String key : List.of("uses.current", "uses.local", "uses.absent", "uses.future", "uses.lore")) {
-                lines.addAll(font.split(text(key), contentWidth));
-                lines.add(FormattedCharSequence.EMPTY);
+                if (!lines.isEmpty()) lines.add(FormattedCharSequence.EMPTY);
+                lines.addAll(font.split(text(key), words));
             }
             dataLines = List.copyOf(lines);
-            // Leave room below the last line for the page counter and navigation.
-            linesPerPage = Math.max(1, (height - 128) / 11);
-            page = Math.min(page, pageCount() - 1);
-            int navWidth = (contentWidth - 8) / 3;
-            var previous = addRenderableWidget(new ContractButton(left, height - 72, navWidth,
-                    text("previous"), button -> changePage(-1)));
-            previous.active = page > 0;
-            addRenderableWidget(new ContractButton(left + navWidth + 4, height - 72, navWidth,
-                    text("back"), button -> showAgreement()));
-            var forward = addRenderableWidget(new ContractButton(left + 2 * (navWidth + 4), height - 72,
-                    navWidth, text("next"), button -> changePage(1)));
-            forward.active = page + 1 < pageCount();
-        } else {
-            addRenderableWidget(new ContractButton(left, height - 53, contentWidth,
-                    text("read"), button -> {
-                        reading = true;
-                        rebuildWidgets();
-                    }));
-        }
-        addRenderableWidget(new ContractButton(left, height - 27, contentWidth,
-                text("accept"), button -> accept()));
+            linesPerPage = Math.max(1, (int) ((height - 120 - 24 * scale) / (12 * scale)));
+            page = Math.min(page, pageCount() - 1); body = Math.min(dataLines.size(), linesPerPage);
+        } else body = font.split(text("warnings"), words).size() + 1 + font.split(text("body"), words).size() + 2;
+        int tall = (int) ((24 + body * 12) * scale) + 60; top = Math.max(12, (height - tall) / 2); int y = top + (int) ((24 + body * 12) * scale) + 8;
+        if (reading) {
+            int third = (block - 8) / 3;
+            var previous = addRenderableWidget(new ContractButton(left, y, third, text("previous"), button -> changePage(-1))); previous.active = page > 0;
+            addRenderableWidget(new ContractButton(left + third + 4, y, third, text("back"), button -> showAgreement()));
+            var forward = addRenderableWidget(new ContractButton(left + 2 * (third + 4), y, third, text("next"), button -> changePage(1))); forward.active = page + 1 < pageCount();
+        } else addRenderableWidget(new ContractButton(left, y, block, text("read"), button -> { reading = true; rebuildWidgets(); }));
+        addRenderableWidget(new ContractButton(left, y + 26, block, text("accept"), button -> accept()));
     }
 
     private int pageCount() {
@@ -110,33 +106,19 @@ public final class ContractScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-        int contentWidth = Math.min(420, width - 40);
-        int left = (width - contentWidth) / 2;
-        graphics.text(font, reading ? text("uses.title") : getTitle(), left, 14, 0xFFE3DED2, false);
+        int words = (int) (block / scale); float line = 12 * scale, y = top + 24 * scale;
+        Pages.lines(graphics, font, font.split(reading ? text("uses.title") : getTitle(), words), left, top, scale, 0xFFE3DED2);
         if (reading) {
-            int end = Math.min(dataLines.size(), (page + 1) * linesPerPage);
-            int y = 34;
-            for (int i = page * linesPerPage; i < end; i++) {
-                graphics.text(font, dataLines.get(i), left, y, 0xFFE3DED2, false);
-                y += 11;
-            }
-            graphics.text(font, Component.literal((page + 1) + " / " + pageCount()),
-                    left, height - 88, 0xFFB6B6AF, false);
-        } else {
-            int y = drawWrapped(graphics, text("warnings"), left, 35, contentWidth, 0xFFFFCD89);
-            y = drawWrapped(graphics, text("body"), left, y + 8, contentWidth, 0xFFE3DED2);
-            // Now and then a line that is not part of the agreement shows through, and is gone.
-            int beat = ++frames % 420;
-            if (beat > 300 && beat < 345 && beat % 9 != 0) graphics.text(font, text("leak"), left + (beat % 5 == 0 ? 3 : 0), y + 10, 0xFF9A3B3B, false);
+            Pages.lines(graphics, font, dataLines.subList(page * linesPerPage, Math.min(dataLines.size(), (page + 1) * linesPerPage)), left, y, scale, 0xFFE3DED2);
+            if (pageCount() > 1) graphics.text(font, Component.literal((page + 1) + " / " + pageCount()), left + block + 6, top, 0xFFB6B6AF, false);
+            return;
         }
-    }
-
-    private int drawWrapped(GuiGraphicsExtractor graphics, Component content, int x, int y, int maxWidth, int color) {
-        for (FormattedCharSequence line : font.split(content, maxWidth)) {
-            graphics.text(font, line, x, y, color, false);
-            y += 11;
-        }
-        return y;
+        var warnings = font.split(text("warnings"), words); Pages.lines(graphics, font, warnings, left, y, scale, 0xFFFFCD89); y += (warnings.size() + 1) * line;
+        var agreed = font.split(text("body"), words); Pages.lines(graphics, font, agreed, left, y, scale, 0xFFE3DED2); y += (agreed.size() + 0.5F) * line;
+        // Now and then a line that is not part of the agreement shows through, and is gone.
+        long beat = (System.nanoTime() / 1_000_000 - opened) % 7000; if (beat < 4200 || beat > 5300) return;
+        String leak = Leak.text(text("leak").getString(), beat - 4200);
+        Pages.lines(graphics, font, font.split(Component.literal(leak), words), left + (beat / 90 % 7 == 0 ? 4 : 0), y, scale, 0xFF000000 | Leak.COLOR);
     }
 
     private static final class ContractButton extends Button.Plain {

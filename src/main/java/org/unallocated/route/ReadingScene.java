@@ -15,7 +15,7 @@ final class ReadingScene extends Scene {
         t.wait++;
         if (!state.knows(RouteState.NOTICED)) {
             if (t.wait < AFTER) return;
-            t.wait = 0; route.learn(p, RouteState.NOTICED); Say.line(p, "shell.unallocated.noticed", Say.RED, p.getGameProfile().name()); route.tremble(p);
+            t.wait = 0; route.learn(p, RouteState.NOTICED); Say.tell(p, Say.text("shell.unallocated.noticed", Say.LEAK, p.getGameProfile().name()), () -> { Say.sound(p.level(), p.blockPosition(), org.unallocated.content.UnallocatedContent.GLITCH, 1.4F, 0.6F); route.tremble(p); });
         } else if (t.wait > PATIENCE) route.caught(p);
     }
 }

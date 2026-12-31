@@ -51,11 +51,11 @@ public final class CorePayloads {
             }, buf -> new EffectPayload(buf.readUtf(256), java.util.Objects.requireNonNull(buf.readNbt()), buf.readVarInt()));
         public Type<EffectPayload> type() { return TYPE; }
     }
-    public record ClientSignalsPayload(boolean debugOpen, boolean paused, boolean focused) implements CustomPacketPayload {
+    public record ClientSignalsPayload(boolean debugOpen, boolean paused, boolean focused, boolean busy) implements CustomPacketPayload {
         public static final Type<ClientSignalsPayload> TYPE = CorePayloads.type("client_signals");
         public static final StreamCodec<RegistryFriendlyByteBuf, ClientSignalsPayload> CODEC = StreamCodec.of(
-            (buf, value) -> { buf.writeBoolean(value.debugOpen); buf.writeBoolean(value.paused); buf.writeBoolean(value.focused); },
-            buf -> new ClientSignalsPayload(buf.readBoolean(), buf.readBoolean(), buf.readBoolean()));
+            (buf, value) -> { buf.writeBoolean(value.debugOpen); buf.writeBoolean(value.paused); buf.writeBoolean(value.focused); buf.writeBoolean(value.busy); },
+            buf -> new ClientSignalsPayload(buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean()));
         public Type<ClientSignalsPayload> type() { return TYPE; }
     }
 }

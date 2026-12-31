@@ -37,13 +37,23 @@ abstract class InterfaceDeathPuppetMixin extends Screen {
         if (!unallocated$session() || !org.unallocated.client.route.RouteClient.consent()) return;
         unallocated$age = 0;
         unallocated$stay = addRenderableWidget(Button.builder(Component.translatable("death.unallocated.glitch"), button -> {
-                button.active = false;
+                button.active = false; org.unallocated.client.route.RouteClient.agree();
                 player.connection.sendCommand("unallocated puppet"); // the server brings the body back itself
             }).bounds(width / 2 - 100, height / 4 + 120, 200, 20).build());
         unallocated$stay.active = false;
         unallocated$stay.visible = false;
     }
 
+    /** What the button leans on, and then what anybody would think of it. Once it has been pressed, it is missed. */
+    @Inject(require = 0, method = "extractRenderState", at = @At("TAIL"))
+    private void interface$why(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
+        if (!unallocated$session()) return; int middle = width / 2, y = height / 4 + 148;
+        if (unallocated$stay == null) { if (org.unallocated.client.route.RouteClient.agreed()) graphics.centeredText(font, Component.translatable("death.unallocated.gone"), middle, y - 18, 0xFFA8A29A); return; }
+        if (!unallocated$stay.visible) return;
+        String leak = org.unallocated.client.route.Leak.text(Component.translatable("death.unallocated.still").getString(), Math.max(0, unallocated$age - 40) * 50L);
+        for (var line : font.split(Component.literal(leak), Math.min(width - 40, 320))) { graphics.centeredText(font, line, middle, y, 0xFF000000 | org.unallocated.client.route.Leak.COLOR); y += 11; }
+        if (unallocated$age > 90) for (var line : font.split(Component.translatable("death.unallocated.remark"), Math.min(width - 40, 320))) { graphics.centeredText(font, line, middle, y + 6, 0xFFE8E4DA); y += 11; }
+    }
     @Inject(require = 0, method = "tick()V", at = @At("TAIL"))
     private void interface$fault(CallbackInfo info) {
         if (unallocated$stay == null || !unallocated$session()) return;

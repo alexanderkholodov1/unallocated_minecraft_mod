@@ -2,6 +2,7 @@ package org.unallocated.route;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -26,11 +27,45 @@ final class TownScene extends Scene {
         if (!t.away && state.visit == 1 && !place("plaza").closerToCenterThan(p.position(), 27)) { t.away = true; state.setDirty(); }
         if (!state.off.contains(Console.FIGURE)) watch(p, t);
         window(p, t);
-        if (route.time % 10 == 0) ritual(p, t);
+        if (state.visit == 1 && route.time % 2 == 0) trace(p, t);
+        if (state.visit == 2) rumble(p, t);
+        if (state.visit == 3) cabin(p, t);
         glass(p, t);
         if (route.time % 20 == 0) lost(p, t);
-        boolean calm = t.away && t.falling == 0 && !route.inStretch(p, MineShape.START_X - 30);
+        boolean calm = t.away && t.falling == 0 && !route.inStretch(p, MineShape.START_X - 60) && p.getY() > place("mine.mouth").getY() - 4;
         if (calm && !state.off.contains(Console.STEPS)) passing(p, t);
+    }
+    /** The last of their own walk along the road, for the copy to play back. */
+    private static void trace(ServerPlayer p, Traveler t) {
+        if (Math.abs(p.getX() + 4) > 16 || Math.abs(p.getZ() - 800.5) > 7 || !p.onGround() || p.isPassenger()) return;
+        var last = t.trail.peekLast(); if (last != null && Math.hypot(last.x() - p.getX(), last.z() - p.getZ()) > 3) t.trail.clear(); // another walk
+        if (last != null && last.x() == p.getX() && last.z() == p.getZ() && Math.abs(last.yaw() - p.getYRot()) < 2) return;
+        t.trail.add(new RouteState.Trace(p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot(), p.isCrouching())); if (t.trail.size() > 160) t.trail.poll();
+    }
+    /** Something comes down in the mine, and again every so often for whoever has gone the other way. */
+    private void rumble(ServerPlayer p, Traveler t) {
+        if (t.camp || ++t.rumble % 2400 != 180) return;
+        route.mine.collapse(); Vec3 to = Vec3.atCenterOf(place("mine.mouth")).subtract(p.position()); BlockPos from = BlockPos.containing(p.position().add(to.normalize().scale(Math.min(20, to.length()))));
+        p.level().playSound(null, from, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 3, 0.5F); route.later(12, () -> p.level().playSound(null, from, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 3, 0.5F)); Say.screen(p, "FOV", 12, 0.4);
+        BlockPos mouth = place("mine.mouth"); p.level().sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, mouth.getX(), mouth.getY() + 2, mouth.getZ() + 0.5, 60, 1.5, 1.5, 1.5, 0.01); Say.bar(p, "route.unallocated.rumble");
+    }
+    /** Nothing holds the door any more: there is a light in it, and smoke over it. */
+    void openCabin() {
+        ServerLevel level = server.overworld(); BlockPos door = place("cabin.door"), lamp = place("cabin.lamp"), chimney = place("cabin.chimney"); if (level.getBlockState(lamp).is(Blocks.LANTERN)) return;
+        level.setBlock(lamp, Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HANGING, true), Block.UPDATE_ALL);
+        var fire = level.getBlockState(chimney); if (fire.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)) level.setBlock(chimney, fire.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, true), Block.UPDATE_ALL);
+        for (BlockPos half : new BlockPos[] {door, door.above()}) { var state = level.getBlockState(half); if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN)) level.setBlock(half, state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN, true), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE); }
+    }
+    /** With what she left in hand, the floor she never built opens. */
+    private void cabin(ServerPlayer p, Traveler t) {
+        if (t.falling > 0) return;
+        if (++t.rumble == 200) { openCabin(); Say.bar(p, "route.unallocated.light"); }
+        if (route.mine.intoTrap(p)) { route.mine.fall(p, t); return; }
+        if (!t.last || !t.shears || Say.busy(p) || !place("cabin.inside").closerToCenterThan(p.position(), 9)) return;
+        if (++t.trap != 40) return;
+        BlockPos from = place("cabin.trap"), to = place("cabin.trap.far"); ServerLevel level = server.overworld();
+        for (BlockPos at : BlockPos.betweenClosed(from, to)) { var hatch = level.getBlockState(at); if (hatch.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN)) level.setBlock(at, hatch.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN, true), Block.UPDATE_ALL); }
+        level.playSound(null, from, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, 1.2F, 0.6F); Say.bar(p, "route.unallocated.trap");
     }
     /** Far from everything, or down some hole that is not the mine: the story quietly brings them back to the road. */
     private void lost(ServerPlayer p, Traveler t) {
@@ -52,22 +87,24 @@ final class TownScene extends Scene {
             int x = (int) Math.floor(p.getX() + way.x), z = (int) Math.floor(p.getZ() + way.z); if (!level.hasChunk(x >> 4, z >> 4)) continue;
             BlockPos at = new BlockPos(x, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
             if (house.closerThan(at, 36) || !level.getBlockState(at.below()).is(BlockTags.DIRT) && !level.getBlockState(at.below()).is(Blocks.GRASS_BLOCK) || !trees(level, at)) continue;
-            if (SpyglassBait.stands(p, at)) { t.sights++; t.sighted = route.time; state.setDirty(); return; }
+            if (SpyglassBait.stands(p, at)) { state.places.put("stood." + t.sights, at); t.sights++; t.sighted = route.time; state.setDirty(); return; }
         }
     }
     private static boolean trees(ServerLevel level, BlockPos at) {
         for (BlockPos near : BlockPos.betweenClosed(at.offset(-4, 1, -4), at.offset(4, 2, 4))) if (level.getBlockState(near).is(BlockTags.LOGS)) return true;
         return false;
     }
-    /** Three candles on the three stones: they go out together, and something says a name. */
-    private void ritual(ServerPlayer p, Traveler t) {
-        BlockPos first = state.places.get("ritual.0"); if (t.rite || first == null || !first.closerToCenterThan(p.position(), 14)) return;
-        ServerLevel level = p.level();
-        for (int i = 0; i < 3; i++) { var top = level.getBlockState(state.place("ritual." + i).above()); if (!top.is(Blocks.CANDLE) || !top.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)) return; }
-        t.rite = true;
-        for (int i = 0; i < 3; i++) { BlockPos at = state.place("ritual." + i).above(); level.setBlock(at, level.getBlockState(at).setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, false), Block.UPDATE_ALL); level.sendParticles(ParticleTypes.LARGE_SMOKE, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 12, 0.1, 0.3, 0.1, 0.01); }
-        Say.sound(level, p.blockPosition(), UnallocatedContent.RECLAIMER_WHISPER, 2, 0.5F); p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 80, 0, true, false));
-        Say.line(p, "route.unallocated.ritual", Say.RED); Say.raw(p, "<?> " + p.getGameProfile().name(), Say.GREY);
+    /** The fourth candle: all four go out together, and something says a name. */
+    boolean ritual(ServerPlayer p, Traveler t, BlockPos clicked) {
+        BlockPos yours = state.places.get("ritual.3"); if (yours == null || t.rite || !clicked.equals(yours) && !clicked.equals(yours.above()) && !clicked.equals(yours.west())) return false;
+        ServerLevel level = p.level(); var lit = net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT; t.rite = true;
+        level.setBlock(yours.above(), level.getBlockState(yours.above()).setValue(lit, true), Block.UPDATE_ALL); level.playSound(null, yours, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1, 1);
+        route.later(45, () -> {
+            for (int i = 0; i < 4; i++) { BlockPos at = state.place("ritual." + i).above(); var candle = level.getBlockState(at); if (candle.hasProperty(lit)) level.setBlock(at, candle.setValue(lit, false), Block.UPDATE_ALL); level.sendParticles(ParticleTypes.LARGE_SMOKE, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 12, 0.1, 0.3, 0.1, 0.01); }
+            level.playSound(null, yours, SoundEvents.CANDLE_EXTINGUISH, SoundSource.BLOCKS, 1.5F, 0.7F); Say.sound(level, p.blockPosition().offset(-3, 0, 3), UnallocatedContent.RECLAIMER_WHISPER, 1.6F, 0.6F); p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 80, 0, true, false));
+            Say.tell(p, Component.literal(p.getGameProfile().name()).withColor(Say.LEAK), null);
+        });
+        return true;
     }
     /** Inside one of the four's houses, once for each: a face at the window, for as long as it takes to turn. */
     private void window(ServerPlayer p, Traveler t) {

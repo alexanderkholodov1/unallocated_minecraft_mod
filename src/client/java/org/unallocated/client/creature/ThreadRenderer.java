@@ -45,7 +45,7 @@ public final class ThreadRenderer extends MobRenderer<ThreadEntity, ThreadRender
     public void extractRenderState(ThreadEntity entity, ThreadRenderState state, float partialTicks) {
         super.extractRenderState(entity, state, partialTicks);
         var span = entity.span();
-        state.dx = span.x(); state.dy = span.y(); state.dz = span.z();
+        state.dx = span.x(); state.dy = span.y(); state.dz = span.z(); state.shape = entity.shape();
     }
 
     @Override

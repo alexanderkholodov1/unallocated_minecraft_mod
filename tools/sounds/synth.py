@@ -4,13 +4,14 @@
 Every sound is generated from scratch with numpy/scipy (no samples, no vanilla
 assets). Deterministic: each sound uses its own fixed RNG seed.
 
-Usage: python tools/sounds/synth.py
+Usage: python tools/sounds/synth.py [path prefix ...]   (e.g. "music/")
 Writes 44.1 kHz WAVs to a temp dir, converts them to OGG Vorbis with ffmpeg and
 places them in src/main/resources/assets/unallocated/sounds/<path>.ogg
 """
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import zlib
 from pathlib import Path
@@ -249,51 +250,6 @@ def drone(r):
     # scripted glitch cues (fx/glitch_*), when something happens.
     st = loop_crossfade(st, int(xf * SR))
     return st
-
-
-@sound("ambient/distant_1")
-def distant_1(r):
-    dur = 9.0
-    n = int(dur * SR)
-    t = np.arange(n) / SR
-    gd = 3.2
-    gm = t < gd
-    env = np.where(gm, np.sin(np.pi * np.clip(t / gd, 0, 1)) ** 1.5, 0)
-    # metallic groan: falling-then-rising frequency with stressed partials
-    f = 110 - 40 * (t / gd) + 12 * np.sin(2 * np.pi * 5.5 * t) * (t / gd)
-    f = np.where(gm, f, 70)
-    ph = phase_from_freq(f)
-    saw = ((ph / (2 * np.pi)) % 1) * 2 - 1
-    y = saw
-    y = sweep_bp(y, 500 + 900 * np.sin(np.pi * np.clip(t / gd, 0, 1)), q=3)
-    y += 0.5 * sweep_bp(noise(r, n), 220 + 300 * (t / gd), q=6)
-    y += 0.4 * np.sin(ph * 2.76) * 0.3
-    y *= env
-    y = reverb(y, r, dur=5.0, tau=1.4, wet=0.85, dark=1800)
-    y = y[:n]
-    y = lp(y, 2500)
-    return fade(y, 40, 300)
-
-
-@sound("ambient/distant_2")
-def distant_2(r):
-    dur = 8.0
-    n = int(dur * SR)
-    y = np.zeros(n)
-    pos = 0.4
-    gaps = [0.5, 0.22, 0.2, 1.1, 0.35, 0.6, 0.18, 1.4, 0.3]
-    for g in gaps:
-        m = int(0.25 * SR)
-        t = np.arange(m) / SR
-        f = r.uniform(85, 150)
-        k = np.sin(2 * np.pi * f * (1 - 0.3 * t) * t) * expdec(t, 0.035)
-        k += 0.5 * lp(noise(r, m), 900) * expdec(t, 0.012)
-        k += 0.25 * np.sin(2 * np.pi * f * 2.9 * t) * expdec(t, 0.02)
-        add_at(y, k * r.uniform(0.6, 1.0), pos)
-        pos += g
-    y = reverb(y, r, dur=5.0, tau=1.6, wet=0.88, dark=1500)[:n]
-    y = lp(y, 2200)
-    return fade(y, 20, 400)
 
 
 def _vibrate(r, f0, extras, B, dur=2.6, bowed=0.5):
@@ -656,7 +612,233 @@ def terminal(r):
     return fade(y, 1, 20)
 
 
+# ------------------------------------------------------------------- music
+# One melody of seven notes ties everything together: whole and in tune only when everybody is let go. Notes are (beat, semitones over A3, length).
+THEME = [(0, 12, 3), (3, 15, 1), (4, 19, 3), (7, 17, 1), (8, 15, 2), (10, 10, 2), (12, 12, 4)]
+ANSWER = [(16, 12, 3), (19, 15, 1), (20, 19, 2), (22, 22, 2), (24, 20, 3), (27, 17, 1), (28, 12, 4)]
+
+
+def hz(semi):
+    return 220.0 * 2 ** (semi / 12)
+
+
+def note(f, dur, kind="piano", detune=0.0):
+    """One struck or bowed note; dur in seconds, with its own tail."""
+    n = int((dur + 2.6) * SR)
+    t = np.arange(n) / SR
+    f = f * (1 + detune)
+    if kind == "piano":
+        y = sum(a * np.sin(2 * np.pi * f * k * np.sqrt(1 + 0.0004 * k * k) * t) * np.exp(-t * (0.9 + 0.55 * k)) for k, a in ((1, 1.0), (2, 0.5), (3, 0.22), (4, 0.12), (5, 0.05)))
+        y *= 1 - np.exp(-t / 0.004)
+    elif kind == "box":
+        y = np.sin(2 * np.pi * f * 2 * t) * np.exp(-t * 2.2) + 0.35 * np.sin(2 * np.pi * f * 5.4 * t) * np.exp(-t * 7) + 0.4 * np.sin(2 * np.pi * f * t) * np.exp(-t * 1.6)
+        y *= 1 - np.exp(-t / 0.002)
+    else:  # pad
+        y = sum(np.sin(2 * np.pi * f * d * t + p) + 0.3 * np.sin(4 * np.pi * f * d * t + p) for d, p in ((1, 0), (1.004, 1), (0.996, 2))) / 3
+        env = np.minimum(1, t / 1.2) * np.where(t < dur, 1, np.clip(1 - (t - dur) / 2.4, 0, 1))
+        y *= env
+    return y
+
+
+def tune(length, tempo, notes, kind="piano", gain=1.0, shift=0, detune=None, r=None):
+    """Notes laid out on a line of the given length; what rings past the end comes round to the beginning, so that it loops."""
+    n = int(length * SR)
+    buf = np.zeros(n)
+    for beat, semi, held in notes:
+        d = 0 if detune is None else r.uniform(-detune, detune)
+        y = note(hz(semi + shift), held * 60 / tempo, kind, d) * gain
+        at = int(beat * 60 / tempo * SR)
+        idx = (at + np.arange(len(y))) % n
+        np.add.at(buf, idx, y)
+    return buf
+
+
+def round_reverb(x, r, tau=1.2, wet=0.45, dark=2600):
+    """Reverb whose tail comes round, for loops."""
+    n = len(x)
+    ir = reverb_ir(r, 4.0, tau, dark)
+    y = fftconvolve(x, ir)
+    out = np.zeros(n)
+    for s in range(0, len(y), n):
+        seg = y[s:s + n]
+        out[:len(seg)] += seg
+    return (1 - wet) * x + wet * out * (np.std(x) / (np.std(out) + 1e-9)) * 1.3
+
+
+def wide(x, r, tau=1.2, wet=0.45, dark=2600):
+    return np.stack([round_reverb(x, r, tau, wet, dark), round_reverb(x, r, tau, wet, dark)], axis=1)
+
+
+def slow_noise(r, n, f):
+    """Low air that loops: its own tail is crossfaded into its head."""
+    xf = int(1.5 * SR)
+    return loop_crossfade(lp(noise(r, n + xf), f), xf)
+
+
+@sound("music/town", "music")
+def m_town(r):
+    # 64 beats at 64: the melody once, its answer once, and long silences.
+    length = 64 * 60 / 64
+    x = tune(length, 64, THEME + [(b + 12, s, h) for b, s, h in ANSWER], "piano", 0.8)
+    x += tune(length, 64, [(0, -12, 14), (16, -16, 10), (28, -12, 14), (48, -14, 12)], "pad", 0.22)
+    return wide(x, r, 1.6, 0.55, 2200)
+
+
+@sound("music/copy", "music")
+def m_copy(r):
+    # The same melody as something that lost parts of it would remember it: notes missing, out of tune, held where the file is damaged.
+    length = 64 * 60 / 54
+    kept = [n for i, n in enumerate(THEME + [(b + 12, s, h) for b, s, h in ANSWER]) if i not in (2, 6, 9, 11)]
+    x = tune(length, 54, kept, "piano", 0.8, -5, 0.022, r)
+    n = len(x)
+    for _ in range(9):
+        s = int(r.integers(0, n - SR)); w = int(r.uniform(0.04, 0.11) * SR); k = int(r.integers(4, 9))
+        x[s:s + w * k] = np.tile(x[s:s + w], k)[:len(x[s:s + w * k])]
+    x = 0.75 * x + 0.25 * decimate_hold(bitcrush(np.clip(x, -1, 1), 6), 9)
+    x += tune(length, 54, [(0, -24, 30), (32, -23, 28)], "pad", 0.5) + slow_noise(r, n, 160) * 0.5
+    return wide(lp(x, 3800), r, 1.8, 0.5, 1700)
+
+
+@sound("music/cabin", "music")
+def m_cabin(r):
+    length = 48 * 60 / 58
+    x = tune(length, 58, [(b, s, h) for b, s, h in THEME] + [(b + 8, s, h) for b, s, h in ANSWER], "box", 0.5, -3)
+    x += tune(length, 58, [(0, -15, 11), (0, -8, 11), (12, -10, 11), (12, -3, 11), (24, -12, 11), (24, -5, 11), (36, -15, 11), (36, -8, 11)], "pad", 0.3)
+    return wide(lp(x, 3000), r, 1.0, 0.4, 2000)
+
+
+@sound("music/talk", "music")
+def m_talk(r):
+    # The first three notes, very low and very slow, and something breathing under them.
+    length = 40.0
+    x = tune(length, 24, [(0, 12, 3), (4, 15, 3), (8, 19, 5)], "pad", 0.5, -24)
+    n = len(x); t = np.arange(n) / SR
+    x += slow_noise(r, n, 320) * 0.6 * (0.35 + 0.65 * np.sin(np.pi * t / 5) ** 2)
+    x += 0.35 * np.sin(2 * np.pi * 41.2 * t) * (0.6 + 0.4 * np.sin(2 * np.pi * t / 10))
+    return wide(x, r, 2.0, 0.4, 900)
+
+
+def drum(r, f=62, tau=0.16, amt=0.4):
+    t = tvec(0.7)
+    return np.sin(phase_from_freq(f * (1 + 1.4 * np.exp(-t / 0.025)))) * expdec(t, tau) + amt * lp(noise(r, len(t)), 900) * expdec(t, 0.03)
+
+
+def beats(length, tempo, pattern, make):
+    n = int(length * SR); buf = np.zeros(n); step = 60 / tempo / 2; k = 0
+    while k * step < length - 1e-6:
+        g = pattern[k % len(pattern)]
+        if g:
+            y = make(k) * g; idx = (int(k * step * SR) + np.arange(len(y))) % n; np.add.at(buf, idx, y)
+        k += 1
+    return buf
+
+
+@sound("music/fight1", "music")
+def m_fight1(r):
+    # It measures: a pulse that never leaves its beat.
+    length = 64 * 60 / 112
+    x = beats(length, 112, [1, 0, 0.5, 0, 0.9, 0, 0.5, 0.35], lambda k: drum(r, 58)) * 0.9
+    x += beats(length, 112, [0, 0.3, 0, 0.3, 0, 0.3, 0.2, 0.3], lambda k: hp(noise(r, int(0.05 * SR)), 5000) * expdec(tvec(0.05), 0.012)) * 0.6
+    x += tune(length, 112, [(b, -24 + (0 if b % 32 < 16 else 1), 3) for b in range(0, 64, 4)], "pad", 0.6)
+    x += tune(length, 28, [(b, s, h) for b, s, h in THEME], "pad", 0.3, -12)
+    return wide(sat(x * 0.5, 1.6), r, 0.7, 0.25, 2400)
+
+
+@sound("music/fight2", "music")
+def m_fight2(r):
+    # It pulls: strings plucked and dragged over the same pulse.
+    length = 64 * 60 / 120
+    x = beats(length, 120, [1, 0, 0, 0.6, 0, 0.6, 0.9, 0], lambda k: drum(r, 64)) * 0.9
+    line = [0, 3, 7, 3, 5, 3, 7, 10]
+    x += beats(length, 120, [0.7, 0.5, 0.6, 0.5, 0.7, 0.5, 0.6, 0.5], lambda k: _vibrate(r, hz(-12 + line[k % 8] + (1 if k // 32 % 2 else 0)), [2.76, 5.4], 0.004, 0.5, 0.8)) * 0.4
+    x += tune(length, 60, [(0, -24, 7), (8, -23, 7), (16, -24, 7), (24, -19, 7)], "pad", 0.6)
+    return wide(sat(x * 0.55, 1.7), r, 0.8, 0.25, 3000)
+
+
+@sound("music/fight3", "music")
+def m_fight3(r):
+    # It listens: hardly anything, so that one's own steps are loud.
+    length = 40.0; n = int(length * SR); t = np.arange(n) / SR
+    x = beats(length, 48, [1, 0.6, 0, 0, 0, 0, 0, 0], lambda k: drum(r, 46, 0.3, 0.15)) * 1.1
+    x += 0.4 * np.sin(2 * np.pi * 36.7 * np.round(36.7 * length) / (36.7 * length) * t) * (0.6 + 0.4 * np.sin(2 * np.pi * t / 8))
+    for at in (6.0, 17.5, 24.0, 33.0):
+        y = _vibrate(r, hz(-19), [2.41, 4.7], 0.002, 3.0, 1.0) * 0.3; idx = (int(at * SR) + np.arange(len(y))) % n; np.add.at(x, idx, y)
+    return wide(x + slow_noise(r, n, 240) * 0.35, r, 2.2, 0.45, 1300)
+
+
+@sound("music/complete", "music")
+def m_complete(r):
+    # Whole, in tune, and at last in major.
+    major = {15: 16, 19: 19, 17: 18, 10: 11, 22: 23, 20: 21, 12: 12}
+    length = 68 * 60 / 68
+    melody = [(b, major[s], h) for b, s, h in THEME + ANSWER]
+    x = tune(length, 68, melody + [(b + 32, s, h) for b, s, h in melody], "piano", 0.8)
+    x += tune(length, 68, [(b + 32, s, h) for b, s, h in melody], "box", 0.25)
+    chords = [(0, (-12, -8, -5)), (8, (-7, -3, 0)), (16, (-12, -8, -5)), (24, (-10, -5, -1)), (32, (-12, -8, -5)), (40, (-7, -3, 0)), (48, (-15, -8, -3)), (56, (-12, -8, -5))]
+    x += tune(length, 68, [(b, s, 7) for b, c in chords for s in c], "pad", 0.2)
+    return wide(x, r, 1.5, 0.45, 3200)
+
+
+@sound("music/killed", "music")
+def m_killed(r):
+    # The melody is cut off before its last note, and somebody goes on digging.
+    length = 48.0
+    x = tune(length, 60, THEME[:5], "piano", 0.8, -2)
+    x[int(9.4 * SR):int(12 * SR)] = 0
+    pick = lambda k: bp(noise(r, int(0.16 * SR)), 1500, 1.2) * expdec(tvec(0.16), 0.03)
+    n = len(x)
+    for lap in (18, 26, 34, 42):
+        for k in range(3):
+            y = pick(k) * 0.5; idx = (int((lap + k * 0.7) * SR) + np.arange(len(y))) % n; np.add.at(x, idx, y)
+    return wide(x + slow_noise(r, n, 200) * 0.12, r, 2.4, 0.5, 1500)
+
+
+@sound("music/poison", "music")
+def m_poison(r):
+    # Its first three notes, faster, and a step higher every time, without ever arriving.
+    length = 48.0; n = int(length * SR); x = np.zeros(n); at = 0.0
+    while at < length - 1.6:
+        up = int(at / 4) % 12
+        for k, semi in enumerate((0, 3, 7)):
+            for octave in (-12, 0, 12):
+                g = np.exp(-((octave + up - 6) / 9.0) ** 2); y = note(hz(semi + octave + up), 0.3, "box", r.uniform(-0.01, 0.01)) * g * 0.6
+                idx = (int((at + k * 0.33) * SR) + np.arange(len(y))) % n; np.add.at(x, idx, y)
+        at += 1.333
+    return wide(x + slow_noise(r, n, 500) * 0.1, r, 1.0, 0.35, 5000)
+
+
+@sound("music/consumed", "music")
+def m_consumed(r):
+    length = 56 * 60 / 50
+    x = tune(length, 50, THEME, "piano", 0.8, -12, 0.012, r) + tune(length, 50, [(b + 24, s, h) for b, s, h in THEME], "piano", 0.6, -13, 0.03, r)
+    x += tune(length, 50, [(0, -24, 20), (24, -25, 24)], "pad", 0.5)
+    return wide(lp(x, 2200), r, 2.2, 0.55, 1200)
+
+
+@sound("music/arrival", "peak")
+def m_arrival(r):
+    t = tvec(7.0); n = len(t)
+    y = np.sin(phase_from_freq(30 + 60 * np.exp(-t / 0.15))) * expdec(t, 1.6) * 1.4 + lp(noise(r, n), 700) * expdec(t, 0.3)
+    for semi, d in ((-24, 1.0), (-17, 0.7), (-12, 0.7), (-11, 0.55), (-5, 0.35)):
+        ph = phase_from_freq(hz(semi) * (1 + 0.004 * np.sin(2 * np.pi * 5 * t))); y += d * 0.6 * lp(((ph / (2 * np.pi)) % 1) * 2 - 1, 900) * np.minimum(1, t / 0.03) * expdec(t, 2.2)
+    return fade(reverb(sat(y * 0.6, 2.2), r, 4.0, 1.4, 0.4, 2000)[:n], 2, 900)
+
+
+@sound("music/found", "peak")
+def m_found(r):
+    # Everything tightens at once, upwards.
+    t = tvec(3.2); n = len(t); y = np.zeros(n)
+    for semi in (-12, -11, -5, 1, 7):
+        ph = phase_from_freq(hz(semi) * 2 ** (np.clip(t / 2.6, 0, 1) ** 2 * 7 / 12)); y += lp(((ph / (2 * np.pi)) % 1) * 2 - 1, 2600)
+    y *= (0.2 + 0.8 * np.clip(t / 2.6, 0, 1) ** 1.6) * (0.75 + 0.25 * np.sign(np.sin(2 * np.pi * 11 * t)))
+    y += 0.9 * beats(3.2, 190, [1, 0.8], lambda k: drum(r, 54))[:n] * 2
+    return fade(sat(y * 0.35, 2.0), 5, 120)
+
+
 # -------------------------------------------------------------------- main
+
+
+ONLY = sys.argv[1:]
 
 
 def to_int16(x):
@@ -667,17 +849,21 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         for path, (fn, kind) in SOUNDS.items():
+            if ONLY and not any(path.startswith(o) for o in ONLY):
+                continue
             r = rng_for(path)
             x = fn(r)
             if kind == "peak":
                 x = peak_norm(x, -1.0)
+            elif kind == "music":
+                x = rms_norm(x, -19.0, -3.0)
             elif kind == "stereo":
                 x = rms_norm(x, -16.0)
             else:
                 x = rms_norm(x, -12.0)
             if kind not in ("peak",):
                 # guarantee fade at both ends (loop files already crossfaded)
-                if path not in ("ambient/drone", "reclaimer/breath"):
+                if path not in ("ambient/drone", "reclaimer/breath") and kind != "music":
                     x = fade(x, 5, 5) if x.ndim == 1 else x
                 else:
                     x = fade(x, 0, 0) if x.ndim == 1 else x
@@ -689,7 +875,7 @@ def main():
             for _ in range(4):
                 wavfile.write(wav, SR, to_int16(x))
                 subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", str(wav),
-                                "-c:a", "libvorbis", "-q:a", "5", str(dst)], check=True)
+                                "-c:a", "libvorbis", "-q:a", "2" if kind == "music" else "5", str(dst)], check=True)
                 raw = subprocess.run([FFMPEG, "-v", "error", "-i", str(dst), "-f", "f32le", "-"],
                                      capture_output=True, check=True).stdout
                 pk = np.max(np.abs(np.frombuffer(raw, np.float32)))

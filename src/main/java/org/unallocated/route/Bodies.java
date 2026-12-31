@@ -18,49 +18,84 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.component.ResolvableProfile;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import org.unallocated.content.ReclaimerEntity;
+import org.unallocated.content.ThreadEntity;
 import org.unallocated.content.UnallocatedContent;
 import org.unallocated.mixin.bait.BaitMannequinInvoker;
 
 /**
- * The bodies the story moves by hand: the fallen souls, the one that wears your skin, and the Reclaimer. They are
+ * The bodies the story moves by hand: the recordings, the one that wears your skin, and the Reclaimer. They are
  * never saved and never think; where they stand always follows from {@link RouteState}, so a reload cannot lose one.
  */
 public final class Bodies {
     public static final String TAG = "unallocated.body";
-    private static final int LOOP = 180;
-    private static final String[] NAMES = {"walk", "dig", "build", "dance", "door", "jump"};
-    private final Map<Integer, Mannequin> souls = new HashMap<>();
     private Mannequin self; private ReclaimerEntity giant; private final Mannequin[] faces = new Mannequin[3];
-    private final Map<String, Mannequin> named = new HashMap<>();
+    private final Map<String, Mannequin> tapes = new HashMap<>(); private final Map<Integer, Mannequin> kais = new HashMap<>(); private final Map<Integer, Entity> carts = new HashMap<>();
+    /** Recordings that were touched, and the tick at which each starts again. */
+    private final Map<String, Integer> broken = new HashMap<>();
 
-    // ------------------------------------------------------------------ souls
-    /** Each soul repeats what was recorded of it, cut and all: at the end it is back at the start with no way between. */
-    void souls(ServerLevel level, List<BlockPos> anchors, int time, boolean frozen, boolean gone) {
-        for (int i = 0; i < anchors.size(); i++) {
-            Mannequin soul = souls.get(i); BlockPos at = anchors.get(i);
-            boolean near = !gone && level.hasNearbyAlivePlayer(at.getX(), at.getY(), at.getZ(), 90);
-            if (!near) { if (soul != null) { soul.discard(); souls.remove(i); } continue; }
-            if (soul == null || soul.isRemoved()) { soul = figure(level, null, "soul_" + (1 + i % 5), at.getX() + 0.5, at.getY(), at.getZ() + 0.5); souls.put(i, soul); }
-            if (frozen) continue;
-            int t = Math.floorMod(time + i * 37, LOOP); String act = NAMES[i % NAMES.length]; double turn = i * 2.4;
-            double x = at.getX() + 0.5, z = at.getZ() + 0.5; float yaw = (float) Math.toDegrees(turn), pitch = 0; double lift = 0;
-            boolean crouch = false, swing = false;
-            switch (act) {
-                case "walk" -> { double a = t / (double) LOOP * Math.PI * 1.7 + turn; x += Math.cos(a) * 3.4; z += Math.sin(a) * 3.4; yaw = (float) Math.toDegrees(a); }
-                case "dig" -> { pitch = 55; swing = t % 7 == 0 && t < 120; yaw += t > 120 ? 40 : 0; }
-                case "build" -> { double step = (t / 24) * 0.8; x += Math.cos(turn) * step; z += Math.sin(turn) * step; pitch = 60; crouch = true; swing = t % 24 == 10; yaw += 90; }
-                case "dance" -> { yaw += t * 14; crouch = t / 5 % 2 == 0; }
-                case "door" -> { double walk = t < 50 ? t * 0.07 : t < 110 ? 3.5 : Math.max(0, 3.5 - (t - 110) * 0.07); x -= Math.sin(turn) * walk; z += Math.cos(turn) * walk; swing = t > 55 && t < 105 && t % 9 == 0; yaw += t >= 110 ? 180 : t > 60 ? Math.sin(t * 0.2) * 40 : 0; }
-                default -> { lift = Math.max(0, Math.sin(t % 14 / 14.0 * Math.PI)) * 1.1; yaw += (t / 28) * 30; }
-            }
-            double y = ground(level, x, z, at.getY()) + lift;
-            place(soul, x, y, z, yaw, pitch); soul.setPose(crouch ? Pose.CROUCHING : Pose.STANDING);
-            if (swing) soul.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
+    // ------------------------------------------------------------------ recordings
+    /** Each plays what was recorded of it, where it was recorded. @param stare somebody they have all turned to look at, or null */
+    void tapes(ServerLevel level, Map<String, BlockPos> places, int time, boolean show, ServerPlayer stare) {
+        for (var each : Tape.ALL.entrySet()) {
+            String id = each.getKey(); BlockPos at = places.get(id + ".spot"); if (at == null) continue;
+            if (!show || !level.hasNearbyAlivePlayer(at.getX(), at.getY(), at.getZ(), 90)) { drop(id); continue; }
+            Mannequin body = tape(level, id, at); boolean gone = broken.getOrDefault(id, 0) > time;
+            if (stare != null && !gone) { body.setInvisible(false); body.setCustomNameVisible(true); body.setPose(Pose.STANDING); face(body, stare); continue; }
+            play(body, level, at, each.getValue(), gone ? 0 : time, gone);
         }
     }
+    private Mannequin tape(ServerLevel level, String id, BlockPos at) {
+        Mannequin body = tapes.get(id); if (body != null && !body.isRemoved() && body.level() == level) return body;
+        body = recorded(level, id, at); tapes.put(id, body); return body;
+    }
+    private static Mannequin recorded(ServerLevel level, String id, BlockPos at) {
+        Tape tape = Tape.ALL.get(id); Mannequin body = figure(level, null, tape.skin(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        body.setCustomName(net.minecraft.network.chat.Component.literal(tape.name())); body.setCustomNameVisible(true); body.addTag("unallocated.tape." + id); return body;
+    }
+    private static void play(Mannequin body, ServerLevel level, BlockPos at, Tape tape, int time, boolean gone) {
+        var f = tape.frame(time); double x = at.getX() + 0.5 + f.x(), z = at.getZ() + 0.5 + f.z(); boolean seen = !gone && !f.cut();
+        body.setInvisible(!seen); body.setCustomNameVisible(seen); body.setPose(f.crouch() ? Pose.CROUCHING : Pose.STANDING);
+        place(body, x, ground(level, x, z, at.getY()) + f.lift(), z, f.yaw(), f.pitch());
+        if (f.swing() && seen) body.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
+    }
+    private void drop(String id) { Mannequin body = tapes.remove(id); if (body != null) body.discard(); }
+    /** Falls apart for a moment and then starts from the beginning. */
+    void shatter(ServerLevel level, String id, int until) { Mannequin body = tapes.get(id); if (body != null) sparks(level, body); broken.put(id, until); }
+    static void sparks(ServerLevel level, Entity body) {
+        level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(0xD64545, 1.3F), body.getX(), body.getY() + 1, body.getZ(), 60, 0.3, 0.6, 0.3, 0.02);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, body.getX(), body.getY() + 1, body.getZ(), 14, 0.2, 0.5, 0.2, 0.01);
+    }
+    Mannequin recording(String id) { return tapes.get(id); }
+
+    // ------------------------------------------------------------------ the mine
+    /** The same overturned cart in every copy of the stretch. */
+    void carts(ServerLevel level, boolean show) {
+        for (int copy = 0; copy < org.unallocated.map.MineShape.COPIES; copy++) {
+            Entity cart = carts.get(copy); if (!show) { if (cart != null) cart.discard(); carts.remove(copy); continue; }
+            BlockPos at = org.unallocated.map.MineShape.cart(org.unallocated.map.MineShape.START_X).offset(copy * org.unallocated.map.MineShape.PERIOD, 0, 0);
+            if (cart != null && !cart.isRemoved() || !level.isPositionEntityTicking(at)) continue;
+            cart = EntityTypes.MINECART.create(level, EntitySpawnReason.TRIGGERED); prepare(cart); cart.snapTo(at.getX() + 0.5, at.getY() + 0.35, at.getZ() + 0.5, 35, 112); level.addFreshEntity(cart); carts.put(copy, cart);
+        }
+    }
+    /** Kai, digging the same three strokes in every copy: whichever one is in sight, it is the same moment. */
+    void kais(ServerLevel level, boolean show, int beat, ServerPlayer near) {
+        for (int copy = 0; copy < org.unallocated.map.MineShape.COPIES; copy++) {
+            Mannequin body = kais.get(copy); if (!show) { if (body != null) body.discard(); kais.remove(copy); continue; }
+            BlockPos at = org.unallocated.map.MineShape.kai(copy);
+            if (body == null || body.isRemoved()) {
+                if (!level.isPositionEntityTicking(at) || at.closerToCenterThan(near.position(), 22)) continue; // never in front of somebody
+                body = figure(level, null, "soul_2", at.getX() + 0.5, at.getY(), at.getZ() + 0.5); body.setCustomName(net.minecraft.network.chat.Component.literal("Kai")); body.setCustomNameVisible(true); body.addTag("unallocated.tape.mine"); kais.put(copy, body);
+            }
+            boolean cut = beat < 4 || beat >= 96 && beat < 99; float yaw = beat < 48 ? 180 : beat < 96 ? 150 : 180; // he straightens up to say it, and is back at the first stroke
+            body.setInvisible(cut); body.setCustomNameVisible(!cut); place(body, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw, beat < 48 ? 35 : 0);
+            if (!cut && (beat == 10 || beat == 24 || beat == 38)) body.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
+        }
+    }
+    void breakKais(ServerLevel level) { for (var body : kais.values()) { sparks(level, body); body.discard(); } kais.clear(); }
+
+    // ------------------------------------------------------------------ anywhere
     /** Walking height near {@code y}: the floor of that place, not a roof above it. */
     static double ground(ServerLevel level, double x, double z, double y) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos((int) Math.floor(x), (int) Math.floor(y) + 2, (int) Math.floor(z));
@@ -71,23 +106,6 @@ public final class Bodies {
         return y;
     }
 
-    /** Each one repeats one thing: Kai digs where he always dug, Zuri walks looking for him, Noor is about to go. */
-    void friends(ServerLevel level, Map<String, BlockPos> places, int time, boolean gone) {
-        for (String name : new String[] {"Kai", "Zuri", "Noor"}) {
-            BlockPos at = places.get(name.toLowerCase(java.util.Locale.ROOT) + ".spot"); Mannequin friend = named.get(name);
-            if (at == null || gone || !level.hasNearbyAlivePlayer(at.getX(), at.getY(), at.getZ(), 90)) { if (friend != null) { friend.discard(); named.remove(name); } continue; }
-            if (friend == null || friend.isRemoved()) {
-                friend = figure(level, null, name.equals("Kai") ? "soul_2" : name.equals("Zuri") ? "soul_3" : "soul_4", at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-                friend.setCustomName(net.minecraft.network.chat.Component.literal(name)); friend.setCustomNameVisible(true); named.put(name, friend);
-            }
-            double x = at.getX() + 0.5, z = at.getZ() + 0.5; float yaw = 0, pitch = 55;
-            if (name.equals("Kai")) { if (time % 7 == 0) friend.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true); }
-            // Noor stands behind her own house, forever about to go.
-            else if (name.equals("Noor")) { yaw = 90; pitch = 0; }
-            else { double a = time % 200 / 200.0 * Math.PI * 2; x += Math.cos(a) * 3; z += Math.sin(a) * 3; yaw = (float) Math.toDegrees(a); pitch = 0; }
-            place(friend, x, ground(level, x, z, at.getY()), z, yaw, pitch);
-        }
-    }
     /** The three faces it wears. Its body is far wider than any ring round its middle, so they hang between it and
      *  whoever it looks at, where nothing of it can hide them, and sway there. */
     void faces(ServerLevel level, double x, double y, double z, net.minecraft.world.entity.player.Player seen, int time) {
@@ -115,21 +133,21 @@ public final class Bodies {
         body.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.INVISIBILITY, -1, 0, false, false));
         body.getAttribute(Attributes.SCALE).setBaseValue(FACE); place(body, x, y, z, 0, 0); level.addFreshEntity(body); return body;
     }
-    /** Them, their own size, a few steps in front of the player and looking at them. */
-    void stand(ServerLevel level, ServerPlayer player, int count) {
-        String[] names = {"Kai", "Zuri", "Noor"}; double yaw = Math.toRadians(player.getYRot()), fx = -Math.sin(yaw), fz = Math.cos(yaw);
-        for (int i = 0; i < count; i++) {
-            if (faces[i] != null && !faces[i].isRemoved()) continue;
-            double side = (i - 1) * 2.2, px = player.getX() + fx * 6 - fz * side, pz = player.getZ() + fz * 6 + fx * side, py = ground(level, px, pz, player.getY());
-            faces[i] = portrait(level, i, names[i], px, py, pz, 1); face(faces[i], player);
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, px, py + 1, pz, 30, 0.3, 0.8, 0.3, 0.02);
+    // ------------------------------------------------------------------ the recordings, called to the square
+    private static final String[] ROW = {"stranger", "kai", "zuri", "noor", "you"};
+    private final Mannequin[] row = new Mannequin[ROW.length];
+    /** All five stand still in front of the player, between them and it; from the first on, so many have been erased. */
+    void row(ServerLevel level, ServerPlayer player, int erased) {
+        for (int i = 0; i < ROW.length; i++) {
+            if (i < erased) { if (row[i] != null) { level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, row[i].getX(), row[i].getY() + 1, row[i].getZ(), 40, 0.25, 0.7, 0.25, 0.03); row[i].discard(); row[i] = null; } continue; }
+            if (row[i] != null && !row[i].isRemoved()) continue;
+            double yaw = Math.toRadians(-90), fx = -Math.sin(yaw), fz = Math.cos(yaw), side = (i - 2) * 1.7, x = player.getX() + fx * 5.5 - fz * side, z = player.getZ() + fz * 5.5 + fx * side;
+            BlockPos at = BlockPos.containing(x, player.getY(), z);
+            if (i < 4) row[i] = recorded(level, ROW[i], at); else { row[i] = figure(level, player, null, x, player.getY(), z); row[i].setCustomName(player.getName()); row[i].setCustomNameVisible(true); }
+            place(row[i], x, ground(level, x, z, player.getY()), z, 90, 0); face(row[i], player);
         }
     }
-    private static Mannequin portrait(ServerLevel level, int i, String name, double x, double y, double z, double scale) {
-        Mannequin face = figure(level, null, "soul_" + (2 + i), x, y, z);
-        face.setCustomName(net.minecraft.network.chat.Component.literal(name)); face.setCustomNameVisible(true);
-        face.getAttribute(Attributes.SCALE).setBaseValue(scale); return face;
-    }
+    void clearRow() { for (int i = 0; i < row.length; i++) { if (row[i] != null) row[i].discard(); row[i] = null; } }
 
     // ------------------------------------------------------------------ the face at the window
     private Mannequin peek; private int peekTicks;
@@ -152,16 +170,23 @@ public final class Bodies {
         self.setCustomName(net.minecraft.network.chat.Component.translatable("death.unallocated.copy"));
         return self;
     }
+    /** It walks where the player walked, looking where they looked. */
+    void retrace(ServerLevel level, List<RouteState.Trace> trail, int time) {
+        if (self == null || trail.isEmpty()) return;
+        var at = trail.get(Math.floorMod(time / 2, trail.size())); boolean cut = Math.floorMod(time / 2, trail.size()) < 2;
+        self.setInvisible(cut); self.setPose(at.crouched() ? Pose.CROUCHING : Pose.STANDING); place(self, at.x(), ground(level, at.x(), at.z(), at.y()), at.z(), at.yaw(), at.pitch());
+    }
     /** It turns to face you, and then it comes. */
     void approach(ServerPlayer player, double speed) {
         if (self == null) return;
+        self.setInvisible(false); self.setPose(Pose.STANDING);
         double dx = player.getX() - self.getX(), dz = player.getZ() - self.getZ(), far = Math.max(0.01, Math.hypot(dx, dz)), step = Math.min(speed, far);
         double x = self.getX() + dx / far * step, z = self.getZ() + dz / far * step;
         place(self, x, ground((ServerLevel) self.level(), x, z, self.getY()), z, self.getYRot(), self.getXRot()); face(self, player);
     }
     void clearSelf() { if (self != null) self.discard(); self = null; }
 
-    private static Mannequin figure(ServerLevel level, ServerPlayer owner, String soul, double x, double y, double z) { return figure(level, owner, soul, x, y, z, 0); }
+    static Mannequin figure(ServerLevel level, ServerPlayer owner, String soul, double x, double y, double z) { return figure(level, owner, soul, x, y, z, 0); }
     private static Mannequin figure(ServerLevel level, ServerPlayer owner, String soul, double x, double y, double z, float yaw) {
         Mannequin body = EntityTypes.MANNEQUIN.create(level, EntitySpawnReason.TRIGGERED);
         dress(body, owner, soul); prepare(body); place(body, x, y, z, yaw, 0); level.addFreshEntity(body); return body;
@@ -183,7 +208,7 @@ public final class Bodies {
         body.addTag(TAG); body.setNoGravity(true); body.setPermanentlyInvulnerable(true); body.setSilent(true);
         if (body instanceof Mob mob) mob.setNoAi(true);
     }
-    private static void place(Entity body, double x, double y, double z, float yaw, float pitch) {
+    static void place(Entity body, double x, double y, double z, float yaw, float pitch) {
         body.snapTo(x, y, z, yaw, pitch);
         if (body instanceof LivingEntity living) { living.setYHeadRot(yaw); living.setYBodyRot(yaw); }
     }
@@ -205,22 +230,39 @@ public final class Bodies {
     ReclaimerEntity giant() { return giant; }
     void clearGiant() { if (giant != null) giant.discard(); giant = null; clearFaces(); }
     void clearFaces() { for (int i = 0; i < 3; i++) { if (faces[i] != null) faces[i].discard(); faces[i] = null; } }
-    void clear() { souls.values().forEach(Entity::discard); souls.clear(); named.values().forEach(Entity::discard); named.clear(); clearSelf(); clearGiant(); clearPeek(); }
+    void clear() { for (String id : Tape.ALL.keySet()) drop(id); kais.values().forEach(Entity::discard); kais.clear(); carts.values().forEach(Entity::discard); carts.clear(); clearRow(); clearSelf(); clearGiant(); clearPeek(); }
 
     // ------------------------------------------------------------------ threads
-    /** Where its programs do something: her door, her diary, the mine, the friends who repeat, the one with your face. */
-    private static final String[] WATCHED = {"noor.house", "noor.back", "noor.bed", "mine.mouth", "kai.spot", "zuri.spot", "noor.spot", "self", "plaza.gate", "plaza", "ritual.1"};
-    /** A thread stands at each of those places and runs up into the sky. A cut one stays cut for this visit. */
-    static void threads(ServerLevel level, ServerPlayer player, Map<String, BlockPos> places) {
+    /** One of its programs at work: where, what its thread looks like there, and which program, or 0 for what it recorded. */
+    private record Watch(String place, int shape, int program) {}
+    /** Each marks something the player has lived through: steps, somebody among the trees, a door that would not open, whoever repeats. */
+    private static List<Watch> watches(Map<String, BlockPos> places) {
+        List<Watch> all = new ArrayList<>(List.of(new Watch("kai.spot", ThreadEntity.STRAND, 0), new Watch("zuri.spot", ThreadEntity.STRAND, 0), new Watch("noor.spot", ThreadEntity.STRAND, 0), new Watch("stranger.spot", ThreadEntity.STRAND, 0),
+            new Watch("mine.mouth", ThreadEntity.STRAND, Console.RETURN), new Watch("cabin.front", ThreadEntity.STRAND, Console.DOOR)));
+        for (String name : places.keySet()) if (name.startsWith("heard.")) all.add(new Watch(name, ThreadEntity.RING, Console.STEPS)); else if (name.startsWith("stood.")) all.add(new Watch(name, ThreadEntity.BODY, Console.FIGURE));
+        // Whoever heard and saw nothing still finds one of each.
+        if (!places.containsKey("heard.0")) all.add(new Watch("noor.back", ThreadEntity.RING, Console.STEPS)); if (!places.containsKey("stood.0")) all.add(new Watch("plaza.gate", ThreadEntity.BODY, Console.FIGURE));
+        return all;
+    }
+    static void threads(ServerLevel level, ServerPlayer player, Map<String, BlockPos> places, java.util.Set<Integer> off) {
         var near = level.getEntities(UnallocatedContent.THREAD_ENTITY, AABB.ofSize(player.position(), 140, 200, 140), e -> true);
-        for (String place : WATCHED) {
-            BlockPos at = places.get(place); if (at == null || !at.closerToCenterThan(player.position(), 56)) continue;
-            String tag = "unallocated.thread." + place; if (player.entityTags().contains("cut." + place) || near.stream().anyMatch(t -> t.entityTags().contains(tag))) continue;
-            BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.offset(1, 0, 1)); if (top.getY() < 40) continue;
-            var thread = UnallocatedContent.THREAD_ENTITY.create(level, EntitySpawnReason.TRIGGERED); if (thread == null) return;
-            thread.addTag(TAG); thread.addTag(tag); thread.stretch(0, 90, 0);
-            // The knot hangs at the height of a hand; the rest goes up out of sight.
-            thread.snapTo(top.getX() + 0.5, top.getY() + 1.2, top.getZ() + 0.5, 0, 0); level.addFreshEntity(thread);
+        for (Watch watch : watches(places)) {
+            BlockPos at = places.get(watch.place); if (at == null || off.contains(watch.program) || !at.closerToCenterThan(player.position(), 60)) continue;
+            String tag = "unallocated.thread." + watch.place; if (player.entityTags().contains("cut." + watch.place) || near.stream().anyMatch(t -> t.entityTags().contains(tag))) continue;
+            BlockPos top = at.offset(watch.shape == ThreadEntity.STRAND ? 1 : 0, 0, watch.shape == ThreadEntity.STRAND ? 1 : 0); double y = ground(level, top.getX() + 0.5, top.getZ() + 0.5, at.getY());
+            var thread = thread(level, watch.shape, top.getX() + 0.5, y + (watch.shape == ThreadEntity.STRAND ? 1.2 : 0.1), top.getZ() + 0.5); if (thread == null) return;
+            thread.addTag(tag); thread.addTag("unallocated.program." + watch.program);
+        }
+    }
+    static ThreadEntity thread(ServerLevel level, int shape, double x, double y, double z) {
+        ThreadEntity thread = UnallocatedContent.THREAD_ENTITY.create(level, EntitySpawnReason.TRIGGERED); if (thread == null) return null;
+        thread.addTag(TAG); thread.shape(shape); thread.stretch(0, 2, 0); thread.snapTo(x, y, z, 0, 0); level.addFreshEntity(thread); return thread;
+    }
+    /** A program was switched off: its threads come down from the sky. */
+    static void fall(ServerLevel level, int program) {
+        for (var thread : new ArrayList<>(level.getEntities(UnallocatedContent.THREAD_ENTITY, e -> e.entityTags().contains("unallocated.program." + program)))) {
+            for (int y = 0; y < 50; y++) level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(0xFF1020, 1.6F), thread.getX(), thread.getY() + y, thread.getZ(), 2, 0.3 + y * 0.02, 0.4, 0.3 + y * 0.02, 0);
+            level.playSound(null, thread.blockPosition(), UnallocatedContent.THREAD_SNAP, net.minecraft.sounds.SoundSource.HOSTILE, 3, 0.6F); thread.discard();
         }
     }
     static void clearThreads(ServerLevel level) { for (var t : new ArrayList<>(level.getEntities(UnallocatedContent.THREAD_ENTITY, e -> true))) t.discard(); }

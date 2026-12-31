@@ -19,9 +19,9 @@ public final class EndingText {
     /** English texts, identical to en_us.json; the UI itself resolves the keys above in the player's language. */
     public static final String TITLE = "The server closed";
     public static final String RETURN_BUTTON = "Back to title";
-    public static final String SPLASH = "reclaim: thank you for your data.";
-    private static final String THANKS = "reclaim: thank you for your data.";
-    private static final String RECEIPT = "reclaim: you said \"%s\". Thank you for your data.";
+    public static final String SPLASH = "Reclaimer: thank you for your data.";
+    private static final String THANKS = "Reclaimer: thank you for your data.";
+    private static final String RECEIPT = "Reclaimer: you said \"%s\". Thank you for your data.";
     private static final String MESSAGE = "%s", CLOSED = "The server closed.";
 
     private EndingText() {}

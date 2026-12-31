@@ -23,12 +23,12 @@ final class Pocket {
     static final int MIN_X = -150, MAX_X = 120, MIN_Z = 700, MAX_Z = 910;
     /** A square of the copy that goes wrong as one piece. */
     private static final int CELL = 8;
-    private final Site source; private final ServerLevel target; private final MineShape shape; private int written;
+    private final Site source; private final ServerLevel target; private final MineShape shape; private final int drift; private int written;
     private final Map<Block, Block[]> rot = new HashMap<>();
     private final Map<Block, Double> ratios = new HashMap<>();
 
-    Pocket(Site source, ServerLevel target, MineShape shape) {
-        this.source = source; this.target = target; this.shape = shape;
+    Pocket(Site source, ServerLevel target, MineShape shape, int drift) {
+        this.source = source; this.target = target; this.shape = shape; this.drift = drift;
         // Now and then a block is simply another one.
         put(0.04, Blocks.GRASS_BLOCK, Blocks.SMOOTH_STONE, Blocks.OAK_PLANKS, Blocks.DIRT);
         for (Block b : List.of(Blocks.OAK_LEAVES, Blocks.BIRCH_LEAVES, Blocks.SPRUCE_LEAVES, Blocks.DARK_OAK_LEAVES)) put(0.3, b, Blocks.AIR);
@@ -49,7 +49,7 @@ final class Pocket {
     /** Nothing that has to be walked lies near this square: it may go missing or move. */
     private static boolean spare(int cellX, int cellZ) {
         double x = cellX * CELL + CELL / 2.0, z = cellZ * CELL + CELL / 2.0;
-        if (Math.hypot(x - Town.PLAZA_X, z - Town.PLAZA_Z) < Town.PLAZA_R + 12 || Math.hypot(x - 28, z - 800) < 26) return false;
+        if (Math.hypot(x - Town.PLAZA_X, z - Town.PLAZA_Z) < Town.PLAZA_R + 12 || Math.hypot(x - 28, z - 800) < 26 || Math.hypot(x - Town.CABIN_X - 3, z - Town.CABIN_Z - 3) < 15) return false;
         for (double[] p : ROAD) if (Math.hypot(x - p[0], z - p[1]) < 15) return false;
         return x < 52 || z < 790 || z > 890; // the gallery hangs under the rest
     }
@@ -67,21 +67,24 @@ final class Pocket {
             int ground = source.ground(x, z); double thick = 11 - 8 * Math.max(0, decay) + Site.noise(x, 9, z, 7) * 6;
             for (int y = (int) (ground - thick); y < ground + 30; y++) {
                 if (decay > 0.35 && Site.noise(x, y * 1.5, z, 9) < (decay - 0.35) * 0.95) continue;
-                copy(x, y, z, lift, blank);
+                copy(x, y, z, lift, blank, false);
             }
         }
         for (int x = 56; x <= MineShape.START_X + MineShape.PERIOD * MineShape.COPIES + 4; x++) for (int z = 798; z <= 888; z++) for (int y = MineShape.START_Y - 6; y < 125; y++) {
             var s = shape.nearest(x + 0.5, y, z + 0.5); if (s == null) continue;
             double side = Math.hypot(x + 0.5 - s.x(), z + 0.5 - s.z()), up = y - s.y();
-            if (side < s.r() + 4 && up > -5 && up < 8 && target.isEmptyBlock(new BlockPos(x, y, z))) copy(x, y, z, 0, false);
+            if (side < s.r() + 4 && up > -5 && up < 8 && target.isEmptyBlock(new BlockPos(x, y, z))) copy(x, y, z, 0, false, true);
         }
+        // The boarded drift too, as far as its boards.
+        for (int x = 74; x <= Cave.BOARDS_X + 2; x++) for (int z = Cave.DRIFT_Z - 4; z <= Cave.DRIFT_Z + 4; z++) for (int y = drift - 3; y <= drift + 6; y++) if (target.isEmptyBlock(new BlockPos(x, y, z))) copy(x, y, z, 0, false, true);
         return written;
     }
 
-    private void copy(int x, int y, int z, int lift, boolean blank) {
+    /** @param exact the mine is the one thing it copied well: nobody who falls into it may notice yet */
+    private void copy(int x, int y, int z, int lift, boolean blank, boolean exact) {
         BlockPos from = new BlockPos(x, y, z), pos = from.above(lift); BlockState state = source.level.getBlockState(from);
         if (state.isAir()) return;
-        Block[] to = rot.get(state.getBlock());
+        Block[] to = exact ? null : rot.get(state.getBlock());
         if (to != null && Site.hash(x, y, z) < ratios.get(state.getBlock())) state = to[(int) (Site.hash(z, y, x) * to.length)].withPropertiesOf(state);
         if (state.isAir() || !state.getFluidState().isEmpty()) return;
         // The two colours a game shows where it has no texture.

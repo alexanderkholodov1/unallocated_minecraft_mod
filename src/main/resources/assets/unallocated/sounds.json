@@ -7,16 +7,6 @@
       }
     ]
   },
-  "audio.ambient_cave": {
-    "sounds": [
-      {
-        "name": "unallocated:ambient/distant_1"
-      },
-      {
-        "name": "unallocated:ambient/distant_2"
-      }
-    ]
-  },
   "audio.thread_string": {
     "subtitle": "audio.unallocated.subtitle.thread_string",
     "sounds": [
@@ -181,6 +171,110 @@
     "sounds": [
       {
         "name": "unallocated:screamer/shriek"
+      }
+    ]
+  },
+  "music.town": {
+    "sounds": [
+      {
+        "name": "unallocated:music/town",
+        "stream": true
+      }
+    ]
+  },
+  "music.copy": {
+    "sounds": [
+      {
+        "name": "unallocated:music/copy",
+        "stream": true
+      }
+    ]
+  },
+  "music.cabin": {
+    "sounds": [
+      {
+        "name": "unallocated:music/cabin",
+        "stream": true
+      }
+    ]
+  },
+  "music.talk": {
+    "sounds": [
+      {
+        "name": "unallocated:music/talk",
+        "stream": true
+      }
+    ]
+  },
+  "music.fight1": {
+    "sounds": [
+      {
+        "name": "unallocated:music/fight1",
+        "stream": true
+      }
+    ]
+  },
+  "music.fight2": {
+    "sounds": [
+      {
+        "name": "unallocated:music/fight2",
+        "stream": true
+      }
+    ]
+  },
+  "music.fight3": {
+    "sounds": [
+      {
+        "name": "unallocated:music/fight3",
+        "stream": true
+      }
+    ]
+  },
+  "music.complete": {
+    "sounds": [
+      {
+        "name": "unallocated:music/complete",
+        "stream": true
+      }
+    ]
+  },
+  "music.killed": {
+    "sounds": [
+      {
+        "name": "unallocated:music/killed",
+        "stream": true
+      }
+    ]
+  },
+  "music.poison": {
+    "sounds": [
+      {
+        "name": "unallocated:music/poison",
+        "stream": true
+      }
+    ]
+  },
+  "music.consumed": {
+    "sounds": [
+      {
+        "name": "unallocated:music/consumed",
+        "stream": true
+      }
+    ]
+  },
+  "music.arrival": {
+    "subtitle": "audio.unallocated.subtitle.arrival",
+    "sounds": [
+      {
+        "name": "unallocated:music/arrival"
+      }
+    ]
+  },
+  "music.found": {
+    "subtitle": "audio.unallocated.subtitle.found",
+    "sounds": [
+      {
+        "name": "unallocated:music/found"
       }
     ]
   }

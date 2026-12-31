@@ -11,14 +11,15 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
-/** Digs Noor's mine out of the mountain. Texture depends only on the canonical position, so repeated copies are equal. */
+/** Digs the mine of the four out of the mountain: timber, torches, a track, and nothing that is there to be looked at. Texture depends only on the canonical position, so repeated copies are equal. */
 final class Cave {
-    /** Blocks of gallery from one lantern to the next. */
+    /** Blocks of gallery from one torch to the next. */
     private static final double LIGHT = 7.5;
     private final Site site; private final Map<String, BlockPos> places; private final MineShape shape; private final int mouth;
 
@@ -44,7 +45,7 @@ final class Cave {
         }
         for (var s : shape.samples()) if (s.x() > 74 && site.ground((int) Math.floor(s.x()), (int) Math.floor(s.z())) < s.y() + 5.5)
             throw new IllegalStateException("The mine comes out of the mountain at " + s);
-        entrance(); landmarks(); props();
+        entrance(); drift(); props();
         places.put("mine.mouth", new BlockPos(58, mouth, 814)); places.put("mine.inside", at(76, mouth - 4, 818));
         places.put("mine.end", new BlockPos(MineShape.START_X, MineShape.START_Y, MineShape.START_Z));
     }
@@ -62,19 +63,10 @@ final class Cave {
         }
         boolean floorBlock = y == floor - 1 && across < 1.2;
         double vein = Site.noise(cx * 1.0, y, z, 5), patch = Site.hash(cx, y, z);
-        Block zone = floorBlock && patch < 0.62 ? null : zone(s, vein);
-        Block block = zone != null ? zone : floorBlock ? (patch < 0.3 ? Blocks.GRAVEL : patch < 0.5 ? Blocks.COBBLESTONE : patch < 0.62 ? Blocks.COARSE_DIRT : Blocks.STONE)
+        Block block = floorBlock ? (patch < 0.3 ? Blocks.GRAVEL : patch < 0.5 ? Blocks.COBBLESTONE : patch < 0.62 ? Blocks.COARSE_DIRT : Blocks.STONE)
             : vein > 0.68 ? Blocks.ANDESITE : vein < 0.28 ? Blocks.TUFF : patch < 0.018 ? Blocks.COAL_ORE : patch < 0.026 ? Blocks.IRON_ORE : patch < 0.07 ? Blocks.COBBLESTONE : Blocks.STONE;
         BlockState now = site.get(x, y, z);
         if (now.getBlock() != block) site.set(x, y, z, block);
-    }
-
-    /** The way down changes with depth, so it is felt: roots and moss, then dripstone, then dark rock. Null is plain rock, as in the stretch that repeats. */
-    private Block zone(MineShape.Sample s, double vein) {
-        double depth = mouth - s.y(); if (s.x() > MineShape.START_X - 8) return null;
-        if (depth > 3 && depth < 14) return vein > 0.55 ? Blocks.MOSS_BLOCK : vein < 0.38 ? Blocks.ROOTED_DIRT : null;
-        if (depth > 16 && depth < 24.5) return vein > 0.42 ? Blocks.DRIPSTONE_BLOCK : vein < 0.3 ? Blocks.CALCITE : null;
-        return depth > 26 ? vein > 0.5 ? Blocks.DEEPSLATE : vein < 0.4 ? Blocks.TUFF : null : null;
     }
 
     /** The rock the mine goes into: a crag at the foot of the mountain, steep over the mouth and long behind it. */
@@ -88,12 +80,16 @@ final class Cave {
         }
     }
     private void entrance() {
+        int beam = mouth + 3;
         for (int k = 0; k < 3; k++) {
             int x = 59 + k * 4; var s = shape.nearest(x, mouth, 814); int z = (int) Math.floor(s.z()), y = (int) Math.floor(s.y() + 0.25);
             frame(x, y, z, 3);
+            for (int side = -1; side <= 1; side += 2) site.set(x, y + 2, z + side * 2, Blocks.WALL_TORCH.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, side < 0 ? Direction.SOUTH : Direction.NORTH));
+            if (k > 0) continue;
+            beam = y + 3; for (int side = -3; side <= 3; side += 6) site.set(x - 1, y + 2, z + side, Blocks.WALL_TORCH.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
         }
         for (int x = 54; x <= 64; x++) for (int z = 811; z <= 817; z++) for (int y = mouth; y < mouth + 4; y++)
-            if (Math.abs(z - 814) < 3 && x < 62) { BlockState b = site.get(x, y, z); if (!b.isAir() && !b.is(Blocks.SPRUCE_LOG) && !b.is(Blocks.SPRUCE_PLANKS) && !b.is(Blocks.LANTERN)) site.set(x, y, z, Blocks.AIR); }
+            if (Math.abs(z - 814) < 3 && x < 62) { BlockState b = site.get(x, y, z); if (!b.isAir() && !b.is(Blocks.SPRUCE_LOG) && !b.is(Blocks.SPRUCE_PLANKS) && !b.is(Blocks.LANTERN) && !b.is(Blocks.WALL_TORCH)) site.set(x, y, z, Blocks.AIR); }
         for (int x = 54; x < 60; x++) for (int z = 812; z <= 816; z++) if (site.get(x, mouth - 1, z).isAir()) site.set(x, mouth - 1, z, Blocks.COARSE_DIRT);
         // One more pair of the road's lanterns, on both sides of the mouth: it is seen from Noor's back door on.
         for (int z = 809; z <= 819; z += 10) {
@@ -102,7 +98,7 @@ final class Cave {
         }
         // The four worked it together: their things wait by the mouth.
         stow(55, 811, Blocks.BARREL); stow(56, 811, Blocks.CRAFTING_TABLE); stow(55, 817, Blocks.CHEST); stow(56, 817, Blocks.STONECUTTER);
-        site.wallSign(58, mouth + 3, 814, Direction.WEST, "map.unallocated.mine.0", "map.unallocated.mine.1", "map.unallocated.mine.2");
+        site.wallSign(58, beam, 814, Direction.WEST, "map.unallocated.mine.0", "map.unallocated.mine.1", "map.unallocated.mine.2");
     }
     /** Stands a thing on whatever floor that column has near the mouth. */
     private void stow(int x, int z, Block what) {
@@ -112,57 +108,37 @@ final class Cave {
     private void frame(int x, int y, int z, int half) {
         for (int side = -half; side <= half; side += 2 * half) for (int k = 0; k < 3; k++) site.set(x, y + k, z + side, Blocks.SPRUCE_LOG);
         for (int j = -half; j <= half; j++) site.set(x, y + 3, z + j, Blocks.SPRUCE_PLANKS);
-        for (int side = 1 - half; side <= half - 1; side += 2 * half - 2) site.set(x, y + 2, z + side, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
     }
 
-    /** Three places to remember on the way down and to count on the way back, each with its own shape. None stands in the way. */
-    private void landmarks() {
-        var samples = shape.samples();
-        // Roots of the forest above, with glow berries among them.
-        for (var s : samples) if (mouth - s.y() > 6 && mouth - s.y() < 13) for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
-            BlockPos top = hanging(s, x, z); if (top == null) continue; double what = Site.hash(top.getX(), 3, top.getZ());
-            if (what < 0.16) site.set(top.getX(), top.getY(), top.getZ(), Blocks.CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.BERRIES, true).setValue(BlockStateProperties.AGE_25, 25));
-            else if (what < 0.6) site.set(top.getX(), top.getY(), top.getZ(), Blocks.HANGING_ROOTS);
-        }
-        // The widest chamber: two pillars from floor to ceiling, and stone teeth over the head.
-        int hall = index(84, 848);
-        for (int side = -1; side <= 1; side += 2) {
-            var s = samples.get(hall + side * 3); BlockPos foot = beside(hall + side * 3, side * 3.2); int y = (int) Math.floor(s.y() + 0.25), high = 0;
-            while (high < 9 && !site.get(foot.getX(), y + high, foot.getZ()).isSolidRender()) high++;
-            for (int k = -1; k <= high; k++) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)
-                if (x == 0 && z == 0 || (k <= 0 || k >= high - 1) && x * z == 0) site.set(foot.getX() + x, y + k, foot.getZ() + z, Blocks.DRIPSTONE_BLOCK);
-        }
-        for (int i = hall - 12; i <= hall + 12; i++) for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
-            BlockPos top = hanging(samples.get(i), x, z);
-            if (top != null && Site.hash(top.getX(), 4, top.getZ()) < 0.24) site.set(top.getX(), top.getY(), top.getZ(), Blocks.POINTED_DRIPSTONE.defaultBlockState().setValue(BlockStateProperties.VERTICAL_DIRECTION, Direction.DOWN));
-        }
-        // The ribs of something that died here long before the server: the gallery goes through them.
-        int chest = index(97, 869);
-        for (int i = chest - 10; i <= chest + 10; i++) {
-            var s = samples.get(i); var b = samples.get(i - 1); boolean alongX = Math.abs(s.x() - b.x()) > Math.abs(s.z() - b.z());
-            bone(BlockPos.containing(s.x(), s.y() + 0.9 + s.r() * 0.95, s.z()), alongX ? Direction.Axis.X : Direction.Axis.Z);
-            if ((i - chest) % 5 == 0) for (int a = 0; a <= 180; a += 5) {
-                double across = Math.cos(Math.toRadians(a)); BlockPos at = beside(i, across * (s.r() - 0.1));
-                bone(at.atY((int) Math.floor(s.y() + 0.9 + Math.sin(Math.toRadians(a)) * s.r() * 0.95)), Math.abs(across) > 0.75 ? Direction.Axis.Y : alongX ? Direction.Axis.Z : Direction.Axis.X);
-            }
-        }
+    /** Where the mine turns, an older drift goes straight on: boarded up, with a sign. Behind the boards is where Zuri hid, and a shaft. */
+    static final int DRIFT_Z = 816, BOARDS_X = 82, ROOM_X = 90, SHAFT_X = 99, SHAFT = 22;
+    private void drift() {
+        var s = shape.nearest(76, mouth - 7, 818); int y = (int) Math.floor(s.y() + 0.25), z = DRIFT_Z;
+        for (int x = 77; x <= SHAFT_X + 3; x++) for (int dz = -5; dz <= 5; dz++) if (site.ground(x, z + dz) < y + 6) site.raise(x, z + dz, y + 7 + (int) (Site.noise(x, 3, z + dz, 5) * 3), Site.noise(x, 8, z + dz, 6) > 0.42 ? Blocks.GRASS_BLOCK : Blocks.STONE);
+        hollow(77, SHAFT_X + 1, z - 1, z + 1, y, 3); hollow(ROOM_X, ROOM_X + 6, z - 3, z + 3, y, 4);
+        for (int x = SHAFT_X; x <= SHAFT_X + 1; x++) for (int dz = -1; dz <= 0; dz++) for (int k = 1; k <= SHAFT; k++) site.set(x, y - k, z + dz, Blocks.AIR);
+        for (int k = 1; k <= SHAFT; k++) site.set(SHAFT_X + 1, y - k, z, Blocks.LADDER.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
+        for (int x : new int[] {BOARDS_X + 1, ROOM_X - 1, ROOM_X + 7}) { for (int side = -1; side <= 1; side += 2) for (int k = 0; k < 3; k++) site.set(x, y + k, z + side, Blocks.OAK_FENCE); for (int dz = -1; dz <= 1; dz++) site.set(x, y + 3, z + dz, Blocks.OAK_PLANKS); }
+        for (int k = 0; k < 3; k++) for (int dz = -1; dz <= 1; dz++) site.set(BOARDS_X, y + k, z + dz, Blocks.SPRUCE_PLANKS);
+        site.wallSign(BOARDS_X - 1, y + 1, z, Direction.WEST, "map.unallocated.boards.0", "map.unallocated.boards.1", "map.unallocated.boards.2");
+        // Her camp: a bed, a line of torches, what she had left, and what she wrote on the crate beside it.
+        site.set(ROOM_X + 1, y, z + 3, Blocks.BED.pick(net.minecraft.world.item.DyeColor.LIGHT_BLUE).defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST).setValue(BlockStateProperties.BED_PART, net.minecraft.world.level.block.state.properties.BedPart.FOOT));
+        site.set(ROOM_X + 2, y, z + 3, Blocks.BED.pick(net.minecraft.world.item.DyeColor.LIGHT_BLUE).defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST).setValue(BlockStateProperties.BED_PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD));
+        for (int k = 0; k < 4; k++) site.set(ROOM_X + 1 + k, y, z - 3, Blocks.TORCH);
+        for (int x : new int[] {85, 97}) site.set(x, y, z - 1, Blocks.TORCH);
+        site.set(ROOM_X + 4, y, z + 3, Blocks.BARREL); site.set(ROOM_X + 5, y, z + 3, Blocks.COMPOSTER); site.set(ROOM_X + 6, y, z - 3, Blocks.HAY_BLOCK);
+        BlockPos crate = new BlockPos(ROOM_X + 3, y, z + 2); site.set(crate.getX(), y, crate.getZ(), Blocks.BARREL);
+        places.put("drift.boards", new BlockPos(BOARDS_X, y, z)); places.put("drift.front", new BlockPos(BOARDS_X - 2, y, z)); places.put("drift.room", new BlockPos(ROOM_X + 3, y, z)); places.put("drift.shaft", new BlockPos(SHAFT_X, y, z - 1)); places.put("table.programs", crate.above());
+        // Where, on later visits, the old way down is found buried.
+        var fallen = shape.nearest(89, mouth - 13, 833); places.put("mine.buried", BlockPos.containing(fallen.x(), fallen.y() + 0.25, fallen.z()));
     }
-    private void bone(BlockPos at, Direction.Axis axis) { site.set(at.getX(), at.getY(), at.getZ(), Blocks.BONE_BLOCK.defaultBlockState().setValue(BlockStateProperties.AXIS, axis)); }
-    private int index(double x, double z) {
-        var samples = shape.samples(); int best = 0;
-        for (int i = 0; i < samples.size(); i++) if (Math.hypot(samples.get(i).x() - x, samples.get(i).z() - z) < Math.hypot(samples.get(best).x() - x, samples.get(best).z() - z)) best = i;
-        return best;
-    }
-    /** The column so many blocks to one side of the middle of the gallery. */
-    private BlockPos beside(int i, double across) {
-        var s = shape.samples().get(i); var b = shape.samples().get(i - 1); double dx = s.x() - b.x(), dz = s.z() - b.z(), len = Math.max(0.01, Math.hypot(dx, dz));
-        return BlockPos.containing(s.x() - dz / len * across, s.y(), s.z() + dx / len * across);
-    }
-    /** The air right under the ceiling, or null where something hanging there would touch a head. */
-    private BlockPos hanging(MineShape.Sample s, int dx, int dz) {
-        int x = (int) Math.floor(s.x()) + dx, y = (int) Math.floor(s.y() + 0.25), z = (int) Math.floor(s.z()) + dz;
-        for (int k = 3; k < 9; k++) if (!site.get(x, y + k, z).isAir()) return null; else if (site.get(x, y + k + 1, z).isSolidRender()) return new BlockPos(x, y + k, z);
-        return null;
+    /** A box of air in sound rock, whatever was there. */
+    private void hollow(int x0, int x1, int z0, int z1, int y, int high) {
+        for (int x = x0; x <= x1; x++) for (int z = z0 - 1; z <= z1 + 1; z++) for (int k = -1; k <= high; k++) {
+            boolean inside = z >= z0 && z <= z1 && k >= 0 && k < high; BlockState now = site.get(x, y + k, z);
+            if (inside) site.set(x, y + k, z, Blocks.AIR);
+            else if (!now.isSolidRender() && (x > BOARDS_X - 3 || k == -1)) site.set(x, y + k, z, k == -1 ? Site.pick(x, k, z, Blocks.STONE, Blocks.GRAVEL, Blocks.COBBLESTONE) : Site.pick(x, k, z, Blocks.STONE, Blocks.STONE, Blocks.ANDESITE));
+        }
     }
 
     /** What a miner leaves behind. In the repeating stretch every copy has exactly the same things in the same places. */
@@ -172,45 +148,63 @@ final class Cave {
         for (int i = 1; i < samples.size() && samples.get(i).x() < MineShape.START_X; i++) {
             var a = samples.get(i - 1); var b = samples.get(i); double before = walked; walked += Math.hypot(b.x() - a.x(), b.z() - a.z());
             // Counted from the bottom, so the last one is as far from the first of the repeating stretch as those are from each other.
-            int left = (int) ((total - walked + 4) / LIGHT); if (left != (int) ((total - before + 4) / LIGHT) && walked > 8) lantern(samples, i, outside(samples, i));
-            // Never a stretch of plain black: the rock glows a little where no lantern reaches.
-            if ((int) (before / 4) != (int) (walked / 4)) lichen((int) Math.floor(b.x()), (int) Math.round(b.y()), (int) Math.floor(b.z()));
+            int left = (int) ((total - walked + 4) / LIGHT); if (left != (int) ((total - before + 4) / LIGHT) && walked > 8) torch(samples, i, outside(samples, i));
+            if (walked > 26 && (int) (before / 11) != (int) (walked / 11)) timber(samples, i);
         }
+        track();
         for (int copy = 0; copy < MineShape.COPIES; copy++) {
-            int x0 = MineShape.START_X + copy * MineShape.PERIOD, y = MineShape.START_Y, first = samples.size() - 2 * MineShape.PERIOD * (MineShape.COPIES - copy);
-            // A pair on the outside of each bend, and the candles between them: always one in sight ahead and one behind.
-            for (int u : new int[] {6, 13, 28, 36}) lantern(samples, first + 2 * u, outside(samples, first + 2 * u));
-            int zB = (int) Math.floor(MineShape.START_Z + MineShape.offset(20.5));
-            site.set(x0 + 20, y, zB + 2, Blocks.CAMPFIRE.defaultBlockState().setValue(BlockStateProperties.LIT, false));
-            // Noor left candles burning on a log: this corner is what the player has to recognise. Nothing here can be opened or
-            // taken, or the same corner would not be the same the next time.
-            BlockPos candles = MineShape.candles(x0 + 21); site.set(candles.getX(), y, candles.getZ(), Blocks.SPRUCE_LOG);
-            site.set(candles.getX(), candles.getY(), candles.getZ(), Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.CANDLES, 4).setValue(BlockStateProperties.LIT, true));
-            // Between lanterns the rock itself glows a little, so a wall is always seen as a wall.
-            for (int dx : new int[] {3, 15, 25, 37}) lichen(x0 + dx, y, (int) Math.floor(MineShape.START_Z + MineShape.offset(dx + 0.5)) + (dx % 2 == 0 ? 1 : -1));
-            site.post(x0 + 19, y, zB - 2, Direction.WEST, "map.unallocated.tally.0", "map.unallocated.tally.1", "|||| |||| ||||", "|||| ||");
+            int first = samples.size() - 2 * MineShape.PERIOD * (MineShape.COPIES - copy);
+            for (int u : new int[] {10, 30}) timber(samples, first + 2 * u);
+            // A pair on the outside of each bend: always one in sight ahead and one behind.
+            for (int u : new int[] {6, 13, 21, 28, 36}) torch(samples, first + 2 * u, outside(samples, first + 2 * u));
         }
     }
-    private void lichen(int x, int y, int z) {
-        for (int k = 2; k >= -2; k--) if (site.get(x, y + k, z).isAir() && site.get(x, y + k - 1, z).isSolidRender()) { site.set(x, y + k, z, Blocks.GLOW_LICHEN.defaultBlockState().setValue(BlockStateProperties.DOWN, true)); return; }
+    /** Two posts and a beam, across the way. */
+    private void timber(List<MineShape.Sample> samples, int i) {
+        // Only where the gallery runs straight along one of the two axes: anywhere else a post would stand in the way.
+        int at = -1; for (int near = 0; near < 14 && at < 0; near++) { int j = i + (near % 2 == 0 ? -near / 2 : (near + 1) / 2); if (j < 5 || j + 4 >= samples.size()) continue; var a = samples.get(j - 4); var c = samples.get(j + 4); double dx = Math.abs(c.x() - a.x()), dz = Math.abs(c.z() - a.z()); if (Math.min(dx, dz) < Math.max(dx, dz) * 0.3) at = j; }
+        if (at < 0) return;
+        var s = samples.get(at); boolean alongX = Math.abs(samples.get(at + 4).x() - samples.get(at - 4).x()) >= Math.abs(samples.get(at + 4).z() - samples.get(at - 4).z());
+        int x = (int) Math.floor(s.x()), y = (int) Math.floor(s.y() + 0.25), z = (int) Math.floor(s.z());
+        for (int way = -1; way <= 1; way += 2) {
+            int side = 2; while (side < 4 && !site.get(x + (alongX ? 0 : way * (side + 1)), y + 1, z + (alongX ? way * (side + 1) : 0)).isSolidRender()) side++;
+            for (int k = 0; k < 3; k++) site.set(x + (alongX ? 0 : way * side), y + k, z + (alongX ? way * side : 0), Blocks.OAK_FENCE);
+            for (int j = 0; j <= side; j++) site.set(x + (alongX ? 0 : way * j), y + 3, z + (alongX ? way * j : 0), Blocks.OAK_PLANKS);
+        }
     }
-    /** Whether the outer side of the bend is on the left: from there a lantern is seen from further away. */
+    /** An old track along the level stretch, with sleepers missing: the same in every copy. */
+    private void track() {
+        List<int[]> cells = new ArrayList<>();
+        for (double u = 0; u < MineShape.PERIOD * MineShape.COPIES; u += 0.05) {
+            int x = (int) Math.floor(MineShape.START_X + u), z = (int) Math.floor(MineShape.START_Z + MineShape.offset(u)); int[] last = cells.isEmpty() ? null : cells.getLast();
+            if (last != null && last[0] == x && last[1] == z) continue;
+            if (last != null && last[0] != x && last[1] != z) cells.add(new int[] {last[0], z});
+            cells.add(new int[] {x, z});
+        }
+        for (int i = 1; i + 1 < cells.size(); i++) {
+            int[] a = cells.get(i - 1), c = cells.get(i), b = cells.get(i + 1); if (Site.hash(MineShape.canonical(c[0]), 12, c[1]) < 0.14) continue;
+            boolean west = a[0] < c[0] || b[0] < c[0], east = a[0] > c[0] || b[0] > c[0], north = a[1] < c[1] || b[1] < c[1], south = a[1] > c[1] || b[1] > c[1];
+            RailShape shape = west && east ? RailShape.EAST_WEST : north && south ? RailShape.NORTH_SOUTH : south && east ? RailShape.SOUTH_EAST : south && west ? RailShape.SOUTH_WEST : north && west ? RailShape.NORTH_WEST : RailShape.NORTH_EAST;
+            if (site.get(c[0], MineShape.START_Y, c[1]).isAir()) site.set(c[0], MineShape.START_Y, c[1], Blocks.RAIL.defaultBlockState().setValue(BlockStateProperties.RAIL_SHAPE, shape));
+        }
+    }
+    /** Whether the outer side of the bend is on the left: from there a light is seen from further away. */
     private static boolean outside(List<MineShape.Sample> samples, int i) {
         var a = samples.get(Math.max(0, i - 6)); var b = samples.get(i); var c = samples.get(Math.min(samples.size() - 1, i + 6)); return (b.x() - a.x()) * (c.z() - b.z()) - (b.z() - a.z()) * (c.x() - b.x()) < 0;
     }
-    /** One lantern beside the way, as near to the wished spot as there is flat rock to stand on. */
-    private void lantern(java.util.List<MineShape.Sample> samples, int i, boolean left) {
+    /** One torch beside the way, as near to the wished spot as there is flat rock to stand on. */
+    private void torch(java.util.List<MineShape.Sample> samples, int i, boolean left) {
         for (int near = 0; near < 16; near++) {
             int at = i + (near % 2 == 0 ? -near / 2 : (near + 1) / 2); // half a block further on, half a block back, and so on
-            for (int side = 0; side < 2; side++) for (double in = 0.9; samples.get(at).r() - in > 1.2; in += 0.5) if (wall(samples.get(at), samples.get(at - 1), left == (side == 0), in, Blocks.LANTERN)) return;
+            for (int side = 0; side < 2; side++) for (double in = 0.9; samples.get(at).r() - in > 1.2; in += 0.5) if (wall(samples.get(at), samples.get(at - 1), left == (side == 0), in, Blocks.TORCH)) return;
         }
-        throw new IllegalStateException("No place for a lantern at " + samples.get(i));
+        throw new IllegalStateException("No place for a torch at " + samples.get(i));
     }
     /** From anywhere in the gallery the next light is in sight, down and up, and the step back of one period cannot be seen. */
     static void check(ServerLevel level, MineShape shape, String world, List<String> missing) {
         var samples = shape.samples(); List<BlockPos> lights = new ArrayList<>(); List<Integer> where = new ArrayList<>(); var first = samples.getFirst();
         for (BlockPos p : BlockPos.betweenClosed(56, MineShape.START_Y - 2, 800, MineShape.START_X + MineShape.PERIOD * MineShape.COPIES, (int) first.y() + 6, 886)) {
-            BlockState state = level.getBlockState(p); if (!state.is(Blocks.LANTERN) && !state.is(Blocks.SOUL_LANTERN) && !state.is(Blocks.CANDLE)) continue;
+            BlockState state = level.getBlockState(p); if (!state.is(Blocks.LANTERN) && !state.is(Blocks.SOUL_LANTERN) && !state.is(Blocks.TORCH) && !state.is(Blocks.WALL_TORCH)) continue;
             int best = 0; Vec3 at = Vec3.atCenterOf(p); for (int i = 0; i < samples.size(); i++) if (far(samples.get(i), at) < far(samples.get(best), at)) best = i;
             if (far(samples.get(best), at) < 36) { lights.add(p.immutable()); where.add(best); }
         }

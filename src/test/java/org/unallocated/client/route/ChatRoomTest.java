@@ -15,14 +15,14 @@ class ChatRoomTest {
     }
 
     @Test
-    void withNothingAboveItIsTheGamesOwn() { assertEquals(90, ChatRoom.height(90, false, 240, 0, 1)); assertEquals(180, ChatRoom.height(180, true, 540, 100, 1)); }
+    void withNothingAboveItIsTheGamesOwn() { assertEquals(90, ChatRoom.height(90, false, 240, 0, 1)); assertEquals(ChatRoom.CONSOLE, ChatRoom.height(180, true, 540, 100, 1)); }
 
     @Test
     void theLinesEndInsideTheScreenAndBeforeTheBoard() {
-        for (int screen = 320; screen <= 960; screen++) { int end = 4 + ChatRoom.width(320, screen) + 4; assertTrue(end <= (ChatRoom.narrow(screen) ? screen : screen - 110), "at " + screen); }
-        assertEquals(320, ChatRoom.width(320, 480)); assertEquals(40, ChatRoom.width(40, 320));
+        for (int screen = 320; screen <= 960; screen++) { int end = 4 + ChatRoom.width(320, false, screen) + 4; assertTrue(end <= (ChatRoom.narrow(screen) ? screen : screen - 110), "at " + screen); }
+        assertEquals(320, ChatRoom.width(320, false, 480)); assertEquals(40, ChatRoom.width(40, false, 320));
     }
 
     @Test
-    void theConsoleKeepsItsLongestFileOnScreen() { assertEquals(ChatRoom.CONSOLE, ChatRoom.height(90, true, 270, 80, 1)); }
+    void theConsoleKeepsItsLongestFileOnScreen() { assertEquals(ChatRoom.CONSOLE, ChatRoom.height(90, true, 480, 80, 1)); }
 }

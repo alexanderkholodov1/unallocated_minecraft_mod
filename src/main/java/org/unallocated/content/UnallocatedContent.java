@@ -29,6 +29,8 @@ public final class UnallocatedContent {
     public static final SoundEvent GLITCH = sound("fx.glitch");
     public static final SoundEvent HEARTBEAT = sound("ui.heartbeat");
     public static final SoundEvent TERMINAL = sound("ui.terminal");
+    /** Coming out into the copy; being found out. */
+    public static final SoundEvent ARRIVAL = sound("music.arrival"), FOUND = sound("music.found");
     public static final SoundEvent SHRIEK = sound("screamer.shriek");
 
     public static final SoundType THREAD_SOUNDS = new SoundType(0.8F, 1.0F, THREAD_SNAP, THREAD_VIBRATE, THREAD_VIBRATE, THREAD_VIBRATE, THREAD_VIBRATE);
@@ -46,7 +48,7 @@ public final class UnallocatedContent {
 
     public static void initialize() {
         for (SoundEvent event : new SoundEvent[] {THREAD_VIBRATE, THREAD_SNAP, RECLAIMER_CLICK, RECLAIMER_STEP, RECLAIMER_BREATH,
-                RECLAIMER_ROAR, RECLAIMER_WHISPER, GLITCH, HEARTBEAT, TERMINAL, SHRIEK})
+                RECLAIMER_ROAR, RECLAIMER_WHISPER, GLITCH, HEARTBEAT, TERMINAL, SHRIEK, ARRIVAL, FOUND})
             Registry.register(BuiltInRegistries.SOUND_EVENT, event.location(), event);
         THREAD = block("thread", ThreadBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).noCollision().instabreak()
             .noOcclusion().sound(THREAD_SOUNDS).lightLevel(state -> 2).pushReaction(PushReaction.POPPED));

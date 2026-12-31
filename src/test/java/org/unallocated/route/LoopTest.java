@@ -11,17 +11,14 @@ class LoopTest {
 
     @Test void itGetsPlainerWithTheWalkAndNeverLess() {
         Loop before = Loop.NEW;
-        for (double u = 0; u <= Loop.OPENS; u++) { Loop now = Loop.of(u, u > 2.5 * P ? 1 : 0, 0); assertTrue(now.compareTo(before) >= 0, "at " + u); before = now; }
-        assertEquals(Loop.ENDLESS, before, "told to turn round before the floor opens by itself");
+        for (double u = 0; u <= 5 * P; u++) { Loop now = Loop.of(u); assertTrue(now.compareTo(before) >= 0, "at " + u); before = now; }
+        assertEquals(Loop.KAI, before);
     }
-    @Test void theFirstCandlesSayNothingAndTheSecondAreInFront() {
-        double candles = MineShape.candles(MineShape.START_X).getX() + 0.5 - MineShape.START_X;
-        assertEquals(Loop.NEW, Loop.of(candles + 5, 0, 0));
-        assertEquals(Loop.SAME, Loop.of(Loop.SECOND, 0, 0)); assertTrue(Loop.SECOND < candles + P - 5, "said while there is still a way to go to them");
+    @Test void theFirstTwoCartsSayNothing() {
+        assertEquals(Loop.NEW, Loop.of(MineShape.CART + 5)); assertEquals(Loop.NEW, Loop.of(P + MineShape.CART + 5)); assertEquals(Loop.SAME, Loop.of(2 * P + MineShape.CART + 5));
     }
-    @Test void theArrowPointsAtTheSameCandlesAsLongAsTheyAreTheGoal() {
-        for (double u = Loop.SECOND; Loop.of(u, 0, 0) == Loop.SAME; u += 0.25) assertEquals(MineShape.candles(MineShape.START_X + 1.5 * P), MineShape.candles(MineShape.START_X + u), "at " + u);
+    @Test void nobodyAppearsInSight() { assertTrue(3 * P + MineShape.KAI - Loop.SOMEBODY > 30, "he is a whole bend ahead when he comes"); }
+    @Test void theCartIsTheSameInEveryCopy() {
+        for (int copy = 0; copy < MineShape.COPIES; copy++) assertEquals(MineShape.cart(MineShape.START_X).offset(copy * MineShape.PERIOD, 0, 0), MineShape.cart(MineShape.START_X + copy * P + MineShape.CART));
     }
-    @Test void standingBesideThemIsEnoughToBeTold() { assertEquals(Loop.ENDLESS, Loop.of(Loop.SECOND, 0, Loop.LONG)); }
-    @Test void whoeverComesBackHasStillSeenIt() { assertEquals(Loop.SAME, Loop.of(1, 1, 0)); }
 }

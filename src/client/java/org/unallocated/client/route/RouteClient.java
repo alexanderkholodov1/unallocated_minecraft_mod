@@ -32,6 +32,10 @@ public final class RouteClient {
     private RouteClient() {}
 
     public static boolean dead() { return dead; }
+    private static boolean agreed;
+    /** Whether the button too many has been pressed in this world. */
+    public static boolean agreed() { return agreed; }
+    public static void agree() { agreed = true; }
     /** Whether this death has the button too many. */
     public static boolean consent() { return consent; }
     /** True inside a running story: changes of world are drawn as plain darkness. */
@@ -46,23 +50,25 @@ public final class RouteClient {
     // ------------------------------------------------------------------ room for every text
     private static int textBottom, panelBottom;
     public static int panelBottom() { return panelBottom; }
+    /** Whether the chat is being read as a console, or as somebody who answers: it gets the room. */
+    private static boolean console() { return dead && (!fighting() || goal().endsWith(".talk") || goal().endsWith(".silence")); }
     private static boolean fighting() { return objective.getBooleanOr("fighting", false); }
     /** The chat gets what the panel, a title, a remark or the buttons of the death screen leave free, as they were in the last frame. */
     public static int chatHeight(int wanted) {
         if (!inSession()) return wanted; Minecraft client = Minecraft.getInstance();
-        return ChatRoom.height(wanted, dead, client.getWindow().getGuiScaledHeight(), textBottom, client.options.chatScale().get());
+        return ChatRoom.height(wanted, console(), client.getWindow().getGuiScaledHeight(), textBottom, client.options.chatScale().get());
     }
     /** A bed here is only a bed, but the game's own screen would show old console lines over it. */
     public static boolean lying() { return inSession(); }
-    public static int chatWidth(int wanted) { return inSession() ? ChatRoom.width(wanted, Minecraft.getInstance().getWindow().getGuiScaledWidth()) : wanted; }
+    public static int chatWidth(int wanted) { return inSession() ? ChatRoom.width(wanted, console(), Minecraft.getInstance().getWindow().getGuiScaledWidth()) : wanted; }
     /** How many times longer than usual a chat line stays. */
-    public static int chatStay() { return !inSession() ? 1 : dead && !fighting() ? 6 : 2; }
+    public static int chatStay() { return !inSession() ? 1 : console() ? 6 : 2; }
     /** Top right, going down, under the fight's bar when there is one. */
     public static float captionY(float y) { return inSession() ? Minecraft.getInstance().getWindow().getGuiScaledHeight() - 35 - y + (fighting() ? 30 : 10) : y; }
 
     public static void initialize() {
         ClientSession.onEffect(RouteClient::effect);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { objective = new CompoundTag(); coverAt = 0; setDead(false); });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { objective = new CompoundTag(); coverAt = 0; agreed = false; setDead(false); });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             boolean asked = reviveAsked; reviveAsked = false;
             if (asked && dead && client.player != null && client.gui.screen() == null && !objective.getBooleanOr("locked", false)) client.gui.setScreen(new ReviveScreen());
@@ -120,7 +126,7 @@ public final class RouteClient {
     private static void vignette(GuiGraphicsExtractor g) {
         int w = g.guiWidth(), h = g.guiHeight();
         for (int i = 0; i < 10; i++) {
-            int color = (int) (0x60 * (1 - i / 10F)) << 24 | 0x3A0006, a = i * 3, b = a + 3;
+            int color = (int) (0x30 * (1 - i / 10F)) << 24 | 0x3A0006, a = i * 3, b = a + 3;
             g.fill(0, a, w, b, color); g.fill(0, h - b, w, h - a, color); g.fill(a, 0, b, h, color); g.fill(w - b, 0, w - a, h, color);
         }
     }

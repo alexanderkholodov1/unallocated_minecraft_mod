@@ -92,7 +92,7 @@ final class Site {
         for (int y = from; y < from + 34; y++) {
             BlockState s = get(x, y, z);
             if (s.isAir()) continue;
-            if (s.is(BlockTags.LOGS)) fell(new BlockPos(x, y, z)); else if (plant(s)) set(x, y, z, Blocks.AIR);
+            if (trunk(s)) fell(new BlockPos(x, y, z)); else if (plant(s)) set(x, y, z, Blocks.AIR);
         }
     }
     /** Fills natural caves and shafts under the town: nobody should fall into a hole that is not part of the story. */
@@ -117,12 +117,13 @@ final class Site {
     }
     /** Fells the tree rooted on this column, if there is one. */
     void thin(int x, int z) { int y = ground(x, z) + 1; BlockPos pos = new BlockPos(x, y, z); if (get(x, y, z).is(BlockTags.LOGS) && !touched.contains(pos)) fell(pos); }
+    private static boolean trunk(BlockState s) { return s.is(BlockTags.LOGS) || s.is(Blocks.MUSHROOM_STEM) || s.is(Blocks.BROWN_MUSHROOM_BLOCK) || s.is(Blocks.RED_MUSHROOM_BLOCK); }
     private void fell(BlockPos start) {
         ArrayDeque<BlockPos> queue = new ArrayDeque<>(List.of(start)); Set<BlockPos> logs = new HashSet<>(List.of(start));
         while (!queue.isEmpty() && logs.size() < 220) {
             BlockPos p = queue.poll();
             for (BlockPos q : BlockPos.betweenClosed(p.offset(-1, -1, -1), p.offset(1, 1, 1)))
-                if (!logs.contains(q) && !touched.contains(q) && level.getBlockState(q).is(BlockTags.LOGS)) { logs.add(q.immutable()); queue.add(q.immutable()); }
+                if (!logs.contains(q) && !touched.contains(q) && trunk(level.getBlockState(q))) { logs.add(q.immutable()); queue.add(q.immutable()); }
         }
         for (BlockPos p : logs) {
             for (BlockPos q : BlockPos.betweenClosed(p.offset(-4, -2, -4), p.offset(4, 3, 4)))
@@ -190,6 +191,8 @@ final class Site {
         });
     }
     void post(int x, int y, int z, Direction reader, String... keys) {
+        // On half a block a post hangs in the air: it gets a whole one.
+        BlockState under = get(x, y - 1, z); if (under.hasProperty(BlockStateProperties.SLAB_TYPE)) set(x, y - 1, z, under.setValue(BlockStateProperties.SLAB_TYPE, SlabType.DOUBLE));
         sign(x, y, z, Blocks.OAK_SIGN.defaultBlockState().setValue(BlockStateProperties.ROTATION_16, switch (reader) { case SOUTH -> 0; case WEST -> 4; case NORTH -> 8; default -> 12; }), keys);
     }
     void wallSign(int x, int y, int z, Direction out, String... keys) {
@@ -204,6 +207,14 @@ final class Site {
             if (state.isAir()) continue;
             BlockState joined = Block.updateFromNeighbourShapes(state, level, pos);
             if (joined != state && !joined.isAir()) level.setBlock(pos, joined, FLAGS);
+        }
+        // Whatever would fall in the game must not be found hanging.
+        List<String> hanging = new ArrayList<>();
+        for (BlockPos pos : List.copyOf(touched)) { BlockState state = level.getBlockState(pos); if (!state.isAir() && !state.is(Blocks.DIRT_PATH) && !state.canSurvive(level, pos)) hanging.add(state.getBlock().getDescriptionId() + " " + pos.toShortString()); }
+        org.unallocated.UnallocatedMod.LOGGER.info("UNALLOCATED map hanging={} {}", hanging.size(), hanging.subList(0, Math.min(12, hanging.size())));
+        for (int x = -130; x <= 70; x++) for (int z = 720; z <= 900; z++) for (int y = ground(x, z) - 3; y < ground(x, z) + 14; y++) {
+            BlockPos pos = new BlockPos(x, y, z); BlockState state = level.getBlockState(pos); if (state.isAir() || touched.contains(pos) || state.isSolidRender() || !state.getFluidState().isEmpty() || state.canSurvive(level, pos)) continue;
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
         }
         late.forEach(Runnable::run);
     }

@@ -31,7 +31,7 @@ class CorePayloadsTest {
         var args = new CompoundTag(); args.putString("text", "Datos registrados."); args.putFloat("scale", 0.7f);
         var effect = new EffectPayload("ui.toast_unearned", args, 80);
         assertEquals(effect, roundTrip(EffectPayload.CODEC, effect));
-        var signals = new ClientSignalsPayload(true, false, true);
+        var signals = new ClientSignalsPayload(true, false, true, true);
         assertEquals(signals, roundTrip(ClientSignalsPayload.CODEC, signals));
         assertEquals("unallocated:effect", EffectPayload.TYPE.id().toString());
         assertEquals("unallocated:knowledge", KnowledgePayload.TYPE.id().toString());
