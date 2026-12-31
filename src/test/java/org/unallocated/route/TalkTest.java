@@ -15,4 +15,11 @@ class TalkTest {
             {"tengo frio", ""}, {"jajaja", ""}, {"no se que decir", ""}, {"asdf", ""}};
         for (String[] each : all) assertEquals(each[1], Talk.topic(Console.clean(each[0])), each[0]);
     }
+    /** What is offered is written for the player and then read here like anything else: each question has to get its own answer, in both languages. */
+    @Test void everyOfferedQuestionGetsItsOwnAnswer() throws Exception {
+        for (String language : new String[] {"es_ec", "en_us"}) try (var in = getClass().getResourceAsStream("/assets/unallocated/lang/" + language + ".json")) {
+            var texts = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            for (String topic : Talk.OFFERED) { String line = texts.get("talk.unallocated.ask." + topic).getAsString(); assertEquals(topic, Talk.topic(Console.clean(line)), language + ": " + line); }
+        }
+    }
 }

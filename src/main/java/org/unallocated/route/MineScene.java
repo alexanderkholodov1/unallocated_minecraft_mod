@@ -85,7 +85,8 @@ final class MineScene extends Scene {
     private void kai(ServerPlayer p, Traveler t) {
         boolean there = t.kai < 2 && route.loop(p, t) == Loop.KAI; bodies.kais(server.overworld(), there, beat(), p);
         if (there) {
-            BlockPos at = MineShape.kai(Math.clamp(Math.round((p.getX() - MineShape.START_X - MineShape.KAI) / MineShape.PERIOD), 0, MineShape.COPIES - 1)); double far = Math.sqrt(at.distToCenterSqr(p.position()));
+            int copy = Math.clamp(Math.round((p.getX() - MineShape.START_X - MineShape.KAI) / MineShape.PERIOD), 0, MineShape.COPIES - 1); if (!bodies.kaiIn(copy)) return;
+            BlockPos at = MineShape.kai(copy); double far = Math.sqrt(at.distToCenterSqr(p.position()));
             if (t.kai == 0 && far < 13) { t.kai = 1; state.setDirty(); Say.bar(p, "route.unallocated.kai.met"); }
             if (far < 14 && beat() == 52 && !Say.busy(p)) { t.heard++; Say.speak(p, "Kai", t.heard < 3 ? "route.unallocated.kai" : "route.unallocated.kai.cut", Say.GREY); }
             if (beat() == 96 && far < 14) p.level().playSound(null, at, UnallocatedContent.GLITCH, SoundSource.HOSTILE, 0.8F, 0.8F);

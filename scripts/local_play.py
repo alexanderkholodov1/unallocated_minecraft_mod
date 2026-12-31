@@ -9,6 +9,7 @@ Usage: python scripts/local_play.py [--gradle PATH] [--skip-build] [--ending COM
 Needs JAVA_HOME pointing to a Java 25 JDK. Never touches the player's own .minecraft.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import os
 import re
 import shutil
@@ -55,11 +56,33 @@ def finish(ending, game, silence=150):
                 return game.wait()
 
 
+def play(gradle, ending, extra, saves):
+    """One game to its ending. True when it got there."""
+    folder = ROOT / f'.tmp/smoke/client-{ending}'
+    for attempt in range(6):
+        code = finish(ending, start(gradle, ending, extra, saves))
+        text = (folder / 'run.log').read_text(encoding='utf-8', errors='replace')
+        steps = re.findall(r'UNALLOCATED route: .*', text)
+        if code == 0 or steps or attempt == 5:
+            break
+        # Seen on Hearth: with Fabric's test harness the client often dies (0xC0000005) or freezes before the first world. The same
+        # JAR without the harness opened 12 of 12 times in a visible window. Never hidden.
+        print(f'{ending}: the game never started (code {code}); starting it again', flush=True)
+        for seen in [folder / 'run.log', *folder.glob('hs_err_pid*.log')]:
+            shutil.copyfile(seen, ROOT / f'.tmp/smoke/never-started-{ending}-{attempt}-{seen.name}')
+    ok = code == 0 and f'ending {ending} reached' in text
+    print(f'{ending}: {"PASS" if ok else "FAIL"}  checks={len(steps)}  pictures={folder / "screenshots"}', flush=True)
+    if not ok:
+        print('\n'.join('  ' + line for line in re.findall(r'.*(?:AssertionError|FAILED|went wrong|unallocated.*Exception).*', text)[:8]))
+        print('  last:', steps[-1] if steps else 'nothing', flush=True)
+    return ok
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--gradle', default=os.environ.get('GRADLE', shutil.which('gradle') or 'gradle'))
     parser.add_argument('--skip-build', action='store_true', help='reuse the JAR already authored in build/libs')
-    parser.add_argument('--ending', choices=ENDINGS, action='append', help='only this ending (repeatable)')
+    parser.add_argument('--ending', choices=ENDINGS + ('LATER', 'TALK'), action='append', help='only this ending (repeatable); LATER walks COMPLETE from the second visit on, TALK from the talk on')
     parser.add_argument('--hidden', action='store_true', help='never show the game windows')
     parser.add_argument('--lang', help='the language the game is played in, such as es_ec')
     parser.add_argument('--screen', help='window and interface scale, such as 1707x960@2')
@@ -73,31 +96,10 @@ def main():
         shutil.rmtree(ROOT / '.tmp/smoke/template', ignore_errors=True)
         run([sys.executable, 'scripts/author_template.py'], env={**os.environ, 'CI': 'true'})
     run(gradle + ['downloadAssets', 'clientSmokeJar', '-x', 'jar'])  # once, or the parallel games fight over the same files
-    failed = False
     extra = (['-PsmokeHidden'] if args.hidden else []) + ([f'-PsmokeLang={args.lang}'] if args.lang else []) + ([f'-PsmokeScreen={args.screen}'] if args.screen else [])
-    pending = {ending: 0 for ending in args.ending or ENDINGS}
-    while pending:
-        games = {ending: start(gradle, ending, extra, args.saves) for ending in pending}
-        again = {}
-        for ending, game in games.items():
-            code = finish(ending, game); folder = ROOT / f'.tmp/smoke/client-{ending}'
-            text = (folder / 'run.log').read_text(encoding='utf-8', errors='replace')
-            steps = re.findall(r'UNALLOCATED route: .*', text)
-            if code != 0 and not steps and pending[ending] < 5:
-                # Seen on Hearth: with Fabric's test harness the client often dies (0xC0000005) or freezes before the first world. The same
-                # JAR without the harness opened 12 of 12 times in a visible window. Never hidden.
-                print(f'{ending}: the game never started (code {code}); starting it again', flush=True)
-                for seen in [folder / 'run.log', *folder.glob('hs_err_pid*.log')]:
-                    shutil.copyfile(seen, ROOT / f'.tmp/smoke/never-started-{ending}-{pending[ending]}-{seen.name}')
-                again[ending] = pending[ending] + 1
-                continue
-            ok = code == 0 and f'ending {ending} reached' in text
-            failed |= not ok
-            print(f'{ending}: {"PASS" if ok else "FAIL"}  checks={len(steps)}  pictures={folder / "screenshots"}', flush=True)
-            if not ok:
-                print('\n'.join('  ' + line for line in re.findall(r'.*(?:AssertionError|FAILED|went wrong|unallocated.*Exception).*', text)[:8]))
-                print('  last:', steps[-1] if steps else 'nothing')
-        pending = again
+    endings = list(dict.fromkeys(args.ending or ENDINGS))
+    with ThreadPoolExecutor(len(endings)) as games:  # each one starts again by itself, without waiting for the others
+        failed = not all(list(games.map(lambda ending: play(gradle, ending, extra, args.saves), endings)))
     sys.exit(failed)
 
 

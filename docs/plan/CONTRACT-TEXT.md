@@ -20,19 +20,19 @@ Spanish source (`contract-text:es`):
 {
   "contract.unallocated.title": "UNALLOCATED · Acuerdo de entrada",
   "contract.unallocated.warnings": "Advertencias: luces intermitentes, sonidos fuertes, sustos, terror psicológico y sacudidas breves de la cámara.",
-  "contract.unallocated.body": "Al continuar aceptas los usos de datos de esta versión. Todo queda en tu equipo.",
+  "contract.unallocated.body": "Si continúas, aceptas que el juego use los datos que explica «Leer usos de datos». Todo queda en tu equipo.",
   "contract.unallocated.accept": "De acuerdo",
   "contract.unallocated.read": "Leer usos de datos",
   "contract.unallocated.uses.title": "Usos de datos",
-  "contract.unallocated.uses.current": "Leemos lo que escribes en el chat del juego, tu nombre de jugador, dónde estás, hacia dónde miras y si corres. Con eso pasan las cosas de la historia.",
+  "contract.unallocated.uses.current": "Leemos lo que escribes en el chat del juego, tu nombre de jugador, dónde estás, hacia dónde miras y si corres. La historia reacciona a eso. También repite dentro del juego unos segundos de lo que hiciste; eso no se guarda.",
   "contract.unallocated.uses.local": "Al aceptar guardamos la fecha y la hora en unallocated/contract.properties, en tu equipo. La historia las muestra. Puedes borrar el archivo cuando quieras.",
   "contract.unallocated.uses.absent": "No usa micrófono ni cámara, no se conecta a internet ni a servicios de IA y no cambia tus opciones. El chat puede quedar en los registros normales de Minecraft.",
   "contract.unallocated.uses.future": "Si una versión posterior lee algo más, esta lista cambiará antes.",
-  "contract.unallocated.uses.lore": "La historia es ficción. Fuera del juego nada te mide.",
+  "contract.unallocated.uses.lore": "Reclaimer es un personaje de ficción. Fuera del juego, nadie mide tu miedo.",
   "contract.unallocated.previous": "Anterior",
   "contract.unallocated.next": "Siguiente",
   "contract.unallocated.back": "Volver al acuerdo",
-  "contract.unallocated.leak": "reclaim: persona detectada · miedo 0/137 · esper▒ndo…"
+  "contract.unallocated.leak": "Reclaimer: persona detectada · miedo 0/137 · esperando…"
 }
 ```
 <!-- contract-text:es:end -->
@@ -44,19 +44,19 @@ English source (`contract-text:en`):
 {
   "contract.unallocated.title": "UNALLOCATED · Entry agreement",
   "contract.unallocated.warnings": "Warnings: flashing lights, loud sounds, jump scares, psychological horror and brief camera jolts.",
-  "contract.unallocated.body": "By continuing you accept this version's data uses. Everything stays on your computer.",
+  "contract.unallocated.body": "If you continue, you accept that the game uses the data explained in \"Read data uses\". Everything stays on your computer.",
   "contract.unallocated.accept": "I agree",
   "contract.unallocated.read": "Read data uses",
   "contract.unallocated.uses.title": "Data uses",
-  "contract.unallocated.uses.current": "We read what you type in the game chat, your player name, where you are, where you look and whether you run. That is what makes the story happen.",
+  "contract.unallocated.uses.current": "We read what you type in the game chat, your player name, where you are, where you look and whether you run. The story reacts to it. It also plays back a few seconds of what you did inside the game; that is not saved.",
   "contract.unallocated.uses.local": "When you accept we save the date and time in unallocated/contract.properties on your computer. The story shows them. Delete the file whenever you like.",
   "contract.unallocated.uses.absent": "No microphone or camera, no internet or AI services, and your options are not changed. Chat may end up in Minecraft's normal logs.",
   "contract.unallocated.uses.future": "If a later version reads anything else, this list will change first.",
-  "contract.unallocated.uses.lore": "The story is fiction. Outside the game nothing measures you.",
+  "contract.unallocated.uses.lore": "Reclaimer is a fictional character. Outside the game, nobody measures your fear.",
   "contract.unallocated.previous": "Previous",
   "contract.unallocated.next": "Next",
   "contract.unallocated.back": "Back to the agreement",
-  "contract.unallocated.leak": "reclaim: person detected · fear 0/137 · wait▒ng…"
+  "contract.unallocated.leak": "Reclaimer: person detected · fear 0/137 · waiting…"
 }
 ```
 <!-- contract-text:en:end -->

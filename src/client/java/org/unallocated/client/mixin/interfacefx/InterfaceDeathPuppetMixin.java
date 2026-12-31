@@ -51,8 +51,12 @@ abstract class InterfaceDeathPuppetMixin extends Screen {
         if (unallocated$stay == null) { if (org.unallocated.client.route.RouteClient.agreed()) graphics.centeredText(font, Component.translatable("death.unallocated.gone"), middle, y - 18, 0xFFA8A29A); return; }
         if (!unallocated$stay.visible) return;
         String leak = org.unallocated.client.route.Leak.text(Component.translatable("death.unallocated.still").getString(), Math.max(0, unallocated$age - 40) * 50L);
-        for (var line : font.split(Component.literal(leak), Math.min(width - 40, 320))) { graphics.centeredText(font, line, middle, y, 0xFF000000 | org.unallocated.client.route.Leak.COLOR); y += 11; }
-        if (unallocated$age > 90) for (var line : font.split(Component.translatable("death.unallocated.remark"), Math.min(width - 40, 320))) { graphics.centeredText(font, line, middle, y + 6, 0xFFE8E4DA); y += 11; }
+        // Over the red of a death nothing red can be read: it gets a dark ground of its own.
+        var said = font.split(Component.literal(leak), Math.min(width - 40, 320)); var thought = unallocated$age > 90 ? font.split(Component.translatable("death.unallocated.remark"), Math.min(width - 40, 320)) : java.util.List.<net.minecraft.util.FormattedCharSequence>of();
+        int wide = java.util.stream.Stream.concat(said.stream(), thought.stream()).mapToInt(font::width).max().orElse(0) / 2 + 6, tall = said.size() * 11 + (thought.isEmpty() ? 0 : thought.size() * 11 + 6);
+        graphics.fill(middle - wide, y - 4, middle + wide, y + tall + 2, 0xD0080506);
+        for (var line : said) { graphics.centeredText(font, line, middle, y, 0xFF000000 | org.unallocated.client.route.Leak.COLOR); y += 11; }
+        for (var line : thought) { graphics.centeredText(font, line, middle, y + 6, 0xFFE8E4DA); y += 11; }
     }
     @Inject(require = 0, method = "tick()V", at = @At("TAIL"))
     private void interface$fault(CallbackInfo info) {

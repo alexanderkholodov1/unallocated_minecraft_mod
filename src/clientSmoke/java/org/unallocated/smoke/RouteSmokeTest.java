@@ -7,11 +7,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.unallocated.client.ending.EndingScreen;
 import org.unallocated.client.route.RouteClient;
+import org.unallocated.map.MineShape;
 import org.unallocated.route.Route;
 
 /**
@@ -39,7 +41,7 @@ final class RouteSmokeTest {
         look(context);
         for (String ending : System.getProperty("unallocated.route.endings", "COMPLETE,KILLED,POISON,CONSUMED").split(",")) {
             prefix = "route-" + ending.toLowerCase(java.util.Locale.ROOT); shot = 0; start(context);
-            switch (ending) { case "COMPLETE" -> freed(context); case "KILLED" -> killed(context); case "POISON" -> poisoned(context); default -> late(context); }
+            switch (ending) { case "COMPLETE" -> { first(context); later(context); } case "LATER" -> { go(context, "town2"); later(context); } case "TALK" -> { go(context, "talk"); end(context); } case "KILLED" -> killed(context); case "POISON" -> poisoned(context); default -> late(context); }
             context.waitFor(client -> client.gui.screen() instanceof EndingScreen, 5000); context.waitTicks(80); shot(context, "text"); EndingSmoke.readToTheEnd(context); context.waitTicks(5); shot(context, "credits");
             EndingSmoke.returnToTitle(context); context.waitForScreen(TitleScreen.class);
             LOG.info("UNALLOCATED route: ending {} reached", ending);
@@ -48,7 +50,7 @@ final class RouteSmokeTest {
 
     // ------------------------------------------------------------------ the three walks
     /** The whole story, interrupted at every step, breaking what it can and typing nonsense, and ends by letting it finish. */
-    private static void freed(ClientGameTestContext context) {
+    private static void first(ClientGameTestContext context) {
         goal(context, "road"); shot(context, "arrival"); reload(context, "road");
         cmd(context, "tp @p 0 95 400"); context.waitTicks(400); goal(context, "road"); // lost in the woods, brought back
         unbreakable(context); yourName(context);
@@ -56,19 +58,25 @@ final class RouteSmokeTest {
         readDiary(context); shot(context, "diary"); context.getInput().pressKey(InputConstants.KEY_ESCAPE); goal(context, "mine"); figure(context); reload(context, "mine"); stuck(context, "mine");
         descend(context, true); goal(context, "out"); reload(context, "out");
         cmd(context, "tp @p 57 102.5 814.5 90 0"); goal(context, "who"); context.waitTicks(40); shot(context, "copy"); reload(context, "who"); abyss(context, "who"); stuck(context, "who");
-        cmd(context, "tp @p 28 95 815 90 0"); context.waitTicks(100); shot(context, "kai"); context.waitTicks(130); shot(context, "kai-later"); cmd(context, "tp @p 13 95 797 -120 0"); context.waitTicks(90); shot(context, "zuri"); cmd(context, "tp @p 31 95 807 -150 0"); context.waitTicks(90); shot(context, "noor"); cmd(context, "tp @p -10 95 797 130 0"); context.waitTicks(60); shot(context, "stranger"); goal(context, "who");
+        cmd(context, "tp @p 28 95 815 90 0"); context.waitTicks(100); shot(context, "kai"); context.waitTicks(130); shot(context, "kai-later"); cmd(context, "tp @p 14 95 794.5 90 0"); context.waitTicks(90); shot(context, "zuri"); cmd(context, "tp @p 39 95 805 135 0"); context.waitTicks(90); shot(context, "noor"); cmd(context, "tp @p -22 95 793.5 -90 0"); context.waitTicks(60); shot(context, "stranger"); goal(context, "who");
         approach(context); stay(context, true); goal(context, "files"); context.waitTicks(40); shot(context, "dead");
         for (String nonsense : new String[] {"hola", "ps", "kill 7331", "limite 3", "cat nada.txt", "/help", "cat", "????", "137"}) type(context, nonsense);
         goal(context, "files"); chatShot(context, "console"); reload(context, "files"); abyss(context, "files");
         type(context, "cat registro.log"); chatShot(context, "log"); type(context, "leer ordenes"); chatShot(context, "orders"); goal(context, "files"); type(context, "leeme"); chatShot(context, "readme");
         goal(context, "noticed"); chatShot(context, "noticed"); reload(context, "noticed"); type(context, "help"); context.waitTicks(20); shot(context, "found");
         dies(context); shot(context, "death-by-it"); only(context, false); back(context);
-        // The town again: another way down, straight into the copy, connected.
+    }
+    /** The town again: another way down, straight into the copy, connected; and then the third time, to the end. "LATER" starts here, "TALK" at the talk. */
+    private static void later(ClientGameTestContext context) {
         goal(context, "gallery"); shot(context, "town-2"); reload(context, "gallery"); context.waitTicks(200); shot(context, "rumble"); camp(context); drop(context, "drift.shaft", "programs"); shot(context, "copy-2"); reload(context, "programs"); abyss(context, "programs"); stuck(context, "programs");
         type(context, "help"); chatShot(context, "help-new"); type(context, "ps"); chatShot(context, "ps"); type(context, "cat zuri.rec"); context.waitTicks(320); chatShot(context, "tape");
         type(context, "kill 101"); context.waitTicks(20); shot(context, "thread-falls"); type(context, "kill 104"); type(context, "kill 9"); type(context, "kill 103"); chatShot(context, "off"); type(context, "limite 5"); goal(context, "programs");
         type(context, "kill 7331"); goal(context, "options"); chatShot(context, "options"); reload(context, "options"); type(context, "limite 50"); dies(context); only(context, false); back(context);
-        goal(context, "cabin"); context.waitTicks(230); shot(context, "town-3"); reload(context, "cabin"); cabin(context); drop(context, "cabin.trap", "talk"); context.waitTicks(90); shot(context, "talk"); reload(context, "talk");
+        goal(context, "cabin"); context.waitTicks(230); shot(context, "town-3"); reload(context, "cabin"); cabin(context); drop(context, "cabin.trap", "talk"); context.waitTicks(90);
+        end(context);
+    }
+    private static void end(ClientGameTestContext context) {
+        goal(context, "talk"); shot(context, "talk"); reload(context, "talk");
         for (String word : new String[] {"quien eres", "kill 7331", "donde esta kai", "por que", "sufres?"}) { type(context, word); context.waitTicks(80); } chatShot(context, "asked"); context.waitTicks(200); type(context, "mucho"); shot(context, "answered");
         context.waitFor(client -> RouteClient.goal().equals("route.unallocated.measure"), 1500); shot(context, "measure"); reload(context, "measure"); dodge(context); goal(context, "puppets"); reload(context, "puppets"); abyss(context, "puppets"); context.waitTicks(150); shot(context, "puppets"); context.waitTicks(40); shot(context, "puppet-near");
         type(context, "kill 7331"); goal(context, "puppets"); cut(context); goal(context, "blind"); reload(context, "blind"); halt(context); context.waitTicks(400); shot(context, "silence"); reload(context, "silence"); stuck(context, "silence");
@@ -129,7 +137,7 @@ final class RouteSmokeTest {
     private static void drop(ClientGameTestContext context, String shaft, String goal) { var at = place(context, shaft); cmd(context, "tp @p " + (at.getX() + 1) + " " + (at.getY() - 5) + " " + (at.getZ() + 1)); fallen(context); goal(context, goal); }
     /** Looks at something lying on a table and takes it with one click. */
     private static void take(ClientGameTestContext context, String table, String name) {
-        var at = place(context, table); cmd(context, String.format(java.util.Locale.ROOT, "execute positioned %.1f %.1f %.1f run tp @p ~1.4 ~-0.95 ~ facing %.2f %.2f %.2f", at.getX() + 0.5, (double) at.getY(), at.getZ() + 0.5, at.getX() + 0.5, at.getY() + 0.05, at.getZ() + 0.5));
+        var at = place(context, table); cmd(context, String.format(java.util.Locale.ROOT, "execute positioned %.1f %.1f %.1f run tp @p ~1.4 ~-0.95 ~ facing %.2f %.2f %.2f", at.getX() + 0.5, (double) at.getY(), at.getZ() + 0.5, at.getX() + 0.5, at.getY() + 0.05 - 1.62, at.getZ() + 0.5)); // "facing" is reckoned from the feet
         context.waitTicks(25); shot(context, name); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT); context.waitTicks(20); shot(context, name + "-taken"); if (context.computeOnClient(client -> client.gui.screen() != null)) context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.waitTicks(5);
     }
     private static void camp(ClientGameTestContext context) {
@@ -154,15 +162,18 @@ final class RouteSmokeTest {
         cmd(context, "tp @p 76.5 96 817.5"); goal(context, "end"); cmd(context, "tp @p 150.5 70 866.5 -90 0"); context.waitTicks(20);
         if (loop) {
             var front = place(context, "drift.front"); cmd(context, "tp @p " + (front.getX() - 1.5) + " " + front.getY() + " " + (front.getZ() + 0.5) + " -90 5"); context.waitTicks(20); shot(context, "boards");
-            cmd(context, "tp @p 166 70 866 -90 5"); context.waitTicks(20); shot(context, "cart");
+            stand(context, MineShape.PERIOD + MineShape.CART - 5, MineShape.cart(MineShape.START_X + MineShape.PERIOD + MineShape.CART)); context.waitTicks(20); shot(context, "cart");
             for (int lap = 0; lap < 3; lap++) { cmd(context, "tp @p 206 70 872.2 -90 0"); context.waitTicks(10); cmd(context, "tp @p 212.4 70 866.5 -90 0"); context.waitTicks(20); double x = context.computeOnClient(client -> client.player.getX()); if (x > 180) throw new AssertionError("The mine did not repeat, x=" + x); }
-            goal(context, "end.kai"); reload(context, "end.kai"); cmd(context, "tp @p 177 70 861.5 -100 5"); context.waitTicks(150); shot(context, "kai-mine");
-            cmd(context, "tp @p 185.5 70 861.4 180 10"); context.waitTicks(30); shot(context, "kai-close"); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT); context.waitTicks(25); shot(context, "kai-gone");
-            cmd(context, "tp @p 185.5 70 861.4 180 50"); context.waitTicks(10); shot(context, "note"); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT); context.waitTicks(15); shot(context, "note-read"); context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            goal(context, "end.kai"); reload(context, "end.kai"); BlockPos kai = MineShape.kai(1); stand(context, MineShape.PERIOD + MineShape.KAI - 7, kai.above()); context.waitTicks(150); shot(context, "kai-mine");
+            if (!onServer(context, server -> !server.overworld().getEntitiesOfClass(net.minecraft.world.entity.decoration.Mannequin.class, new net.minecraft.world.phys.AABB(kai).inflate(1.5)).isEmpty())) throw new AssertionError("Kai is not where he is heard");
+            stand(context, MineShape.PERIOD + MineShape.KAI - 1, kai.above()); context.waitTicks(30); shot(context, "kai-close"); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT); context.waitTicks(25); shot(context, "kai-gone");
+            stand(context, MineShape.PERIOD + MineShape.KAI - 1, kai); context.waitTicks(10); shot(context, "note"); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT); context.waitTicks(15); shot(context, "note-read"); context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         } else { cmd(context, "tp @p 182 70 860"); context.waitTicks(10); onServer(context, server -> { person(server, "kai", 2); person(server, "note", true); return null; }); }
         fallen(context); goal(context, "out"); if (!loop) return; context.waitTicks(80); shot(context, "landed");
         for (String look : new String[] {"90 0", "-90 0", "0 -80"}) { cmd(context, "execute as @p at @s run tp @s ~ ~ ~ " + look); context.waitTicks(8); shot(context, "landed-look"); }
     }
+    /** Stands on the track of the repeating stretch, that far from its start, and looks at a block. */
+    private static void stand(ClientGameTestContext context, double along, BlockPos look) { cmd(context, String.format(java.util.Locale.ROOT, "tp @p %.2f %d %.2f facing %.1f %.1f %.1f", MineShape.START_X + along, MineShape.START_Y, MineShape.START_Z + MineShape.offset(along) + 0.5, look.getX() + 0.5, look.getY() + 0.2 - 1.62, look.getZ() + 0.5)); } // "facing" is reckoned from the feet
     /** Something one player has done. */
     private static void person(MinecraftServer server, String name, Object value) {
         try { var who = ((java.util.Map<?, ?>) get(server, "travelers")).get(server.getPlayerList().getPlayers().getFirst().getUUID()); var f = who.getClass().getDeclaredField(name); f.setAccessible(true); f.set(who, value); } catch (ReflectiveOperationException e) { throw new AssertionError(e); }

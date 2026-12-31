@@ -85,13 +85,23 @@ public final class Bodies {
             Mannequin body = kais.get(copy); if (!show) { if (body != null) body.discard(); kais.remove(copy); continue; }
             BlockPos at = org.unallocated.map.MineShape.kai(copy);
             if (body == null || body.isRemoved()) {
-                if (!level.isPositionEntityTicking(at) || at.closerToCenterThan(near.position(), 22)) continue; // never in front of somebody
+                if (!level.isPositionEntityTicking(at) || near.tickCount > 100 && sees(level, near, at)) continue; // never in front of somebody, except of whoever has just joined
                 body = figure(level, null, "soul_2", at.getX() + 0.5, at.getY(), at.getZ() + 0.5); body.setCustomName(net.minecraft.network.chat.Component.literal("Kai")); body.setCustomNameVisible(true); body.addTag("unallocated.tape.mine"); kais.put(copy, body);
             }
             boolean cut = beat < 4 || beat >= 96 && beat < 99; float yaw = beat < 48 ? 180 : beat < 96 ? 150 : 180; // he straightens up to say it, and is back at the first stroke
             body.setInvisible(cut); body.setCustomNameVisible(!cut); place(body, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw, beat < 48 ? 35 : 0);
             if (!cut && (beat == 10 || beat == 24 || beat == 38)) body.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
         }
+    }
+    /** Whether he is there to be heard in that copy. */
+    boolean kaiIn(int copy) { Mannequin body = kais.get(copy); return body != null && !body.isRemoved(); }
+    private static boolean sees(ServerLevel level, ServerPlayer p, BlockPos at) {
+        if (!at.closerToCenterThan(p.position(), 48)) return false;
+        for (double up : new double[] {0.3, 1, 1.7}) {
+            var to = new net.minecraft.world.phys.Vec3(at.getX() + 0.5, at.getY() + up, at.getZ() + 0.5);
+            if (level.clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(), to, net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, p)).getType() == net.minecraft.world.phys.HitResult.Type.MISS) return true;
+        }
+        return false;
     }
     void breakKais(ServerLevel level) { for (var body : kais.values()) { sparks(level, body); body.discard(); } kais.clear(); }
 

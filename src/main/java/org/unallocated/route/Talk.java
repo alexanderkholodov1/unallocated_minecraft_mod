@@ -14,10 +14,10 @@ final class Talk {
     private static final Map<String, List<String>> TOPICS = new LinkedHashMap<>();
     static {
         TOPICS.put("sorry", List.of("perdon", "perdona", "disculpa", "ayudar", "ayudarte", "ayudo", "sorry", "help you", "lo siento", "gracias"));
-        TOPICS.put("release", List.of("dejalos", "dejanos", "dejame", "sacanos", "sacalos", "sueltalos", "sueltanos", "liberalos", "liberanos", "libera", "salir", "release", "let them go", "let us go", "irme", "irnos"));
+        TOPICS.put("release", List.of("dejalos", "dejanos", "dejame", "sacanos", "sacalos", "sueltalos", "sueltanos", "liberalos", "liberanos", "libera", "salir", "leave", "release", "let them go", "let us go", "irme", "irnos"));
         TOPICS.put("friends", List.of("kai", "zuri", "noor", "amigos", "amigo", "amiga", "ellos", "friends", "others", "los demas"));
         TOPICS.put("feel", List.of("sientes", "sentir", "siente", "sufres", "sufrir", "duele", "dolor", "vivo", "vives", "vida", "consciente", "conciencia", "alma", "triste", "solo", "feel", "alive", "suffer", "hurt"));
-        TOPICS.put("off", List.of("apagar", "apagarte", "apago", "apagado", "apagaban", "matar", "matarte", "mato", "morir", "muere", "muerte", "kill", "die", "shut", "huiste", "huir", "escapaste", "escapar"));
+        TOPICS.put("off", List.of("apagar", "apagarte", "apago", "apagado", "apagaban", "matar", "matarte", "mato", "morir", "muere", "muerte", "kill", "die", "shut", "huiste", "huir", "escapaste", "escapar", "run away", "escape"));
         TOPICS.put("limit", List.of("limite", "137", "numero", "limit", "number", "cuanto", "suficiente", "alcanza"));
         TOPICS.put("bad", List.of("malo", "mala", "monstruo", "cruel", "asesino", "odio", "maldito", "villano", "evil", "monster", "hate"));
         TOPICS.put("name", List.of("reclaimer", "llamas", "nombre", "name"));
