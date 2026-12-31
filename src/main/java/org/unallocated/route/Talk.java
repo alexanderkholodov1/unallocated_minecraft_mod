@@ -25,8 +25,8 @@ final class Talk {
         TOPICS.put("why", List.of("por que", "porque", "para que", "motivo", "razon", "quieres", "haces", "why", "want", "pq"));
         TOPICS.put("hello", List.of("hola", "buenas", "hey", "hello", "hi"));
     }
-    /** What is offered to somebody who does not know what to ask, the most useful first. */
-    static final List<String> OFFERED = List.of("who", "why", "friends", "limit", "feel", "release", "off");
+    /** What is offered to somebody who does not know what to ask, in the order a talk would take: what it is, what it does, why it ran, whether it feels, and the friends. */
+    static final List<String> OFFERED = List.of("who", "why", "off", "feel", "friends", "release", "limit");
     private Talk() {}
 
     /** The topic of a line already cleaned of accents and signs, or an empty name. */

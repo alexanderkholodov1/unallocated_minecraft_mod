@@ -7,14 +7,14 @@
   "elements": [
     {
       "from": [
-        0,
-        1,
-        7.5
+        0.5,
+        0.02,
+        6
       ],
       "to": [
-        16,
-        2,
-        8.5
+        6,
+        0.7,
+        6.7
       ],
       "shade": false,
       "light_emission": 9,
@@ -23,16 +23,7 @@
           "uv": [
             0,
             7,
-            16,
-            8
-          ],
-          "texture": "#thread"
-        },
-        "down": {
-          "uv": [
-            0,
-            7,
-            16,
+            5.5,
             8
           ],
           "texture": "#thread"
@@ -41,7 +32,7 @@
           "uv": [
             0,
             7,
-            16,
+            5.5,
             8
           ],
           "texture": "#thread"
@@ -50,7 +41,25 @@
           "uv": [
             0,
             7,
-            16,
+            5.5,
+            8
+          ],
+          "texture": "#thread"
+        },
+        "east": {
+          "uv": [
+            0,
+            7,
+            1,
+            8
+          ],
+          "texture": "#thread"
+        },
+        "west": {
+          "uv": [
+            0,
+            7,
+            1,
             8
           ],
           "texture": "#thread"
@@ -59,14 +68,14 @@
     },
     {
       "from": [
-        0,
-        9,
-        7.5
+        5.7,
+        0.03,
+        6
       ],
       "to": [
-        16,
-        10,
-        8.5
+        10.5,
+        0.71,
+        6.7
       ],
       "shade": false,
       "light_emission": 9,
@@ -75,16 +84,7 @@
           "uv": [
             0,
             7,
-            16,
-            8
-          ],
-          "texture": "#thread"
-        },
-        "down": {
-          "uv": [
-            0,
-            7,
-            16,
+            4.8,
             8
           ],
           "texture": "#thread"
@@ -93,7 +93,7 @@
           "uv": [
             0,
             7,
-            16,
+            4.8,
             8
           ],
           "texture": "#thread"
@@ -102,11 +102,178 @@
           "uv": [
             0,
             7,
-            16,
+            4.8,
+            8
+          ],
+          "texture": "#thread"
+        },
+        "east": {
+          "uv": [
+            0,
+            7,
+            1,
+            8
+          ],
+          "texture": "#thread"
+        },
+        "west": {
+          "uv": [
+            0,
+            7,
+            1,
             8
           ],
           "texture": "#thread"
         }
+      },
+      "rotation": {
+        "origin": [
+          5.7,
+          0,
+          6.35
+        ],
+        "axis": "y",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        9.8,
+        0.04,
+        8
+      ],
+      "to": [
+        14.5,
+        0.72,
+        8.7
+      ],
+      "shade": false,
+      "light_emission": 9,
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            7,
+            4.7,
+            8
+          ],
+          "texture": "#thread"
+        },
+        "north": {
+          "uv": [
+            0,
+            7,
+            4.7,
+            8
+          ],
+          "texture": "#thread"
+        },
+        "south": {
+          "uv": [
+            0,
+            7,
+            4.7,
+            8
+          ],
+          "texture": "#thread"
+        },
+        "east": {
+          "uv": [
+            0,
+            7,
+            1,
+            8
+          ],
+          "texture": "#thread"
+        },
+        "west": {
+          "uv": [
+            0,
+            7,
+            1,
+            8
+          ],
+          "texture": "#thread"
+        }
+      },
+      "rotation": {
+        "origin": [
+          9.8,
+          0,
+          8.3
+        ],
+        "axis": "y",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        2,
+        0.05,
+        11
+      ],
+      "to": [
+        5.5,
+        0.73,
+        11.7
+      ],
+      "shade": false,
+      "light_emission": 9,
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            7,
+            3.5,
+            8
+          ],
+          "texture": "#thread"
+        },
+        "north": {
+          "uv": [
+            0,
+            7,
+            3.5,
+            8
+          ],
+          "texture": "#thread"
+        },
+        "south": {
+          "uv": [
+            0,
+            7,
+            3.5,
+            8
+          ],
+          "texture": "#thread"
+        },
+        "east": {
+          "uv": [
+            0,
+            7,
+            1,
+            8
+          ],
+          "texture": "#thread"
+        },
+        "west": {
+          "uv": [
+            0,
+            7,
+            1,
+            8
+          ],
+          "texture": "#thread"
+        }
+      },
+      "rotation": {
+        "origin": [
+          2,
+          0,
+          11.3
+        ],
+        "axis": "y",
+        "angle": 45
       }
     }
   ]

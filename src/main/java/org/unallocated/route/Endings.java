@@ -69,6 +69,8 @@ final class Endings {
     private void dawn(String music) {
         BlockPos spawn = s.place("spawn"); var server = world().getServer(); route.command("time set 23200"); route.bodies.clear(); Bodies.clearThreads(world()); dawned = true;
         for (ServerPlayer p : players) { route.wake(p); Say.move(p, server.overworld(), spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, -90, 0); route.music(p, music); }
+        // Where nobody digs any more, his dog has stopped waiting at the mine and is the first to come.
+        if (s.fight == Fight.COMPLETE) org.unallocated.map.Lived.dog(server.overworld(), spawn.getX() + 5.5, spawn.getY(), spawn.getZ() + 1.8, 75);
     }
 
     // ------------------------------------------------------------------ it finishes

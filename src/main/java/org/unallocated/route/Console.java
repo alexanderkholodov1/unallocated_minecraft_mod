@@ -120,9 +120,20 @@ final class Console {
         // Prose has air between its paragraphs; a list is a list.
         for (int i = 0; i < f.lines(); i++) {
             if (i > 0 && (f.fact().equals(RouteState.README) || f.fact().equals(RouteState.ORDERS) && i == 4 || f.fact().equals(RouteState.LOG) && (i == 2 || i == 6))) Say.gap(p);
+            if (f.fact().equals(RouteState.LOG) && i == f.marked()) signed(p);
             Say.line(p, f.key() + i, i == f.marked() ? Say.YELLOW : f.fact().equals(RouteState.ORDERS) && i == 5 ? Say.GREY : Say.WHITE, p.getGameProfile().name());
         }
         route.traveler(p).wait = 0; route.learn(p, f.fact());
+    }
+    /** When the player accepted the agreement, from the receipt on their own computer. Nobody else is shown it. */
+    private static void signed(ServerPlayer p) {
+        if (!p.level().getServer().isSingleplayerOwner(p.nameAndId())) return;
+        try {
+            new org.unallocated.contract.ContractStore(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir()).read().ifPresent(receipt -> {
+                var at = receipt.acceptedAt().atZone(java.time.ZoneId.systemDefault());
+                Say.line(p, "shell.unallocated.log.signed", Say.WHITE, p.getGameProfile().name(), at.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")), at.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")));
+            });
+        } catch (java.io.IOException unreadable) { org.unallocated.UnallocatedMod.LOGGER.warn("UNALLOCATED log: the receipt could not be read"); }
     }
     private static void processes(Route route, ServerPlayer p) {
         var numbers = new ArrayList<>(List.of(STEPS, FIGURE, DOOR, RETURN, PID)); if (route.state.visit > 2) numbers.add(WATCHMAN); // it acted once: now it can be seen

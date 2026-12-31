@@ -19,7 +19,7 @@ public final class IntroScreen extends Screen {
     public static final List<String> ARRIVALS = List.of("message");
     private static final int CARDS = 5;
     /** The last card is the one that says nobody answers: it comes out of the dark, after a silence. */
-    private static final int SILENCE = 34, LEAKS = 30, LEAKED = 26;
+    private static final int SILENCE = 34, LEAKS = 30, LEAKED = 70;
     private final String arrival;
     private final boolean returning;
     private final Runnable join;

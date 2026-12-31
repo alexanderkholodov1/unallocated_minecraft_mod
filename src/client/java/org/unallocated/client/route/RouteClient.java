@@ -76,7 +76,9 @@ public final class RouteClient {
     }
     public static void key(int key) { if (key == InputConstants.KEY_R && Minecraft.getInstance().gui.screen() == null) reviveAsked = true; }
     private static void setDead(boolean on) {
-        dead = on; ThreadEntity.clientPuppet = on; Minecraft client = Minecraft.getInstance();
+        Minecraft client = Minecraft.getInstance();
+        if (on && !dead) client.gui.hud.getChat().clearMessages(false); // the console starts clean: lines stay longer in it, and old ones would come back
+        dead = on; ThreadEntity.clientPuppet = on;
         if (!on && client.gui.screen() instanceof ReviveScreen) client.gui.setScreen(null);
     }
     private static void effect(EffectPayload payload) {
@@ -90,6 +92,7 @@ public final class RouteClient {
             case "route.dead" -> setDead(data.getBooleanOr("on", false));
             case "route.consent" -> consent = data.getBooleanOr("on", false);
             case "route.cover" -> cover(data.getIntOr("color", 0), data.getIntOr("in", 1), data.getIntOr("hold", 5), data.getIntOr("out", 10));
+            case "route.wipe" -> client.gui.hud.getChat().clearMessages(false);
             case "route.scare" -> { if (client.gui.screen() instanceof ChatScreen) client.gui.setScreen(null); cover(0x400000, 0, 3, 9); }
             case "route.ending" -> EndingClient.story(data.getStringOr("id", "CONSUMED"));
             case "route.interface" -> {

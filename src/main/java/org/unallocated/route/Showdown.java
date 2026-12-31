@@ -33,7 +33,7 @@ import org.unallocated.route.RouteState.Fight;
  * fall on the spot it marks. A capture gives at least 8 s of rest.
  */
 final class Showdown {
-    static final int CORE = 32, COUNTDOWN = 120 * 20, SHORTER = 75 * 20, CHARGE = 12 * 20, WORDS = 4, BLOWS = 6, STRINGS = 5;
+    static final int CORE = 32, COUNTDOWN = 120 * 20, SHORTER = 75 * 20, CHARGE = 12 * 20, WORDS = 5, BLOWS = 6, STRINGS = 5;
     /** Everybody's fear was measured. The player's is the lowest, so any limit up to it lets all of them out. */
     static final int LOWEST = 83;
     /** How far away it has to be for {@code kill} to work: a person needs about 3 s to type it, standing still. */
@@ -48,7 +48,13 @@ final class Showdown {
     Showdown(Route route) { this.route = route; s = route.state; endings = new Endings(route); }
 
     private ServerLevel world() { return route.pocket(); }
-    private void enter(Fight next) { s.fight = next; s.ticks = s.count = 0; lashes.clear(); clearPuppets(); ear = null; announced = false; closeBar(); s.setDirty(); org.unallocated.UnallocatedMod.LOGGER.info("UNALLOCATED stage={}", next); }
+    /** How far shears reach while threads are to be cut: a little more than a hand does, because what hangs from them swings. */
+    private static final double REACH = 4.5;
+    private void enter(Fight next) {
+        // What breaks from here on is scenery: it leaves nothing on the ground or in the hands.
+        if (next == Fight.MEASURE || next == Fight.PUPPETS || next == Fight.BLIND) for (String rule : new String[] {"block_drops", "entity_drops"}) route.command("gamerule " + rule + " false");
+        for (ServerPlayer p : route.dead()) { var reach = p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE); if (reach != null) reach.setBaseValue(next == Fight.PUPPETS ? REACH : 3); }
+        s.fight = next; s.ticks = s.count = 0; lashes.clear(); clearPuppets(); ear = null; announced = false; closeBar(); s.setDirty(); org.unallocated.UnallocatedMod.LOGGER.info("UNALLOCATED stage={}", next); }
 
     // ------------------------------------------------------------------ the talk
     /** It waits over the square and does not attack. */
@@ -65,16 +71,17 @@ final class Showdown {
             var words = Component.translatable("talk.unallocated.ask." + topic); String plain = words.getString().equals("talk.unallocated.ask." + topic) ? topic : words.getString();
             line.append(n > 1 ? "\n" : "").append(Component.literal("[").append(words).append("]").withStyle(style -> style.withColor(Say.YELLOW).withClickEvent(new net.minecraft.network.chat.ClickEvent.SuggestCommand(plain))));
         }
-        if (n > 0) Say.tell(p, line, null);
+        if (n > 0) Say.offer(p, line);
     }
     void talk(ServerPlayer p, String raw, String line) {
         Say.raw(p, "<" + p.getGameProfile().name() + "> " + raw, 0xFFFFFF); s.ticks = Math.min(s.ticks, 1);
         if (Console.command(line.split(" ")[0]).equals("kill") && Console.number(line) >= 0) { Say.tell(p, "shell.unallocated.kill.felt", Say.LEAK); return; }
-        if (s.count >= WORDS) { if (answering == 2) answered(); return; }
+        Say.catchUp(p);
+        if (s.count >= WORDS) { if (answering > 0) answered(); return; } // an answer counts from the moment its question is on screen
         String topic = Talk.topic(line); int before = asked.merge(topic, 1, Integer::sum) - 1; String key = topic.isEmpty() ? "talk.unallocated.any." + before % 3 : "talk.unallocated." + topic + "." + Math.min(1, before);
         s.count++; s.setDirty(); int now = s.count;
         // It takes a moment, and its body does too.
-        route.later(26, () -> { if (s.fight != Fight.TALK) return; nod = 30; Say.sound(world(), BlockPos.containing(s.x, s.y + 6, s.z), UnallocatedContent.RECLAIMER_CLICK, 1.6F, 0.5F); Say.tell(p, reclaimer(key), null); if (now < WORDS) offer(p); });
+        route.later(26, () -> { if (s.fight != Fight.TALK) return; nod = 30; Say.sound(world(), BlockPos.containing(s.x, s.y + 6, s.z), UnallocatedContent.RECLAIMER_CLICK, 1.6F, 0.5F); Say.catchUp(p); Say.tell(p, reclaimer(key), null); if (now < WORDS && now == s.count) offer(p); });
     }
     private int nod;
     private void answered() { if (s.count == WORDS) { s.count++; s.ticks = 0; s.setDirty(); } }

@@ -38,7 +38,7 @@ public final class Builder {
             for (BlockPos pit : pits) site.set(pit.getX(), pit.getY(), pit.getZ(), net.minecraft.world.level.block.Blocks.COARSE_DIRT);
             log("pits=" + pits.size() + " first=" + pits.get(0).toShortString(), start);
         }
-        int blocks = new Pocket(site, pocket, new MineShape(places.get("mine.mouth").getY()), places.get("drift.boards").getY()).build(); log("pocket blocks=" + blocks, start);
+        int blocks = new Pocket(site, pocket, new MineShape(places.get("mine.mouth").getY()), places.get("drift.boards").getY()).build(); Lived.leftovers(pocket, places); log("pocket blocks=" + blocks, start);
         if (System.getProperty("unallocated.map.picture") != null) { picture(level, "town"); picture(pocket, "pocket"); }
         // In the corrupted copy a hollow with no way out falls into the void, which always gives the player back.
         for (int round = 0; round < 6; round++) {
@@ -69,7 +69,7 @@ public final class Builder {
     static Walk town(ServerLevel level, Map<String, BlockPos> places) { return new Walk(level, -145, 128, 695, 905).from(places.get("spawn")); }
     /** The map does not ship unless a player can walk the whole story in it. */
     private static void check(ServerLevel level, ServerLevel pocket, Map<String, BlockPos> places) {
-        var above = new LinkedHashMap<>(places); above.keySet().removeIf(name -> name.startsWith("soul.") || name.endsWith(".sign") || name.equals("self") || name.startsWith("table.") || name.startsWith("window.") || name.startsWith("ritual.") || name.startsWith("drift.") && !name.equals("drift.front") || name.startsWith("cabin.") && !name.equals("cabin.front") || name.equals("mine.buried"));
+        var above = new LinkedHashMap<>(places); above.keySet().removeIf(name -> name.startsWith("life.") || name.startsWith("soul.") || name.endsWith(".sign") || name.equals("self") || name.startsWith("table.") || name.startsWith("window.") || name.startsWith("ritual.") || name.startsWith("drift.") && !name.equals("drift.front") || name.startsWith("cabin.") && !name.equals("cabin.front") || name.equals("mine.buried"));
         above.put("mine.loop", new BlockPos(MineShape.START_X + 14, MineShape.START_Y, (int) (MineShape.START_Z + MineShape.offset(14))));
         Walk town = town(level, places);
         Walk below = under(pocket);

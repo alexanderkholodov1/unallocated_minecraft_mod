@@ -47,11 +47,13 @@ def finish(ending, game, silence=150):
         try:
             return game.wait(timeout=5)
         except subprocess.TimeoutExpired:
-            if time.time() - log.stat().st_mtime > silence and os.name == 'nt':
+            # Before the first step there is only loading, which never keeps quiet for a minute.
+            quiet = silence if 'UNALLOCATED route:' in log.read_text(encoding='utf-8', errors='replace') else 60
+            if time.time() - log.stat().st_mtime > quiet and os.name == 'nt':
                 query = (f"Get-CimInstance Win32_Process -Filter \"name='java.exe'\" | Where-Object {{$_.CommandLine -match 'client-{ending}\\b'}} | "
                          # Its threads first: a freeze of the game's own would otherwise look like one of the harness.
                          f"ForEach-Object {{ & \"$env:JAVA_HOME\\bin\\jstack.exe\" $_.ProcessId | Set-Content -Encoding utf8 '{ROOT / f'.tmp/smoke/frozen-{ending}.txt'}'; Stop-Process -Id $_.ProcessId -Force }}")
-                print(f'{ending}: nothing written for {silence} s; its threads are in .tmp/smoke/frozen-{ending}.txt', flush=True)
+                print(f'{ending}: nothing written for {quiet} s; its threads are in .tmp/smoke/frozen-{ending}.txt', flush=True)
                 subprocess.run(['powershell.exe', '-NoProfile', '-Command', query], check=False)
                 return game.wait()
 

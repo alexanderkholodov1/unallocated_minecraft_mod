@@ -216,6 +216,18 @@ final class Site {
             BlockPos pos = new BlockPos(x, y, z); BlockState state = level.getBlockState(pos); if (state.isAir() || touched.contains(pos) || state.isSolidRender() || !state.getFluidState().isEmpty() || state.canSurvive(level, pos)) continue;
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
         }
+        org.unallocated.UnallocatedMod.LOGGER.info("UNALLOCATED map loose leaves={}", looseLeaves());
         late.forEach(Runnable::run);
+    }
+    /** Leaves that no trunk holds any more, because their tree was felled, are taken down as the game itself would in time: none hangs in the sky over the town. */
+    private int looseLeaves() {
+        Map<BlockPos, Integer> held = new HashMap<>(); Set<BlockPos> leaves = new HashSet<>(); ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+        for (int x = -140; x <= 80; x++) for (int z = 710; z <= 905; z++) for (int y = Math.max(60, ground(x, z)); y < ground(x, z) + 34; y++) {
+            BlockPos pos = new BlockPos(x, y, z); BlockState state = level.getBlockState(pos); if (state.isAir()) continue;
+            if (state.is(BlockTags.LEAVES)) leaves.add(pos); else if (state.is(BlockTags.LOGS)) { held.put(pos, 0); queue.add(pos); }
+        }
+        while (!queue.isEmpty()) { BlockPos p = queue.poll(); int far = held.get(p); if (far >= 6) continue; for (Direction d : Direction.values()) { BlockPos q = p.relative(d); if (leaves.contains(q) && !held.containsKey(q)) { held.put(q, far + 1); queue.add(q); } } }
+        int gone = 0; for (BlockPos pos : leaves) if (!held.containsKey(pos) && pos.getX() > -134 && pos.getX() < 74 && pos.getZ() > 716 && pos.getZ() < 899) { level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS); gone++; }
+        return gone;
     }
 }

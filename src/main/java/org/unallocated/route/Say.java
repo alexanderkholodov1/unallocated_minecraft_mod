@@ -38,16 +38,28 @@ final class Say {
     static void gap(ServerPlayer p) { p.sendSystemMessage(Component.empty()); }
 
     // ------------------------------------------------------------------ one thing at a time
-    private record Waiting(Component text, boolean over, Runnable with) {}
+    /** @param offer worth showing only until the player says something */
+    private record Waiting(Component text, boolean over, boolean offer, Runnable with) {}
     private static final class Turn { final ArrayDeque<Waiting> waiting = new ArrayDeque<>(); int free; }
     private static final Map<UUID, Turn> TURNS = new HashMap<>();
     private static Turn turn(ServerPlayer p) { return TURNS.computeIfAbsent(p.getUUID(), id -> new Turn()); }
     /** A line of the story in the chat, when it can be read. */
     static void tell(ServerPlayer p, String key, int color, Object... args) { tell(p, text(key, color, args), null); }
     /** @param with what happens together with the line, or null */
-    static void tell(ServerPlayer p, Component line, Runnable with) { turn(p).waiting.add(new Waiting(line, false, with)); }
+    static void tell(ServerPlayer p, Component line, Runnable with) { turn(p).waiting.add(new Waiting(line, false, false, with)); }
     /** A thought or a remark over the hotbar, when it can be read: flavour, never the only instruction. */
-    static void bar(ServerPlayer p, String key, Object... args) { turn(p).waiting.add(new Waiting(Component.translatable(key, args), true, null)); }
+    static void bar(ServerPlayer p, String key, Object... args) { turn(p).waiting.add(new Waiting(Component.translatable(key, args), true, false, null)); }
+    /** Something the player may answer with: gone from the queue as soon as they answer. */
+    static void offer(ServerPlayer p, Component line) { turn(p).waiting.add(new Waiting(line, false, true, null)); }
+    /** Whoever writes is not still reading: what was waiting is said now, without the offers, and the next line does not wait either. */
+    static void catchUp(ServerPlayer p) {
+        Turn t = turn(p); for (Waiting next; (next = t.waiting.poll()) != null;) if (!next.offer) say(p, next);
+        t.free = 0;
+    }
+    private static void say(ServerPlayer p, Waiting next) {
+        if (next.over) p.sendOverlayMessage(next.text); else p.sendSystemMessage(next.text);
+        if (next.with != null) next.with.run();
+    }
     /** Somebody speaking in the chat. */
     static void voice(ServerPlayer p, String who, String key, int color, Object... args) { tell(p, Component.literal("<" + who + "> ").append(Component.translatable(key, args)).withColor(color), null); }
     /** The same, at this very moment: whoever says it is in front of the player, moving with it. */
@@ -58,8 +70,7 @@ final class Say {
     private static int now(ServerPlayer p) { return p.level().getServer().getTickCount(); }
     static void turns(ServerPlayer p) {
         Turn t = turn(p); if (t.waiting.isEmpty() || now(p) < t.free || busy(p)) return;
-        Waiting next = t.waiting.poll(); if (next.over) p.sendOverlayMessage(next.text); else p.sendSystemMessage(next.text);
-        t.free = now(p) + ReadingTime.pace(next.text.getString()); if (next.with != null) next.with.run();
+        Waiting next = t.waiting.poll(); t.free = now(p) + ReadingTime.pace(next.text.getString()); say(p, next);
     }
     /** What was still to be said belongs to a moment that is over. */
     static void hush(ServerPlayer p) { TURNS.remove(p.getUUID()); }

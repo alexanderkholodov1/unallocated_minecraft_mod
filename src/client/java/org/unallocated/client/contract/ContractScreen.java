@@ -52,9 +52,10 @@ public final class ContractScreen extends Screen {
         int tall = (int) ((24 + body * 12) * scale) + 60; top = Math.max(12, (height - tall) / 2); int y = top + (int) ((24 + body * 12) * scale) + 8;
         if (reading) {
             int third = (block - 8) / 3;
-            var previous = addRenderableWidget(new ContractButton(left, y, third, text("previous"), button -> changePage(-1))); previous.active = page > 0;
-            addRenderableWidget(new ContractButton(left + third + 4, y, third, text("back"), button -> showAgreement()));
-            var forward = addRenderableWidget(new ContractButton(left + 2 * (third + 4), y, third, text("next"), button -> changePage(1))); forward.active = page + 1 < pageCount();
+            boolean pages = pageCount() > 1; // on one page there is nowhere to turn to
+            if (pages) { var previous = addRenderableWidget(new ContractButton(left, y, third, text("previous"), button -> changePage(-1))); previous.active = page > 0; }
+            addRenderableWidget(new ContractButton(pages ? left + third + 4 : left, y, pages ? third : block, text("back"), button -> showAgreement()));
+            if (pages) { var forward = addRenderableWidget(new ContractButton(left + 2 * (third + 4), y, third, text("next"), button -> changePage(1))); forward.active = page + 1 < pageCount(); }
         } else addRenderableWidget(new ContractButton(left, y, block, text("read"), button -> { reading = true; rebuildWidgets(); }));
         addRenderableWidget(new ContractButton(left, y + 26, block, text("accept"), button -> accept()));
     }
@@ -116,8 +117,8 @@ public final class ContractScreen extends Screen {
         var warnings = font.split(text("warnings"), words); Pages.lines(graphics, font, warnings, left, y, scale, 0xFFFFCD89); y += (warnings.size() + 1) * line;
         var agreed = font.split(text("body"), words); Pages.lines(graphics, font, agreed, left, y, scale, 0xFFE3DED2); y += (agreed.size() + 0.5F) * line;
         // Now and then a line that is not part of the agreement shows through, and is gone.
-        long beat = (System.nanoTime() / 1_000_000 - opened) % 7000; if (beat < 4200 || beat > 5300) return;
-        String leak = Leak.text(text("leak").getString(), beat - 4200);
+        long beat = (System.nanoTime() / 1_000_000 - opened) % 7000; if (beat < 3000 || beat > 6200) return; // long enough to be read once it settles
+        String leak = Leak.text(text("leak").getString(), beat - 3000);
         Pages.lines(graphics, font, font.split(Component.literal(leak), words), left + (beat / 90 % 7 == 0 ? 4 : 0), y, scale, 0xFF000000 | Leak.COLOR);
     }
 

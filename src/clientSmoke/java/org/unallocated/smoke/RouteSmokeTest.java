@@ -77,7 +77,7 @@ final class RouteSmokeTest {
     }
     private static void end(ClientGameTestContext context) {
         goal(context, "talk"); shot(context, "talk"); reload(context, "talk");
-        for (String word : new String[] {"quien eres", "kill 7331", "donde esta kai", "por que", "sufres?"}) { type(context, word); context.waitTicks(80); } chatShot(context, "asked"); context.waitTicks(200); type(context, "mucho"); shot(context, "answered");
+        for (String word : new String[] {"quien eres", "kill 7331", "donde esta kai", "por que", "por que huiste del estudio", "sufres?"}) { type(context, word); context.waitTicks(80); } chatShot(context, "asked"); context.waitTicks(200); type(context, "mucho"); shot(context, "answered");
         context.waitFor(client -> RouteClient.goal().equals("route.unallocated.measure"), 1500); shot(context, "measure"); reload(context, "measure"); dodge(context); goal(context, "puppets"); reload(context, "puppets"); abyss(context, "puppets"); context.waitTicks(150); shot(context, "puppets"); context.waitTicks(40); shot(context, "puppet-near");
         type(context, "kill 7331"); goal(context, "puppets"); cut(context); goal(context, "blind"); reload(context, "blind"); halt(context); context.waitTicks(400); shot(context, "silence"); reload(context, "silence"); stuck(context, "silence");
         for (String wrong : new String[] {"hola", "137", "limite 84", "limite", "medir kai", "kill 101"}) type(context, wrong); goal(context, "silence"); chatShot(context, "refused"); type(context, "límite 83");

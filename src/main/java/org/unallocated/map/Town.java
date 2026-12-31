@@ -48,7 +48,7 @@ final class Town {
         {{-69, 797}, {-86, 790}, {-104, 778}, {-112, 760}}, {{-34, 752}, {-14, 756}, {4, 764}, {18, 776}}};
     /** Whose houses stand along the streets, besides Noor's. The last one is the player's: its sign gets their name when they join. */
     private static final String[] OWNERS = {"Kai", "Zuri", ""};
-    private record Palette(Block wall, Block post, Block floor, Block roof, Block roofSlab, Block fence, Block door) {}
+    record Palette(Block wall, Block post, Block floor, Block roof, Block roofSlab, Block fence, Block door) {}
     private static final Palette[] PALETTES = {
         new Palette(Blocks.OAK_PLANKS, Blocks.OAK_LOG, Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_STAIRS, Blocks.SPRUCE_SLAB, Blocks.OAK_FENCE, Blocks.OAK_DOOR),
         new Palette(Blocks.DYED_TERRACOTTA.pick(DyeColor.WHITE), Blocks.DARK_OAK_LOG, Blocks.OAK_PLANKS, Blocks.DARK_OAK_STAIRS, Blocks.DARK_OAK_SLAB, Blocks.DARK_OAK_FENCE, Blocks.DARK_OAK_DOOR),
@@ -60,11 +60,11 @@ final class Town {
     private static final Palette NOOR_PALETTE = new Palette(Blocks.DYED_TERRACOTTA.pick(DyeColor.WHITE), Blocks.SPRUCE_LOG, Blocks.SPRUCE_PLANKS,
         Blocks.CUT_COPPER_STAIRS.waxed().oxidized(), Blocks.CUT_COPPER_SLAB.waxed().oxidized(), Blocks.SPRUCE_FENCE, Blocks.SPRUCE_DOOR);
 
-    private final Site site; private final Map<String, BlockPos> places;
+    private final Site site; final Map<String, BlockPos> places; private final Lived lived;
     private final List<House> houses = new ArrayList<>();
     private record Cell(double h, double d) {}
 
-    Town(Site site, Map<String, BlockPos> places) { this.site = site; this.places = places; }
+    Town(Site site, Map<String, BlockPos> places) { this.site = site; this.places = places; lived = new Lived(site, this); }
 
     void build() {
         plazaGround();
@@ -75,7 +75,7 @@ final class Town {
         road(LANTERN_ROADS[0], 2.1, true, Double.NaN, noor.base); double join = road(LANTERN_ROADS[1], 2.1, true, Double.NaN, Double.NaN).applyAsDouble(LANTERN_ROADS[2][3]); road(LANTERN_ROADS[2], 2.1, true, noor.base, join);
         for (double[][] street : STREETS) road(street, 1.6, false, Double.NaN, Double.NaN);
         House cabin = new House(CABIN_X, CABIN_Z, 7, 7, Direction.NORTH, PALETTES[2], "cabin", 1, 0); cabin.ground(); houses.add(cabin); road(CABIN_PATH, 0.9, false, Double.NaN, cabin.base);
-        arena(-92, 836); farms(-22, 852); farms(-8, 852);
+        arena(-92, 836); farms(-22, 852); farms(-8, 852); lived.pens();
         int owner = 0;
         for (int s = 0; s < STREETS.length; s++) owner = claims(STREETS[s], owner);
         org.unallocated.UnallocatedMod.LOGGER.info("UNALLOCATED map relaxed={}", site.relax(-122, 57, 724, 896));
@@ -83,6 +83,7 @@ final class Town {
         for (House house : houses) house.raise();
         noor.furnishNoor();
         cabin.furnishCabin();
+        for (House house : houses) lived.house(house);
         ritualStones();
         // The town has more sky than the woods around it, and nothing grows against its roads.
         for (int x = -118; x <= 62; x++) for (int z = 728; z <= 892; z++) {
@@ -96,6 +97,7 @@ final class Town {
             int x = (int) Math.floor(from[0] + (CABIN_X + 3 - from[0]) * k), z = (int) Math.floor(from[1] + (CABIN_Z - 1 - from[1]) * k); for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) site.thin(x + i, z + j);
         }
         plazaBuildings();
+        lived.square();
         tower(-68, 782, 13, "tower.clock"); tower(-30, 820, 11, "tower.watch");
         places.put("plaza", new BlockPos(PLAZA_X, (int) Math.round(plaza) + 1, PLAZA_Z));
         places.put("spawn", feet(-60, 800)); places.put("plaza.gate", feet(-32, 800));
@@ -110,7 +112,7 @@ final class Town {
         org.unallocated.UnallocatedMod.LOGGER.info("UNALLOCATED map houses={}", houses.size());
     }
     /** Feet position on whatever stands on a column now. */
-    private BlockPos feet(int x, int z) {
+    BlockPos feet(int x, int z) {
         int y = site.ground(x, z) + 8;
         while (site.get(x, y, z).getCollisionShape(site.level, new BlockPos(x, y, z)).isEmpty()) y--;
         return new BlockPos(x, y + 1, z);
@@ -258,7 +260,7 @@ final class Town {
     }
 
     /** A gabled house seen from its door: {@code u} runs along the front, {@code v} goes inwards. */
-    private final class House {
+    final class House {
         final int x0, z0, w, d, floors, wear, base; final Direction front, back, along; final Palette p; final String owner;
         House(int x0, int z0, int w, int d, Direction front, Palette p, String owner, int floors, int wear) {
             this.x0 = x0; this.z0 = z0; this.w = w; this.d = d; this.front = front; this.p = p; this.owner = owner; this.floors = floors; this.wear = wear;
@@ -352,7 +354,7 @@ final class Town {
                 }
                 case "zuri" -> {
                     // She farms, has a place for each thing, and keeps lists.
-                    kept(chest, back, 0, new ItemStack(Items.CARROT, 31), 1, new ItemStack(Items.WHEAT_SEEDS, 18), 2, new ItemStack(Items.BONE_MEAL, 16), 9, new ItemStack(Items.IRON_HOE), 10, new ItemStack(Items.SHEARS));
+                    kept(chest, back, 0, new ItemStack(Items.CARROT, 31), 1, new ItemStack(Items.WHEAT_SEEDS, 18), 2, new ItemStack(Items.BONE_MEAL, 16), 9, new ItemStack(Items.IRON_HOE), 10, new ItemStack(Items.IRON_SHOVEL));
                     put(w - 2, 1, 2, Blocks.COMPOSTER); put(w - 2, 1, 3, Blocks.HAY_BLOCK); put(door, 1, d - 2, Blocks.POTTED_POPPY); put(door - 1, 1, d - 2, Blocks.BARREL); put(door - 1, 2, d - 2, Blocks.POTTED_DANDELION); put(door, 3, d - 2, Blocks.AIR);
                     paper(w - 3, "map.unallocated.zuri.list.0", "map.unallocated.zuri.list.1", "map.unallocated.zuri.list.2", "map.unallocated.zuri.list.3");
                     int hx = x(door - 2, -2), hz = z(door - 2, -2);
@@ -402,7 +404,7 @@ final class Town {
             for (int y = 1; y <= 3; y++) put(1, y, d - 2, Blocks.BOOKSHELF); put(2, 1, d - 2, Blocks.BOOKSHELF);
             put(m + 2, 1, d - 2, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front));
             // What she takes down a mine, beside the way out.
-            BlockPos left = new BlockPos(x(m + 2, d - 2), base + 1, z(m + 2, d - 2)); site.later(() -> { if (site.level.getBlockEntity(left) instanceof ChestBlockEntity chest) { chest.setItem(4, new ItemStack(Items.TORCH, 12)); chest.setItem(15, new ItemStack(Items.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE), 7)); chest.setItem(18, new ItemStack(Items.BOOK, 2)); } });
+            BlockPos left = new BlockPos(x(m + 2, d - 2), base + 1, z(m + 2, d - 2)); site.later(() -> { if (site.level.getBlockEntity(left) instanceof ChestBlockEntity chest) { chest.setItem(4, new ItemStack(Items.TORCH, 12)); chest.setItem(15, new ItemStack(Items.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE), 7)); chest.setItem(18, new ItemStack(Items.INK_SAC, 3)); chest.setItem(22, new ItemStack(Items.FEATHER, 2)); } });
             put(w - 2, 1, 1, Blocks.BOOKSHELF);
             put(1, 1, 3, Blocks.CARTOGRAPHY_TABLE); put(1, 1, 4, Blocks.CANDLE);
             site.wallSign(x(m, -1), base + 3, z(m, -1), front, "", "NOOR", "", "");
@@ -447,8 +449,8 @@ final class Town {
             for (int y = 0; y < 3; y++) site.set(x, f.getY() + y, z, y == 0 ? Blocks.STONE_BRICK_WALL : Blocks.OAK_FENCE);
             site.set(x, f.getY() + 3, z, x > PLAZA_X + 12 ? Blocks.LANTERN.defaultBlockState() : glow());
         }
-        // Read from the spawn: the other signs lead to the two houses beside the square, and the story starts up the road.
-        site.post(PLAZA_X - 6, feet(PLAZA_X - 6, 797).getY(), 797, Direction.WEST, "", "map.unallocated.road.0", "map.unallocated.road.ahead", "");
+        // Read from the spawn, on the side of the road where nothing is in the way of whoever walks past it.
+        site.post(PLAZA_X - 5, feet(PLAZA_X - 5, 803).getY(), 803, Direction.WEST, "", "map.unallocated.road.0", "map.unallocated.road.ahead", "");
         // Over the way out: the lantern road starts under it.
         for (int side = -1; side <= 1; side += 2) { BlockPos f = feet(-31, 800 + side * 4); for (int y = 0; y < 6; y++) site.set(-31, f.getY() + y, 800 + side * 4, Blocks.STRIPPED_OAK_LOG); }
         int beam = feet(-31, 796).getY(); int by = Math.max(feet(-31, 800).getY() + 4, beam - 1);
@@ -495,7 +497,7 @@ final class Town {
         ItemStack stack = new ItemStack(item); stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.translatable(key)); return stack;
     }
     /** A chest as somebody left it: slot, thing, slot, thing. */
-    private void kept(BlockPos at, Direction facing, Object... things) {
+    void kept(BlockPos at, Direction facing, Object... things) {
         site.set(at.getX(), at.getY(), at.getZ(), Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing));
         site.later(() -> { if (site.level.getBlockEntity(at) instanceof ChestBlockEntity chest) for (int i = 0; i < things.length; i += 2) chest.setItem((Integer) things[i], (ItemStack) things[i + 1]); });
     }
@@ -528,13 +530,7 @@ final class Town {
     static void life(net.minecraft.server.level.ServerLevel level, java.util.Map<String, BlockPos> places) {
         for (var entity : com.google.common.collect.Lists.newArrayList(level.getAllEntities()))
             if (entity instanceof net.minecraft.world.entity.animal.Animal || entity instanceof net.minecraft.world.entity.item.ItemEntity) entity.discard();
-        int[][] pens = {{-22, 852}, {-8, 852}};
-        for (int[] pen : pens) for (int i = 0; i < 3; i++) {
-            var animal = (pen == pens[0] ? net.minecraft.world.entity.EntityTypes.PIG : net.minecraft.world.entity.EntityTypes.CHICKEN).create(level, net.minecraft.world.entity.EntitySpawnReason.STRUCTURE);
-            if (animal == null) continue;
-            BlockPos at = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(pen[0] + 2 + i * 3, 0, pen[1] + 2 + i * 2));
-            animal.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, i * 120, 0); animal.setPersistenceRequired(); level.addFreshEntity(animal);
-        }
+        Lived.animals(level, places);
         BlockPos arena = places.get("arena");
         // Round to the east gate and in through it, never over the wall.
         double[][] path = {{-66, 811}, {-70, 823}, {arena.getX() + 19, arena.getZ() - 3}, {arena.getX() + 17, arena.getZ()}, {arena.getX() + 5, arena.getZ()}, {arena.getX() - 3, arena.getZ() - 2}};

@@ -130,6 +130,10 @@ public final class Route {
         double near = Step.DIARY.name().equals(t.step) ? 48 : 14;
         return state.place("noor.house").closerToCenterThan(p.position(), near) ? Step.DIARY : Step.ROAD;
     }
+    private BlockPos nearestKai(ServerPlayer p) {
+        BlockPos best = null; for (int copy = 0; copy < MineShape.COPIES; copy++) { BlockPos at = MineShape.kai(copy); if (bodies.kaiIn(copy) && (best == null || at.distToCenterSqr(p.position()) < best.distToCenterSqr(p.position()))) best = at; }
+        return best != null ? best : MineShape.kai(p.getX() > MineShape.START_X + 80 ? 2 : 1);
+    }
     boolean inStretch(ServerPlayer p, double from) {
         return p.level() == server.overworld() && p.getX() >= from && p.getX() < MineShape.START_X + MineShape.PERIOD * MineShape.COPIES + 8
             && Math.abs(p.getZ() - MineShape.START_Z) < 14 && p.getY() < STRETCH_TOP && p.getY() > MineShape.START_Y - 34;
@@ -158,11 +162,13 @@ public final class Route {
     void show(ServerPlayer p, Traveler t, Step step, boolean force) {
         int help = help(t, step);
         Loop loop = step != Step.END ? Loop.NEW : loop(p, t); if (t.kai == 2) loop = Loop.NEW;
-        String key = step.key() + (loop == Loop.SAME ? ".same" : loop == Loop.KAI ? ".kai" : "");
+        // He is gone: what is left to do is to pick up what he left, and after that nothing, because the floor gives way.
+        boolean gone = step == Step.END && t.kai == 2;
+        String key = gone ? t.note ? "" : step.key() + ".note" : step.key() + (loop == Loop.SAME ? ".same" : loop == Loop.KAI ? ".kai" : "");
         BlockPos at = help < 2 ? null : switch (step) {
             case ROAD -> state.place("noor.house"); case DIARY -> state.place("noor.diary"); case MINE -> state.place("mine.inside");
             // Always on: round the next bend, and to whoever digs there once somebody does.
-            case END -> loop == Loop.KAI && inStretch(p, MineShape.START_X) ? MineShape.kai(p.getX() > MineShape.START_X + 80 ? 2 : 1) : MineShape.along(loop == Loop.NEW ? 1.5 * MineShape.PERIOD : 2.4 * MineShape.PERIOD);
+            case END -> gone ? null : loop == Loop.KAI && inStretch(p, MineShape.START_X) ? nearestKai(p) : MineShape.along(loop == Loop.NEW ? 1.5 * MineShape.PERIOD : 2.4 * MineShape.PERIOD);
             case OUT -> state.place("mine.mouth"); case WHO -> state.place("self"); case GALLERY -> state.place("drift.front").closerToCenterThan(p.position(), 5) || p.getX() > state.place("drift.boards").getX() ? null : state.place("drift.front");
             case CABIN -> state.place("cabin.inside").closerToCenterThan(p.position(), 6) ? null : state.place("cabin.front"); default -> null; };
         String shown = key + help; force |= !shown.equals(t.shown); t.shown = shown;
@@ -237,6 +243,7 @@ public final class Route {
         // Coming back to an unfinished visit: the program knows who this is.
         if (here.add(p.getUUID()) && (t.diary || t.deaths > 0) && state.fight == Fight.NONE) Say.tell(p, "route.unallocated.again", Say.LEAK);
         if (!t.away && t.deaths == 0 && !t.fell && !t.diary) { Welcome.first(p); t.welcome = time + 160; }
+        if (t.diary && t.deaths == 0) command("time set " + NIGHT);
         if (t.dead) { if (state.fight != Fight.NONE) fight.toSquare(p); else Say.line(p, state.visit == 1 ? "route.unallocated.console" : "route.unallocated.connected", Say.WHITE); }
         else if (t.deaths > 0 && p.level() == server.overworld()) command(state.visit > 2 ? "time set 17500" : "time set 14500");
         if (state.visit > state.told) { state.told = state.visit; Say.tell(p, "route.unallocated.try", Say.LEAK, p.getGameProfile().name(), state.visit); }
@@ -252,11 +259,15 @@ public final class Route {
         BlockPos at = state.place("self.road"); Say.cover(p, 0, 1, 8, 24); Say.move(p, pocket(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 90, 0);
         Say.tell(p, "route.unallocated.connected", Say.WHITE);
     }
-    /** The third house of the friends' street has this player's name on its sign. */
+    private static final int NIGHT = 13400;
+    /** The third house of the friends' street has this player's name on its sign, on both sides, and so does its copy. */
     private void name(@Nullable BlockPos sign, Component over, ServerPlayer who) {
-        if (sign == null || !(server.overworld().getBlockEntity(sign) instanceof SignBlockEntity board)) return;
+        if (sign == null) return;
         List<Component> lines = List.of(over, Component.literal(who.getGameProfile().name()), Component.empty(), Component.empty());
-        board.setText(new SignText(lines, lines, DyeColor.BLACK, false), SignTextSlot.FRONT);
+        SignText text = new SignText(lines, lines, DyeColor.BLACK, false);
+        if (server.overworld().getBlockEntity(sign) instanceof SignBlockEntity board) for (SignTextSlot side : SignTextSlot.values()) board.setText(text, side);
+        // In the copy a square of ground may have moved up or down.
+        for (int y = -9; y <= 9; y++) if (pocket().getBlockEntity(sign.above(y)) instanceof SignBlockEntity copy) for (SignTextSlot side : SignTextSlot.values()) copy.setText(text, side);
     }
     void shears(ServerPlayer p) {
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(Items.SHEARS)) return;
@@ -359,7 +370,7 @@ public final class Route {
     /** It has found this player: seen for a moment, and then nothing. */
     void caught(ServerPlayer p) {
         Traveler t = traveler(p); if (t.taken >= 0 || !p.isAlive()) return;
-        t.caught = true; t.taken = 0; Say.hush(p); tremble(p); music(p, ""); AudioSounds.stop(p); Say.sound(p.level(), p.blockPosition(), UnallocatedContent.FOUND, 2, 1); AudioSounds.play(p, "threads", p.position()); p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, true, false));
+        t.caught = true; t.taken = 0; Say.hush(p); if (state.visit == 1) Say.effect(p, "wipe", new CompoundTag(), 0); tremble(p); music(p, ""); AudioSounds.stop(p); Say.sound(p.level(), p.blockPosition(), UnallocatedContent.FOUND, 2, 1); AudioSounds.play(p, "threads", p.position()); p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, true, false));
         Vec3 at = p.position().add(Vec3.directionFromRotation(0, p.getYRot()).scale(8)); state.x = at.x; state.z = at.z; state.y = p.getY() + 26;
         Say.sound(p.level(), p.blockPosition().above(20), UnallocatedContent.RECLAIMER_ROAR, 4, 0.5F);
     }
@@ -479,7 +490,8 @@ public final class Route {
     }
     void read(ServerPlayer p, Traveler t) {
         if (t.diary) return;
-        t.diary = true; Books.give(p, Books.diary()); state.setDirty(); if (t.deaths == 0) { command("time set 13400"); Say.tell(p, "route.unallocated.night", Say.WHITE); }
+        t.diary = true; Books.give(p, Books.diary()); state.setDirty(); // The sky changes when the notebook is closed, in front of the eyes, and not behind the page.
+        if (t.deaths == 0) later(20, () -> Say.tell(p, Say.text("route.unallocated.night", Say.WHITE), () -> command("time set " + NIGHT)));
     }
     /**
      * The one thing that can be put down on protected land: a torch, to mark the way. In the repeating stretch it appears in every copy, so it comes round
