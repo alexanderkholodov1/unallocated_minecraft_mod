@@ -28,10 +28,12 @@ import org.unallocated.route.ReadingTime;
 public final class RouteClient {
     private static CompoundTag objective = new CompoundTag();
     private static long shownAt, coverAt; private static int coverColor, coverIn, coverHold, coverOut;
-    private static boolean dead, reviveAsked;
+    private static boolean dead, reviveAsked, consent;
     private RouteClient() {}
 
     public static boolean dead() { return dead; }
+    /** Whether this death has the button too many. */
+    public static boolean consent() { return consent; }
     /** True inside a running story: changes of world are drawn as plain darkness. */
     public static boolean inSession() { return ClientSession.act() != Act.CONTRACT && ClientSession.act() != Act.EPILOGUE; }
     /** Language key of the goal on screen, or an empty string. For tests. */
@@ -44,14 +46,14 @@ public final class RouteClient {
     // ------------------------------------------------------------------ room for every text
     private static int textBottom, panelBottom;
     public static int panelBottom() { return panelBottom; }
-    private static boolean fighting() { return objective.getBooleanOr("locked", false); }
+    private static boolean fighting() { return objective.getBooleanOr("fighting", false); }
     /** The chat gets what the panel, a title, a remark or the buttons of the death screen leave free, as they were in the last frame. */
     public static int chatHeight(int wanted) {
         if (!inSession()) return wanted; Minecraft client = Minecraft.getInstance();
         return ChatRoom.height(wanted, dead, client.getWindow().getGuiScaledHeight(), textBottom, client.options.chatScale().get());
     }
-    /** Sleeping is how the story goes on here, never a chat: the game's own screen would show old console lines over the bed. */
-    public static boolean lying() { return inSession() && (goal().isEmpty() || goal().startsWith("route.unallocated.return")); }
+    /** A bed here is only a bed, but the game's own screen would show old console lines over it. */
+    public static boolean lying() { return inSession(); }
     public static int chatWidth(int wanted) { return inSession() ? ChatRoom.width(wanted, Minecraft.getInstance().getWindow().getGuiScaledWidth()) : wanted; }
     /** How many times longer than usual a chat line stays. */
     public static int chatStay() { return !inSession() ? 1 : dead && !fighting() ? 6 : 2; }
@@ -80,6 +82,7 @@ public final class RouteClient {
                 objective = data;
             }
             case "route.dead" -> setDead(data.getBooleanOr("on", false));
+            case "route.consent" -> consent = data.getBooleanOr("on", false);
             case "route.cover" -> cover(data.getIntOr("color", 0), data.getIntOr("in", 1), data.getIntOr("hold", 5), data.getIntOr("out", 10));
             case "route.scare" -> { if (client.gui.screen() instanceof ChatScreen) client.gui.setScreen(null); cover(0x400000, 0, 3, 9); }
             case "route.ending" -> EndingClient.story(data.getStringOr("id", "CONSUMED"));
@@ -126,7 +129,7 @@ public final class RouteClient {
     /** Top left, and the chat ends under it. The text comes from the language file, the way from here. A console needs the height, so there the panel is wide and low. */
     private static Panel panel(GuiGraphicsExtractor g, Minecraft client) {
         String goal = goal(); if (goal.isEmpty()) return null;
-        int help = objective.getIntOr("help", 0); if (help == 0 && !dead) return null; // nothing to read while the player is getting somewhere
+        int help = objective.getIntOr("help", 0); if (help == 0 && (!dead || objective.getBooleanOr("locked", false))) return null; // nothing to read while the player is getting somewhere
         Font font = client.font; int narrow = Math.min(210, g.guiWidth() / 3 + 20), width = dead ? Math.max(narrow, Math.min(320, g.guiWidth() - 200)) : narrow;
         List<Row> rows = new ArrayList<>();
         java.util.function.BiConsumer<Component, Integer> add = (text, color) -> { for (var line : font.split((FormattedText) text, width - 12)) rows.add(new Row(line, color)); };
@@ -144,7 +147,7 @@ public final class RouteClient {
         }
         for (int i = 1; i < help; i++) add.accept(Component.translatable(goal + ".help" + i, Component.keybind("key.chat"), Component.keybind("key.use"), Component.keybind("key.sneak")), 0xFFC8C4BB);
         if (!command().isEmpty()) add.accept(Component.translatable("route.unallocated.type", Component.keybind("key.chat"), Component.literal(command()).withColor(0xFFFF55)), 0xFFC8C4BB);
-        if (dead) add.accept(Component.translatable(objective.getBooleanOr("locked", false) ? "puppet.unallocated.no_return" : "puppet.unallocated.revive_hint"), 0xFFE07070);
+        if (dead && !objective.getBooleanOr("locked", false)) add.accept(Component.translatable("puppet.unallocated.revive_hint"), 0xFFE07070);
         int longest = rows.stream().mapToInt(row -> font.width(row.text)).max().orElse(0);
         return new Panel(rows, fighting() ? 24 : 4, dead ? Math.min(width, longest + 13) : width);
     }

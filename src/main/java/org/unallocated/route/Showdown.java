@@ -14,10 +14,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.BossEvent;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.item.FallingBlockEntity;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -25,46 +23,54 @@ import net.minecraft.world.phys.Vec3;
 import org.unallocated.audio.AudioSounds;
 import org.unallocated.content.UnallocatedContent;
 import org.unallocated.route.RouteState.Fight;
-import org.unallocated.route.RouteState.Traveler;
 
 /**
- * From the moment it comes down until the ending. Losing is impossible while it hunts: a capture or a fall puts the
- * player back in the square and leaves it further away and slower to return. Only the countdown that runs while it is
- * stopped can end the game, and it is announced, always visible, and never runs while it is awake.
+ * The third visit, from the talk to the one order that ends it. Losing is impossible until then: a capture or a fall gives the square back, in the same stage.
+ * Only the silence has a clock, it is always on screen, and the first time it runs out it costs a stage and not the game.
  *
- * <p>Balance in blocks per second: a player walks 4.3 and sprints 5.6; it charges at 5.0 when it lands, then walks 2.6 to 3.2. A thread takes 2.5 s to
+ * <p>Balance in blocks per second: a player walks 4.3 and sprints 5.6; it charges at 5.0 at first, then walks 2.6 to 3.2. A blow takes 2.5 s to
  * fall on the spot it marks. A capture gives at least 8 s of rest.
  */
 final class Showdown {
-    static final int CORE = 32, COUNTDOWN = 150 * 20, NOTICE = 20 * 20, EACH_CAPTURE = 20 * 20, SLEEP = 40 * 20, FIRST_SLEEP = 50 * 20, CHARGE = 12 * 20;
-    /** How far away it has to be for {@code kill} to work: typing always costs a run first. A person needs about 3 s to type it, standing still: 9 blocks. */
+    static final int CORE = 32, COUNTDOWN = 90 * 20, SHORTER = 60 * 20, NOTICE = 20 * 20, CHARGE = 12 * 20, WORDS = 4, BLOWS = 5, STRINGS = 5;
+    /** Everybody's fear was measured. The player's is the lowest, so any limit up to it lets all of them out. */
+    static final int LOWEST = 83;
+    /** How far away it has to be for {@code kill} to work: a person needs about 3 s to type it, standing still. */
     static final double EARSHOT = 8;
-    private static final double SIZE = 7;
-    private final Route route; private final RouteState s; private final RandomSource random = RandomSource.create();
+    static final double SIZE = 7;
+    private final Route route; private final RouteState s; private final RandomSource random = RandomSource.create(); private final Endings endings;
     private final List<Lash> lashes = new ArrayList<>(); private ServerBossEvent bar; private int rest, nextLash = 160, clock, struck, told, said;
     private record Lash(Vec3 at, int when) {}
 
-    Showdown(Route route) { this.route = route; s = route.state; }
+    Showdown(Route route) { this.route = route; s = route.state; endings = new Endings(route); }
 
     private ServerLevel world() { return route.pocket(); }
-    private void enter(Fight next) { s.fight = next; s.ticks = 0; lashes.clear(); s.setDirty(); }
+    private void enter(Fight next) { s.fight = next; s.ticks = s.count = 0; lashes.clear(); closeBar(); s.setDirty(); org.unallocated.UnallocatedMod.LOGGER.info("UNALLOCATED stage={}", next); }
 
-    /** The first command at the third depth: it stops listening and comes down. */
-    void call(ServerPlayer p) {
-        if (s.fight != Fight.NONE) return;
-        double a = random.nextDouble() * Math.PI * 2; gather(p);
-        BlockPos plaza = s.place("plaza"); s.x = plaza.getX() + Math.cos(a) * 24; s.z = plaza.getZ() + Math.sin(a) * 24; s.y = plaza.getY() + 46;
-        enter(Fight.LANDING);
-        Say.title(p, Component.literal(s.knows(RouteState.NOOR) ? "RECLAIMER" : "reclaim").withColor(Say.RED), Component.empty(), 60); // the rest goes in the chat: a second line would lie over what ps has just answered
-        told = said = 0; speak(List.of(p), Say.RED, "fight.unallocated.typing"); Say.line(p, "fight.unallocated.comes", Say.RED); AudioSounds.play(p, "threads", p.position());
-        Say.sound(world(), p.blockPosition().above(20), UnallocatedContent.RECLAIMER_ROAR, 4, 0.5F);
+    // ------------------------------------------------------------------ the talk
+    /** It waits over the square and does not attack. */
+    void begin(ServerPlayer p) {
+        BlockPos plaza = s.place("plaza"); s.x = plaza.getX() + 0.5; s.z = plaza.getZ() + 0.5; s.y = Bodies.ground(world(), s.x, s.z, plaza.getY() + 1); told = said = 0; rest = 0;
+        enter(Fight.TALK); Say.cover(p, 0, 1, 10, 24); toSquare(p); route.shears(p); speak(List.of(p), Say.RED, "talk.unallocated.open");
     }
-    /** The fight happens under the sky, in the square. Anyone inside the mine or far away is pulled there. */
-    private void gather(ServerPlayer p) {
-        BlockPos plaza = s.place("plaza");
-        if (p.level() == world() && Math.hypot(p.getX() - plaza.getX(), p.getZ() - plaza.getZ()) < CORE - 2 && world().canSeeSky(p.blockPosition().above())) return;
-        Say.cover(p, 0x300000, 2, 14, 16); toSquare(p); Say.line(p, "fight.unallocated.dragged", Say.RED);
+    void talk(ServerPlayer p, String raw, String line) {
+        Say.raw(p, "<" + p.getGameProfile().name() + "> " + raw, Say.WHITE);
+        if (Console.command(line.split(" ")[0]).equals("kill")) { Say.line(p, "shell.unallocated.kill.felt", Say.RED); s.ticks = 0; return; }
+        if (s.count >= WORDS) { if (s.ticks > 80) answered(); return; }
+        speak(List.of(p), Say.RED, "talk.unallocated.any." + s.count % 3); s.count++; s.ticks = 0; s.setDirty();
     }
+    private void answered() { if (s.count == WORDS) { s.count++; s.ticks = 0; s.setDirty(); } }
+    private void talking(List<ServerPlayer> prey) {
+        body(); String name = prey.getFirst().getGameProfile().name();
+        if (s.count < WORDS) { if (s.ticks > 1200) { s.count = WORDS; s.ticks = 0; } return; }
+        if (s.count == WORDS) { if (s.ticks == 80) speak(prey, Say.RED, "talk.unallocated.ask"); if (s.ticks > 700) answered(); return; }
+        if (s.ticks == 20) speak(prey, Say.RED, "talk.unallocated.measured", name, LOWEST);
+        if (s.ticks == 80) speak(prey, Say.RED, "talk.unallocated.short");
+        if (s.ticks < 140) return;
+        enter(Fight.MEASURE); rest = 30; Say.sound(world(), BlockPos.containing(s.x, s.y, s.z), UnallocatedContent.RECLAIMER_ROAR, 5, 0.45F);
+        for (ServerPlayer p : prey) AudioSounds.play(p, "threads", p.position());
+    }
+
     /** Back on the paving, on the side furthest from it, facing it. */
     void toSquare(ServerPlayer p) {
         BlockPos plaza = s.place("plaza"); double dx = plaza.getX() - s.x, dz = plaza.getZ() - s.z, len = Math.max(1, Math.hypot(dx, dz));
@@ -72,76 +78,72 @@ final class Showdown {
         Say.move(p, world(), x, y, z, (float) Math.toDegrees(Math.atan2(dx, -dz)), 0);
     }
 
-    // ------------------------------------------------------------------ what the player types
-    /** Why {@code kill} does nothing yet, or null when it works. From up on a tower, or just after a capture, it always works. */
-    String refusal(ServerPlayer p) {
-        if (rest > 40 || p.getY() - s.y >= 5) return null;
-        if (Math.hypot(p.getX() - s.x, p.getZ() - s.z) < EARSHOT) return "shell.unallocated.kill.near";
-        return s.fight == Fight.HUNT && s.captures == 0 && s.ticks < CHARGE ? "shell.unallocated.kill.watching" : null;
+    // ------------------------------------------------------------------ what the player does to it
+    /** A thread was cut. Only while it pulls the strings does that take something from it. */
+    void cut(ServerPlayer p) {
+        if (s.fight != Fight.PUPPETS) { if (s.fight == Fight.NONE || s.fight == Fight.MEASURE) Say.line(p, "route.unallocated.cut", Say.RED); return; }
+        s.count++; s.setDirty(); Say.line(p, "fight.unallocated.cut", Say.YELLOW, Math.max(0, STRINGS - s.count)); if (s.count < STRINGS) return;
+        enter(Fight.BLIND); rest = 60; speak(List.of(p), Say.RED, "fight.unallocated.blind"); Say.line(p, "fight.unallocated.blind.under", Say.YELLOW);
     }
-    void stop(ServerPlayer p) {
-        s.stops++;
-        if (s.fight == Fight.HUNT) { enter(Fight.HELD); s.countdown = COUNTDOWN + s.captures * EACH_CAPTURE; }
-        s.awake = false; s.held = 0; lashes.clear(); s.known.add(RouteState.STOP); s.setDirty();
-        Say.line(p, "fight.unallocated.sig.stop", Say.YELLOW, Console.PID);
+    void kill(ServerPlayer p, int number) {
+        if (number == Console.WATCHMAN || s.fight != Fight.BLIND) { Say.line(p, "shell.unallocated.kill.felt", Say.RED); return; } // the threads still tell the watchman
+        if (rest <= 40 && p.getY() - s.y < 5 && Math.hypot(p.getX() - s.x, p.getZ() - s.z) < EARSHOT) { Say.line(p, "shell.unallocated.kill.near", Say.RED); return; }
+        stop();
+    }
+    private void stop() {
+        enter(Fight.SILENCE); s.countdown = s.wakes == 0 ? COUNTDOWN : SHORTER;
         Say.sound(world(), BlockPos.containing(s.x, s.y + 4, s.z), UnallocatedContent.RECLAIMER_CLICK, 3, 0.3F);
-        for (ServerPlayer each : route.dead()) { AudioSounds.stop(each); each.removeEffect(MobEffects.DARKNESS); Say.untitle(each); Say.line(each, "fight.unallocated.stopped.under", Say.YELLOW); choices(each); } // nothing in the middle of the screen: there are two lines to read and one to type
+        for (ServerPlayer each : route.dead()) { AudioSounds.stop(each); each.removeEffect(MobEffects.DARKNESS); Say.untitle(each); Say.line(each, "fight.unallocated.stopped", Say.YELLOW); if (s.wakes > 0) Say.line(each, "fight.unallocated.last", Say.RED); }
     }
-    /** The two ways out, by what each one means: the number and the name are what was read in its files. */
-    void choices(ServerPlayer p) {
-        Say.line(p, "fight.unallocated.choose", Say.WHITE);
-        Say.line(p, "fight.unallocated.choose.complete", Say.GREEN);
-        Say.line(p, "fight.unallocated.choose.poison", Say.RED);
+    void choices(ServerPlayer p) { for (String way : new String[] {"limite", "kill", "medir"}) Say.line(p, "fight.unallocated.choose." + way, Say.WHITE); }
+    /** The one order, however it is written. Returns false when the line is something else. */
+    boolean order(ServerPlayer p, String line) {
+        String command = Console.command(line.split(" ")[0]); int number = Console.number(line);
+        if (command.equals("kill") || command.isEmpty() && number >= Console.PID) {
+            if (number == Console.WATCHMAN || number < 0 && line.contains("vigil")) { close(Fight.KILLED); return true; }
+            if (number == Console.PID || Console.named(line)) { Say.line(p, "shell.unallocated.kill.already", Say.GREY); choices(p); return true; }
+            return false;
+        }
+        if (!Console.isOrder(line)) return false;
+        if (Console.named(line)) { close(Fight.POISON); return true; }
+        if (command.equals("medir")) { Say.line(p, "shell.unallocated.medir.wrong", Say.RED); return true; }
+        if (number < 0) { Say.line(p, "shell.unallocated.limite.which", Say.RED); return true; }
+        if (number > LOWEST) { Say.line(p, number > 100 ? "shell.unallocated.limite.nobody" : "shell.unallocated.limite.you", Say.RED, LOWEST); return true; }
+        s.limit = number; close(Fight.COMPLETE); return true;
     }
-    /** Either answer, however it is written. */
-    boolean answer(ServerPlayer p, String line) {
-        // "kill reclaim" is turning it off again, not writing its name among those it measures.
-        if (Console.command(line.split(" ")[0]).equals("kill")) return false;
-        if (line.matches("(.*\\D)?82(\\D.*)?")) { enter(Fight.COMPLETE); Say.line(p, "fight.unallocated.sig.order", Say.GREEN); }
-        else if (java.util.Arrays.stream(line.split("[^a-z]+")).anyMatch(w -> w.length() >= 7 && Console.distance(w, "reclaimer") <= 2)) { enter(Fight.POISON); Say.line(p, "fight.unallocated.sig.name", Say.RED); }
-        else return false;
-        closeBar(); return true;
-    }
+    private void close(Fight ending) { enter(ending); }
+    /** Building and tests: straight to a stage. */
+    void jump(ServerPlayer p, Fight stage) { if (stage == Fight.SILENCE) stop(); else if (stage != Fight.TALK) enter(stage); }
 
     // ------------------------------------------------------------------ every tick
     void tick(List<ServerPlayer> players) {
         if (s.fight == Fight.NONE) return;
         clock++;
-        switch (s.fight) {
-            case COMPLETE -> { s.ticks++; complete(players); s.setDirty(); return; }
-            case POISON -> { s.ticks++; poison(players); s.setDirty(); return; }
-            case CONSUMED -> { s.ticks++; consumed(players); s.setDirty(); return; }
-            default -> { }
-        }
+        if (route.ending()) { s.ticks++; s.setDirty(); endings.tick(players); return; }
         List<ServerPlayer> prey = players.stream().filter(p -> p.isAlive() && p.level() == world() && route.traveler(p).dead).toList();
         if (prey.isEmpty()) return; // nobody to hunt: everything waits
         s.ticks++; s.setDirty();
         ServerPlayer p = prey.stream().min(java.util.Comparator.comparingDouble(q -> Math.hypot(q.getX() - s.x, q.getZ() - s.z))).get();
-        for (ServerPlayer each : prey) if (each.getY() < s.place("plaza").getY() - 28) { Say.cover(each, 0, 2, 8, 12); toSquare(each); Say.line(each, "fight.unallocated.void", Say.RED); }
-        if (s.fight == Fight.HELD && !s.awake) { held(prey); return; }
-        if (s.fight == Fight.LANDING) { land(prey); return; }
-        hunt(p, prey); if (s.fight == Fight.HELD) showBar(prey); else measure(p, prey);
-    }
-    private void land(List<ServerPlayer> prey) {
-        double floor = floor(); s.y = Math.max(floor, s.y - (s.y - floor > 12 ? 0.7 : 0.35)); body();
-        if (s.ticks % 14 == 0) Say.sound(world(), BlockPos.containing(s.x, s.y, s.z), UnallocatedContent.THREAD_VIBRATE, 3, 0.4F + s.ticks / 200F);
-        if (s.y > floor) return;
-        for (ServerPlayer p : prey) { p.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 60, 0, true, false)); AudioSounds.play(p, "ambient", p.position()); }
-        Say.sound(world(), BlockPos.containing(s.x, s.y, s.z), UnallocatedContent.RECLAIMER_ROAR, 5, 0.45F);
-        world().sendParticles(ParticleTypes.EXPLOSION, s.x, s.y + 1, s.z, 12, 3, 0.5, 3, 0); enter(Fight.HUNT); rest = 40;
+        for (ServerPlayer each : prey) if (each.getY() < s.place("plaza").getY() - 28) { Say.cover(each, 0, 2, 8, 12); toSquare(each); }
+        switch (s.fight) {
+            case TALK -> talking(prey);
+            case SILENCE -> silence(prey);
+            default -> { hunt(p, prey); if (s.fight == Fight.MEASURE || s.fight == Fight.PUPPETS || s.fight == Fight.BLIND) measure(p, prey); }
+        }
     }
     private double floor() { return Bodies.ground(world(), s.x, s.z, world().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(s.x), (int) Math.floor(s.z)) + 1); }
     private void body() {
         var giant = route.bodies.giant(world(), s.x, s.y, s.z, SIZE); ServerPlayer near = (ServerPlayer) world().getNearestPlayer(giant, 120);
         if (near != null) Bodies.face(giant, near);
-        route.bodies.faces(world(), s.x, s.y, s.z, near, clock);
+        if (s.fight != Fight.TALK && s.fight != Fight.SILENCE) route.bodies.faces(world(), s.x, s.y, s.z, near, clock); else route.bodies.clearFaces();
     }
 
     private void hunt(ServerPlayer p, List<ServerPlayer> prey) {
         double dx = p.getX() - s.x, dz = p.getZ() - s.z, dist = Math.max(0.01, Math.hypot(dx, dz)), plaza = s.place("plaza").getY();
         double floor = floor(); if (floor > plaza - 14) s.y += Math.clamp(floor - s.y, -0.6, 0.45);
         double speed = Math.min(0.16, 0.13 + s.ticks / 36000.0) * Math.max(0.6, 1 - s.captures * 0.08);
-        if (s.fight == Fight.HUNT && s.captures == 0 && s.ticks < CHARGE) speed = 0.25;
+        if (s.fight == Fight.MEASURE && s.captures == 0 && s.ticks < CHARGE) speed = 0.25;
+        if (s.fight == Fight.PUPPETS) speed *= 0.6; // it is busy with its strings
         boolean above = p.getY() - s.y >= 5; // under a tower it stops where its face can be seen
         if (rest > 0) rest--; else if (dist > (above ? 7 : 3)) { s.x += dx / dist * Math.min(speed, dist); s.z += dz / dist * Math.min(speed, dist); }
         body();
@@ -158,11 +160,14 @@ final class Showdown {
             if (clock < l.when) continue;
             it.remove(); world().sendParticles(ParticleTypes.EXPLOSION, l.at.x, l.at.y + 0.5, l.at.z, 3, 0.5, 0.5, 0.5, 0);
             Say.sound(world(), BlockPos.containing(l.at), UnallocatedContent.THREAD_SNAP, 2.5F, 0.5F);
+            boolean hit = false;
             for (ServerPlayer each : prey) if (each.position().distanceTo(l.at) < 1.7 && clock > struck) {
+                hit = true;
                 // A thread hurts by throwing you, never by ending anything: up on a tower it throws you off.
                 struck = clock + 40; double a = random.nextDouble() * Math.PI * 2; each.push(Math.cos(a) * 1.1, 0.55, Math.sin(a) * 1.1);
                 each.connection.send(new ClientboundSetEntityMotionPacket(each)); Say.cover(each, 0x550000, 1, 3, 8);
             }
+            if (!hit && s.fight == Fight.MEASURE && ++s.count >= BLOWS) { enter(Fight.PUPPETS); rest = 60; for (ServerPlayer each : prey) Say.line(each, "fight.unallocated.puppets", Say.RED); return; }
         }
         crumble();
         if (s.ticks % 24 == 0) for (ServerPlayer each : prey) Say.sound(world(), each.blockPosition(), UnallocatedContent.HEARTBEAT, 0.9F, (float) Math.clamp(1.5 - dist / 60, 0.8, 1.5));
@@ -171,14 +176,14 @@ final class Showdown {
     /** While it hunts, what it is doing is on screen: it measures, and the number climbs as it comes closer. */
     private void measure(ServerPlayer p, List<ServerPlayer> prey) {
         double far = Math.hypot(p.getX() - s.x, p.getZ() - s.z);
-        int fear = (int) Math.clamp(40 + s.captures * 12 + s.ticks / 120.0 + Math.max(0, 40 - far) * 1.6, 20, 136);
+        int fear = (int) Math.clamp(40 + s.captures * 12 + s.ticks / 120.0 + Math.max(0, 40 - far) * 1.6, 20, 100);
         if (bar == null) bar = new ServerBossEvent(java.util.UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
         for (ServerPlayer each : prey) bar.addPlayer(each);
-        if (s.ticks % 5 == 0) { bar.setColor(BossEvent.BossBarColor.RED); bar.setName(Component.translatable("fight.unallocated.bar", fear)); bar.setProgress(Math.clamp(fear / 137F, 0, 1)); }
+        if (s.ticks % 5 == 0) { bar.setColor(BossEvent.BossBarColor.RED); bar.setName(Component.translatable("fight.unallocated.bar", fear)); bar.setProgress(Math.clamp(fear / 100F, 0, 1)); }
         // One thing at a time, each when it is of use.
         if (far < 11) { tip(prey, 2, "fight.unallocated.tip.near"); if (s.ticks % 60 == 0) for (ServerPlayer each : prey) { Say.screen(each, "FOV", 20, random.nextBoolean() ? 1 : -1); Say.screen(each, "SENSITIVITY", 20, random.nextBoolean() ? 1 : -1); } }
-        if (s.ticks > 300) tip(prey, 4, "fight.unallocated.tip.kill");
-        if (s.captures > 0) tip(prey, 8, "fight.unallocated.tip.tower");
+        if (s.fight == Fight.PUPPETS) tip(prey, 4, "fight.unallocated.tip.threads");
+        if (s.fight == Fight.BLIND) tip(prey, 8, "fight.unallocated.tip.tower");
         // It talks while it hunts, worse every time.
         if (s.ticks % 360 == 200) speak(prey, Say.RED, "fight.unallocated.says." + Math.min(3, said++));
     }
@@ -187,11 +192,11 @@ final class Showdown {
         told |= bit; for (ServerPlayer p : prey) Say.line(p, key, Say.YELLOW);
     }
     private void capture(ServerPlayer p) {
-        s.captures++; rest = 160 + 40 * s.captures; lashes.clear(); if (s.fight == Fight.HELD) s.countdown += EACH_CAPTURE;
+        s.captures++; rest = 160 + 40 * s.captures; lashes.clear();
         Say.scare(p); Say.cover(p, 0x300000, 1, 16, 16);
         BlockPos plaza = s.place("plaza"); double a = random.nextDouble() * Math.PI * 2;
         s.x = plaza.getX() + Math.cos(a) * 27; s.z = plaza.getZ() + Math.sin(a) * 27; s.y = floor(); toSquare(p); body();
-        Say.line(p, s.fight == Fight.HELD ? "fight.unallocated.captured.time" : "fight.unallocated.captured", Say.RED);
+        Say.line(p, "fight.unallocated.captured", Say.RED);
     }
     /** The world comes down around the square, never in it, and never the two towers. */
     private void crumble() {
@@ -208,115 +213,23 @@ final class Showdown {
         }
     }
 
-    private void held(List<ServerPlayer> prey) {
-        s.held++; body();
-        if (s.held % 70 == 0) Say.sound(world(), BlockPos.containing(s.x, s.y + 4, s.z), UnallocatedContent.RECLAIMER_BREATH, 2.5F, 0.6F);
+    // ------------------------------------------------------------------ the silence
+    /** It is off and the watchman gropes for it. The three real ones write for the first time, one after another, and then there is one thing to decide. */
+    private void silence(List<ServerPlayer> prey) {
+        body(); String[] friends = {"Noor", "Kai", "Zuri"};
+        for (int i = 0; i < 3; i++) if (s.ticks == 60 + i * 90) for (ServerPlayer p : prey) p.sendSystemMessage(Component.literal("<" + friends[i] + "> ").append(Component.translatable("fight.unallocated.real." + i)).withColor(0xFFFFFF));
+        if (s.ticks == 330) prey.forEach(this::choices);
         if (s.ticks > NOTICE) s.countdown--;
-        HoldClock clock = holding(); int left = clock.forGood();
-        if (clock.again() == 80) Say.sound(world(), BlockPos.containing(s.x, s.y + 6, s.z), UnallocatedContent.RECLAIMER_ROAR, 3, 0.5F);
-        if (left <= 20 * 20 && left % 20 == 0) for (ServerPlayer p : prey) p.level().playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_HAT.value(), net.minecraft.sounds.SoundSource.MASTER, 1, 0.8F);
-        if (left <= 0) { closeBar(); enter(Fight.CONSUMED); return; }
-        if (clock.again() == 0) {
-            s.awake = true; rest = 50; nextLash = 120;
-            for (ServerPlayer p : prey) { Say.title(p, Component.translatable("fight.unallocated.woke").withColor(Say.RED), Component.empty(), 60); Say.line(p, "fight.unallocated.sig.wake", Say.RED, Console.PID); Say.line(p, "fight.unallocated.woke.under", Say.RED); AudioSounds.play(p, "threads", p.position()); }
-        }
-        showBar(prey);
-    }
-    private HoldClock holding() { return new HoldClock(s.countdown, s.held, s.stops <= 1 ? FIRST_SLEEP : SLEEP, NOTICE - s.ticks); }
-    /** The bar empties when the time to type is over, and its text gives that moment first. */
-    private void showBar(List<ServerPlayer> prey) {
+        HoldClock left = new HoldClock(s.countdown, NOTICE - s.ticks, s.wakes == 0 ? COUNTDOWN : SHORTER);
         if (bar == null) bar = new ServerBossEvent(java.util.UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
         for (ServerPlayer p : prey) bar.addPlayer(p);
-        HoldClock clock = holding(); int left = HoldClock.seconds(clock.forGood());
-        if (s.awake) {
-            bar.setName(Component.translatable("fight.unallocated.paused", left)); bar.setColor(BossEvent.BossBarColor.PURPLE);
-            bar.setProgress(Math.clamp(s.countdown / (float) (COUNTDOWN + s.captures * EACH_CAPTURE), 0, 1)); return;
-        }
-        boolean last = clock.again() < 0; bar.setProgress(clock.share()); bar.setColor(last ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.YELLOW);
-        bar.setName(last ? Component.translatable("fight.unallocated.left", left) : Component.translatable("fight.unallocated.again", HoldClock.seconds(clock.again()), left));
+        bar.setProgress(left.share()); bar.setColor(left.seconds() <= 20 ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.YELLOW); bar.setName(Component.translatable("fight.unallocated.left", left.seconds()));
+        if (left.ticks() <= 20 * 20 && left.ticks() % 20 == 0) for (ServerPlayer p : prey) p.level().playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_HAT.value(), net.minecraft.sounds.SoundSource.MASTER, 1, 0.8F);
+        if (left.ticks() > 0) return;
+        if (s.wakes++ > 0) { enter(Fight.CONSUMED); return; }
+        enter(Fight.BLIND); rest = 60; for (ServerPlayer p : prey) { Say.line(p, "shell.unallocated.watchman.wakes", Say.RED); Say.line(p, "fight.unallocated.woke", Say.RED); AudioSounds.play(p, "threads", p.position()); }
     }
     void closeBar() { if (bar != null) bar.removeAllPlayers(); bar = null; }
     void leave(ServerPlayer p) { if (bar != null) bar.removePlayer(p); }
-
-    // ------------------------------------------------------------------ the three endings
-    private static void speak(List<ServerPlayer> players, int color, String key) { for (ServerPlayer p : players) p.sendSystemMessage(Component.literal("<Reclaimer> ").append(Component.translatable(key)).withColor(color)); }
-    private static final int[] FREED = {40, 120, 200, 280}, AFTER = {620, 680};
-    private void complete(List<ServerPlayer> players) {
-        int t = s.ticks;
-        if (t == 1) kneelBeforeThem(players);
-        // The three it took step out of it, one with each thing it says, and stand in front of you.
-        if (t < 405 && t >= FREED[0] && !players.isEmpty()) route.bodies.stand(world(), players.getFirst(), Math.min(3, 1 + (t - FREED[0]) / 60));
-        for (int i = 0; i < FREED.length; i++) if (t == FREED[i]) speak(players, Say.WHITE, "scene.unallocated.complete." + i);
-        for (int i = 0; i < AFTER.length; i++) if (t == AFTER[i]) speak(players, 0xFFFFFF, "scene.unallocated.after." + i);
-        if (t == 1) for (ServerPlayer p : players) { AudioSounds.stop(p); p.level().playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, net.minecraft.sounds.SoundSource.MASTER, 1, 1); }
-        if (t < 400) {
-            // It kneels into the ground and comes apart into its own threads, while the others go out one by one.
-            if (t > 40) s.y -= 0.025; route.bodies.giant(world(), s.x, s.y, s.z, SIZE).setDeltaMovement(Vec3.ZERO); route.bodies.turnGiant(route.bodies.giant().getYRot(), Math.min(60, t * 0.3F));
-            if (t % 4 == 0) world().sendParticles(new DustParticleOptions(t > 260 ? 0xE8E8E8 : 0x8A1020, 2), s.x, s.y + 5, s.z, 40, 2.5, 5, 2.5, 0.02);
-            if (t % 50 == 0) { Say.sound(world(), BlockPos.containing(s.x, s.y + 4, s.z), UnallocatedContent.THREAD_SNAP, 2, 1.6F); var threads = world().getEntities(UnallocatedContent.THREAD_ENTITY, e -> true); for (int i = 0; i < threads.size() / 2; i++) threads.get(i).discard(); }
-        }
-        if (t == 370) for (ServerPlayer p : players) Say.cover(p, 0xFFFFFF, 30, 40, 60);
-        if (t == 405) {
-            route.bodies.clear(); Bodies.clearThreads(world()); BlockPos spawn = s.place("spawn"); var server = world().getServer();
-            server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "time set 23200");
-            for (ServerPlayer p : players) { route.wake(p); Say.move(p, server.overworld(), spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, -90, 0); }
-        }
-        if (t == 430) for (ServerPlayer p : players) {
-            p.level().playSound(null, p.blockPosition(), SoundEvents.MUSIC_DISC_CAT.value(), net.minecraft.sounds.SoundSource.RECORDS, 4, 1);
-            Say.title(p, Component.translatable("scene.unallocated.dawn"), Component.empty(), 50);
-        }
-        // Your friends go one by one.
-        leave(players, t, 470, 45);
-        if (t == 780) route.finish(players, "COMPLETE");
-    }
-    private static void leave(List<ServerPlayer> players, int t, int from, int apart) {
-        String[] friends = {"Kai", "Zuri", "Noor"};
-        for (int i = 0; i < friends.length; i++) if (t == from + i * apart) for (ServerPlayer p : players) {
-            FakeRoster.remove(p, friends[i]); p.sendSystemMessage(Component.translatable("multiplayer.player.left", friends[i]).withColor(Say.YELLOW));
-        }
-    }
-    /** Wherever it was stopped, the end happens in the middle of the square and in front of the eyes. */
-    private void kneelBeforeThem(List<ServerPlayer> players) {
-        BlockPos plaza = s.place("plaza");
-        s.x = plaza.getX() + 0.5; s.z = plaza.getZ() + 0.5; s.y = Bodies.ground(world(), s.x, s.z, plaza.getY() + 1);
-        // From the road in, where nothing stands between: the stall and the bed are to one side.
-        double west = plaza.getX() - 12.5; int beside = 0;
-        for (ServerPlayer p : players) { double z = s.z + 1.5 * (beside++); Say.move(p, world(), west, Bodies.ground(world(), west, z, plaza.getY() + 1), z, -90, -12); }
-        var giant = route.bodies.giant(world(), s.x, s.y, s.z, SIZE); if (!players.isEmpty()) Bodies.face(giant, players.getFirst());
-        route.bodies.clearFaces();
-    }
-    private void poison(List<ServerPlayer> players) {
-        int t = s.ticks;
-        if (t == 1) for (ServerPlayer p : players) { AudioSounds.stop(p); Say.screen(p, "GAMMA", 50, 1); }
-        if (t == 36) for (ServerPlayer p : players) Say.cover(p, 0xFFFFFF, 30, 40, 40);
-        if (t == 70) {
-            route.bodies.clear(); Bodies.clearThreads(world());
-            for (int x = -10; x <= 10; x++) for (int y = 199; y <= 215; y++) for (int z = -10; z <= 10; z++) {
-                boolean rim = Math.abs(x) == 10 || Math.abs(z) == 10 || y == 199 || y == 215;
-                world().setBlock(new BlockPos(x, y, z), (!rim ? Blocks.AIR : y == 215 ? Blocks.SEA_LANTERN : Blocks.CONCRETE.pick(DyeColor.WHITE)).defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            }
-            s.x = 0.5; s.y = 200; s.z = -1.5;
-            for (ServerPlayer p : players) { route.wake(p); p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 2400, 0, true, false)); Say.move(p, world(), 0.5, 200, 8.5, 180, 0); }
-        }
-        if (t >= 70) {
-            // Lucid enough to look for itself, too broken to find anything.
-            var giant = route.bodies.giant(world(), s.x + random.nextGaussian() * 0.12, 200, s.z + random.nextGaussian() * 0.12, 2.2);
-            if (t % 3 == 0) route.bodies.turnGiant(random.nextInt(360) - 180, random.nextInt(120) - 60);
-            if (t % 9 == 0) world().sendParticles(new DustParticleOptions(0x8A1020, 1.5F), giant.getX(), 203, giant.getZ(), 20, 1.5, 2, 1.5, 0.05);
-            if (t % 13 == 0) Say.sound(world(), giant.blockPosition(), random.nextBoolean() ? UnallocatedContent.RECLAIMER_CLICK : UnallocatedContent.RECLAIMER_WHISPER, 1.6F, 0.5F + random.nextFloat());
-        }
-        for (int i = 0; i < 5; i++) if (t == 130 + i * 55) for (ServerPlayer p : players) Say.line(p, "scene.unallocated.poison.log." + i, Say.GREY);
-        // With nobody left that it can measure, it has no use for them: they are seen leaving, as in the other ending.
-        leave(players, t, 385, 22);
-        for (int i = 0; i < 3; i++) if (t == 470 + i * 90) speak(players, Say.RED, "scene.unallocated.poison." + i);
-        if (t == 760) for (ServerPlayer p : players) Say.cover(p, 0xFFFFFF, 40, 40, 1);
-        if (t == 800) route.finish(players, "POISON");
-    }
-    private void consumed(List<ServerPlayer> players) {
-        int t = s.ticks; ServerPlayer p = players.stream().filter(q -> q.level() == world()).findFirst().orElse(null); if (p == null) return;
-        if (t == 1) { s.x = p.getX(); s.z = p.getZ(); s.y = p.getY() + 16; Say.line(p, "fight.unallocated.sig.restart", Say.RED); }
-        s.x += (p.getX() - s.x) * 0.3; s.z += (p.getZ() - s.z) * 0.3; s.y = Math.max(p.getY() + 1, s.y - 0.6); body();
-        if (t == 24) for (ServerPlayer each : players) { Say.scare(each); Say.cover(each, 0x300000, 2, 80, 10); }
-        if (t == 70) route.finish(players, "CONSUMED");
-    }
+    static void speak(List<ServerPlayer> players, int color, String key, Object... args) { for (ServerPlayer p : players) p.sendSystemMessage(Component.literal("<Reclaimer> ").append(Component.translatable(key, args)).withColor(color)); }
 }

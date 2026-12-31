@@ -447,7 +447,7 @@ def audio_evidence():
     return required
 
 
-ENDINGS = ('COMPLETE', 'POISON', 'CONSUMED')
+ENDINGS = ('COMPLETE', 'KILLED', 'POISON', 'CONSUMED')
 
 
 def client_phases():

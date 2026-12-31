@@ -409,7 +409,7 @@ class WatchdogTest(unittest.TestCase):
     def test_route_phase_requires_all_three_endings(self):
         phases = client_phases()
         self.assertEqual(list(phases), ['first', 'restart', 'route'])
-        for ending in ('COMPLETE', 'POISON', 'CONSUMED'):
+        for ending in ('COMPLETE', 'KILLED', 'POISON', 'CONSUMED'):
             self.assertIn(f'UNALLOCATED route: ending {ending} reached', phases['route']['evidence'])
             self.assertTrue(any(name.startswith('route-' + ending.lower()) for name in phases['route']['screenshots']))
 

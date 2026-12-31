@@ -21,6 +21,10 @@ public final class Books {
     public static ItemStack kai() { return book("Kai", "Kai", "book.unallocated.kai.", 3); }
     public static ItemStack home() { return book("Casa", "Noor", "book.unallocated.home.", 1); }
     public static ItemStack zuri() { return book("Zuri", "Zuri", "book.unallocated.zuri.", 2); }
+    /** Noor's page, where they died; how the programs work, by Zuri; and the last Noor wrote. */
+    static ItemStack page() { return book("Noor I", "Noor", "book.unallocated.page.", 3); }
+    static ItemStack programs() { return book("Zuri II", "Zuri", "book.unallocated.programs.", 7); }
+    static ItemStack last() { return book("Noor II", "Noor", "book.unallocated.last.", 6); }
     public static ItemStack watch() { return book("Torre", "Kai", "book.unallocated.watch.", 2); }
     /** Marks what lies on a table to be picked up; the second tag says which of the things in {@link #onTable} it is. */
     public static final String TABLE_TAG = "unallocated.table", TABLE_ID = "unallocated.table.";

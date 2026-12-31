@@ -37,9 +37,9 @@ final class RouteSmokeTest {
 
     static void run(ClientGameTestContext context) {
         look(context);
-        for (String ending : System.getProperty("unallocated.route.endings", "COMPLETE,POISON,CONSUMED").split(",")) {
+        for (String ending : System.getProperty("unallocated.route.endings", "COMPLETE,KILLED,POISON,CONSUMED").split(",")) {
             prefix = "route-" + ending.toLowerCase(java.util.Locale.ROOT); shot = 0; start(context);
-            switch (ending) { case "COMPLETE" -> freed(context); case "POISON" -> poisoned(context); default -> late(context); }
+            switch (ending) { case "COMPLETE" -> freed(context); case "KILLED" -> killed(context); case "POISON" -> poisoned(context); default -> late(context); }
             context.waitFor(client -> client.gui.screen() instanceof EndingScreen, 1600); context.waitTicks(80); shot(context, "text");
             EndingSmoke.returnToTitle(context); context.waitForScreen(TitleScreen.class);
             LOG.info("UNALLOCATED route: ending {} reached", ending);
@@ -47,68 +47,85 @@ final class RouteSmokeTest {
     }
 
     // ------------------------------------------------------------------ the three walks
-    /** Is interrupted at every step, breaks what it can, types nonsense, and ends by helping it. */
+    /** The whole story, interrupted at every step, breaking what it can and typing nonsense, and ends by letting it finish. */
     private static void freed(ClientGameTestContext context) {
         goal(context, "road"); shot(context, "arrival"); reload(context, "road");
         cmd(context, "tp @p 0 95 400"); context.waitTicks(400); goal(context, "road"); // lost in the woods, brought back
-        unbreakable(context);
-        yourName(context);
+        unbreakable(context); yourName(context);
         cmd(context, "tp @p 14.5 94 800.5"); goal(context, "diary"); reload(context, "diary");
-        readDiary(context); shot(context, "diary"); context.getInput().pressKey(InputConstants.KEY_ESCAPE); goal(context, "mine"); figure(context); reload(context, "mine"); stuck(context, "mine"); shot(context, "asked-for-help");
+        readDiary(context); shot(context, "diary"); context.getInput().pressKey(InputConstants.KEY_ESCAPE); goal(context, "mine"); figure(context); reload(context, "mine"); stuck(context, "mine");
         descend(context, true); goal(context, "out"); reload(context, "out");
-        cmd(context, "tp @p 57 102.5 814.5 90 0"); goal(context, "who"); shot(context, "corrupted"); reload(context, "who"); abyss(context, "who"); abyss(context, "who"); stuck(context, "who");
+        cmd(context, "tp @p 57 102.5 814.5 90 0"); goal(context, "who"); shot(context, "copy"); reload(context, "who"); abyss(context, "who"); stuck(context, "who");
         cmd(context, "tp @p 28 95 815 90 0"); context.waitTicks(140); shot(context, "kai"); goal(context, "who");
-        cmd(context, "tp @p 41.5 95 803.5 90 0"); context.waitTicks(160); shot(context, "noor"); goal(context, "who");
         approach(context); stay(context, true); goal(context, "files"); context.waitTicks(40); shot(context, "dead");
-        for (String nonsense : new String[] {"hola", "que hago", "kill 7331", "cat nada.txt", "/help", "cat", "????", "82"}) type(context, nonsense);
+        for (String nonsense : new String[] {"hola", "ps", "kill 7331", "limite 3", "cat nada.txt", "/help", "cat", "????", "137"}) type(context, nonsense);
         goal(context, "files"); chatShot(context, "console"); reload(context, "files"); abyss(context, "files");
-        type(context, "1"); shot(context, "ficha"); type(context, "cat 2"); chatShot(context, "orders"); type(context, "leer registro"); chatShot(context, "records"); goal(context, "files");
-        type(context, "noor"); goal(context, "process"); chatShot(context, "noor"); reload(context, "process");
-        type(context, "ps"); goal(context, "stop"); chatShot(context, "comes");
-        context.waitTicks(100); shot(context, "faces"); reload(context, "stop"); abyss(context, "stop"); stuck(context, "stop"); type(context, "kill 1104"); goal(context, "stop"); context.waitTicks(60);
-        halt(context, "kill 7331"); shot(context, "held"); type(context, "set success_threshold 9"); goal(context, "decide"); type(context, "100"); goal(context, "decide"); chatShot(context, "wrong-amount"); type(context, "1"); chatShot(context, "which-order"); goal(context, "decide"); reload(context, "decide");
-        // The first stop is short: the watchdog turns it on again and it has to be stopped once more.
-        context.waitFor(client -> RouteClient.goal().equals("route.unallocated.stop"), 1200); halt(context, "kill 7331"); if (number(context, "stops=") < 2) throw new AssertionError("It never woke up: " + report(context));
-        type(context, "82"); context.waitTicks(160); shot(context, "kneels"); context.waitTicks(360); shot(context, "leaving");
+        type(context, "cat registro.log"); chatShot(context, "log"); type(context, "leer ordenes"); chatShot(context, "orders"); goal(context, "files"); type(context, "leeme"); chatShot(context, "readme");
+        goal(context, "noticed"); chatShot(context, "noticed"); reload(context, "noticed"); type(context, "help"); context.waitTicks(20); shot(context, "found");
+        dies(context); shot(context, "death-by-it"); only(context, false); back(context);
+        // The town again: another way down, straight into the copy, connected.
+        goal(context, "gallery"); shot(context, "town-2"); reload(context, "gallery"); drop(context, "programs"); shot(context, "copy-2"); reload(context, "programs"); abyss(context, "programs"); stuck(context, "programs");
+        type(context, "help"); chatShot(context, "help-new"); type(context, "ps"); chatShot(context, "ps"); type(context, "cat zuri.rec"); chatShot(context, "tape");
+        type(context, "kill 101"); type(context, "kill 104"); type(context, "kill 9"); type(context, "kill 103"); chatShot(context, "off"); type(context, "limite 5"); goal(context, "programs");
+        type(context, "kill 7331"); goal(context, "options"); chatShot(context, "options"); reload(context, "options"); type(context, "limite 50"); dies(context); only(context, false); back(context);
+        goal(context, "cabin"); shot(context, "town-3"); reload(context, "cabin"); drop(context, "talk"); context.waitTicks(30); shot(context, "talk"); reload(context, "talk");
+        for (String word : new String[] {"quien eres", "kill 7331", "donde esta kai", "por que", "sufres?"}) type(context, word); context.waitTicks(100); type(context, "mucho"); chatShot(context, "asked");
+        goal(context, "measure"); shot(context, "measure"); reload(context, "measure"); dodge(context); goal(context, "puppets"); reload(context, "puppets"); abyss(context, "puppets"); shot(context, "puppets");
+        type(context, "kill 7331"); goal(context, "puppets"); cut(context, 5); goal(context, "blind"); reload(context, "blind"); halt(context); shot(context, "silence"); reload(context, "silence"); stuck(context, "silence");
+        for (String wrong : new String[] {"hola", "137", "limite 84", "limite", "medir kai", "kill 101"}) type(context, wrong); goal(context, "silence"); chatShot(context, "refused"); type(context, "límite 83");
+        context.waitTicks(130); shot(context, "finishes"); context.waitTicks(400); shot(context, "leaving");
     }
-    /** Comes back to life first, tries the console before reading, goes back, and ends by condemning it. */
+    /** Refuses the button first, goes back to life with the key, and later switches the watchman off as well. */
+    private static void killed(ClientGameTestContext context) {
+        goal(context, "road"); descend(context, false); cmd(context, "tp @p 57 102.5 814.5 90 0"); goal(context, "who"); approach(context); dies(context); only(context, true); back(context);
+        goal(context, "mine"); shot(context, "alive-again"); type(context, "help"); goal(context, "mine"); drop(context, "out"); cmd(context, "tp @p 57 102.5 814.5 90 0"); goal(context, "who"); approach(context); stay(context, false); goal(context, "files");
+        type(context, "cat ordenes.txt"); context.getInput().pressKey(InputConstants.KEY_R); context.waitTicks(10); context.clickScreenButton("death.unallocated.consent"); goal(context, "mine");
+        go(context, "blind"); goal(context, "blind"); halt(context); type(context, "kill 7332"); context.waitTicks(70); shot(context, "cut-off"); context.waitTicks(460); shot(context, "still-digging");
+    }
+    /** Does nothing at all where something is expected: nobody is left standing in a scene that does not move. */
     private static void poisoned(ClientGameTestContext context) {
-        goal(context, "road"); descend(context, false); cmd(context, "tp @p 57 102.5 814.5 90 0"); approach(context); back(context); goal(context, "return"); shot(context, "alive-again"); reload(context, "return");
-        type(context, "cat 1"); goal(context, "return");
-        sleep(context); stay(context, true); goal(context, "files");
-        type(context, "ps"); type(context, "kill 7331"); goal(context, "files"); if (!report(context).startsWith("fight=NONE")) throw new AssertionError("It came before anything was read: " + report(context));
-        for (String file : new String[] {"1", "2", "3", "4"}) type(context, file);
-        goal(context, "process");
-        // Back to life with the key and once more to the console: nothing already read is lost.
-        context.getInput().pressKey(InputConstants.KEY_R); context.waitTicks(10); context.clickScreenButton("death.unallocated.consent"); goal(context, "return");
-        sleep(context); stay(context, false);
-        goal(context, "process"); type(context, "ps"); goal(context, "stop"); halt(context, "kill reclaim");
-        // Turning it off again is not writing its name; the name ps shows is.
-        type(context, "kill reclaimer"); goal(context, "decide"); type(context, "reclaim"); context.waitTicks(230); shot(context, "white-room"); context.waitTicks(420); shot(context, "searching");
+        go(context, "console"); goal(context, "files"); for (String file : new String[] {"leeme.txt", "ordenes.txt", "registro.log"}) type(context, "cat " + file);
+        goal(context, "noticed"); dies(context); back(context); goal(context, "gallery");
+        go(context, "copy2"); goal(context, "programs"); type(context, "kill reclaimer"); goal(context, "options"); dies(context); back(context); goal(context, "cabin");
+        go(context, "talk"); goal(context, "talk"); context.waitFor(client -> RouteClient.goal().equals("route.unallocated.measure"), 2600);
+        go(context, "silence"); goal(context, "silence"); type(context, "medir reclaimer"); context.waitTicks(230); shot(context, "white-room"); context.waitTicks(420); shot(context, "measures-itself");
     }
-    /** Cuts threads until it comes by itself, never moves and never decides: only the countdown can end it. */
+    /** Stands still in the fight and never decides: the first time costs a stage, the second is the end. */
     private static void late(ClientGameTestContext context) {
-        descend(context, false); cmd(context, "tp @p 57 102.5 814.5 90 0"); approach(context); stay(context, false);
-        for (String file : new String[] {"1", "2", "3", "4"}) type(context, file);
-        for (int cut = 0; cut < 3; cut++) { onServer(context, server -> { Route.cut(server.getPlayerList().getPlayers().getFirst()); return null; }); context.waitTicks(30); }
-        context.waitTicks(560); if (report(context).startsWith("fight=NONE")) throw new AssertionError("Bothered this much it never came: " + report(context));
-        type(context, "ps"); goal(context, "stop"); context.waitTicks(900); goal(context, "stop"); shot(context, "caught");
-        if (number(context, "captures=") < 1) throw new AssertionError("Standing still was never punished: " + report(context));
-        halt(context, "kill 7331"); context.waitTicks(420); shot(context, "countdown");
-        int left = number(context, "countdown="); context.waitTicks(30); if (number(context, "countdown=") >= left) throw new AssertionError("The countdown does not run");
-        onServer(context, server -> { set(server, "countdown", 260); return null; }); context.waitTicks(200); shot(context, "last-seconds");
+        go(context, "measure"); goal(context, "measure"); context.waitTicks(900); shot(context, "caught"); if (number(context, "captures=") < 1) throw new AssertionError("Standing still was never punished: " + report(context));
+        go(context, "silence"); goal(context, "silence"); context.waitTicks(420); shot(context, "countdown"); int left = number(context, "countdown="); context.waitTicks(30); if (number(context, "countdown=") >= left) throw new AssertionError("The countdown does not run");
+        onServer(context, server -> { set(server, "countdown", 100); return null; }); goal(context, "blind"); halt(context); chatShot(context, "last-time"); context.waitTicks(420);
+        onServer(context, server -> { set(server, "countdown", 200); return null; }); context.waitTicks(150); shot(context, "last-seconds");
     }
 
     // ------------------------------------------------------------------ pieces of a walk
     /** Types it again and again, as someone who does not run would: a capture leaves it far away, and then it works. */
-    private static void halt(ClientGameTestContext context, String command) {
+    private static void halt(ClientGameTestContext context) {
         for (int i = 0; i < 40; i++) {
-            type(context, command); context.waitTicks(20);
-            if (context.computeOnClient(client -> RouteClient.goal()).equals("route.unallocated.decide")) return;
+            type(context, "kill 7331"); context.waitTicks(20);
+            if (context.computeOnClient(client -> RouteClient.goal()).equals("route.unallocated.silence")) return;
             context.waitTicks(20);
         }
         throw new AssertionError("It could not be stopped: " + report(context));
     }
+    /** From one side of the square to the other, so that every blow lands where the player was. */
+    private static void dodge(ClientGameTestContext context) {
+        for (int i = 0; i < 80; i++) {
+            if (!context.computeOnClient(client -> RouteClient.goal()).equals("route.unallocated.measure")) return;
+            double a = i * 2.4; cmd(context, String.format(java.util.Locale.ROOT, "execute as @p at @s run tp @s %.1f ~ %.1f", place(context, "plaza").getX() + Math.cos(a) * 15, place(context, "plaza").getZ() + Math.sin(a) * 15)); context.waitTicks(20);
+        }
+        throw new AssertionError("The first stage never ended: " + report(context));
+    }
+    private static void cut(ClientGameTestContext context, int times) { for (int i = 0; i < times; i++) { onServer(context, server -> { Route.cut(server.getPlayerList().getPlayers().getFirst()); return null; }); context.waitTicks(25); } }
+    private static void go(ClientGameTestContext context, String beat) { if (!onServer(context, server -> Route.go(server.getPlayerList().getPlayers().getFirst(), beat))) throw new AssertionError("No beat " + beat); context.waitTicks(30); }
+    /** Back in the gallery on a later visit: the floor that broke lets them through at once. */
+    private static void drop(ClientGameTestContext context, String goal) { cmd(context, "tp @p 150.5 70 866.5 -90 0"); fallen(context); goal(context, goal); }
+    /** Whether this death screen offers the button too many. */
+    private static void only(ClientGameTestContext context, boolean odd) {
+        boolean there = context.computeOnClient(client -> client.gui.screen().children().stream().anyMatch(w -> w instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents c && c.getKey().equals("death.unallocated.glitch")));
+        if (there != odd) throw new AssertionError("The button too many: " + there + ", expected " + odd);
+    }
+    private static net.minecraft.core.BlockPos place(ClientGameTestContext context, String name) { return onServer(context, server -> (net.minecraft.core.BlockPos) ((java.util.Map<?, ?>) get(server, "places")).get(name)); }
     private static void start(ClientGameTestContext context) {
         context.clickScreenButton("menu.unallocated.play"); context.waitTicks(5);
         if (context.computeOnClient(client -> client.gui.screen() instanceof ConfirmScreen)) context.clickScreenButton("menu.unallocated.continue.new");
@@ -127,10 +144,6 @@ final class RouteSmokeTest {
         goal(context, "out"); if (!loop) return; shot(context, "landed");
     }
     private static void fallen(ClientGameTestContext context) { context.waitFor(client -> client.level != null && client.level.dimension().identifier().getPath().equals("pocket"), 600); }
-    private static void fallAgain(ClientGameTestContext context) {
-        String hole = onServer(context, server -> { var at = (net.minecraft.core.BlockPos) get(server, "hole"); return at.getX() + ".5 71 " + at.getZ() + ".5"; });
-        cmd(context, "tp @p " + hole); fallen(context); dies(context);
-    }
     /** Comes near the one in the road: it turns, it comes, and it kills. */
     private static void approach(ClientGameTestContext context) {
         cmd(context, "tp @p 7 94 800.5 90 0"); context.waitTicks(10); shot(context, "double"); cmd(context, "tp @p 5 94 800.5 90 0"); context.waitTicks(30); shot(context, "comes-for-you");
@@ -204,15 +217,6 @@ final class RouteSmokeTest {
         cmd(context, "item replace entity @p weapon.mainhand with minecraft:candle 2"); context.waitTicks(30); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT); context.waitTicks(20);
         shot(context, "candle");
         if (!context.computeOnClient(client -> client.level.getBlockState(client.player.blockPosition()).getBlock() == net.minecraft.world.level.block.Blocks.CANDLE)) throw new AssertionError("The candle was not put down");
-    }
-    /** A slow machine shows the house late: click only once the bed is really in front. */
-    private static void sleep(ClientGameTestContext context) {
-        cmd(context, "tp @p 30.5 93.1 802.4 0 40"); context.waitTicks(20); goal(context, "return.near");
-        try { context.waitFor(client -> client.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && client.level.getBlockState(hit.getBlockPos()).getBlock() instanceof net.minecraft.world.level.block.BedBlock, 400); }
-        catch (AssertionError failure) {
-            shot(context, "no-bed"); throw new AssertionError("No bed in front: player " + context.computeOnClient(client -> client.player.position() + " aims " + (client.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit ? hit.getBlockPos() + " " + client.level.getBlockState(hit.getBlockPos()) : String.valueOf(client.hitResult))), failure);
-        }
-        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
     }
     /** Falling out of the world gives the player back with the same goal. */
     private static void abyss(ClientGameTestContext context, String goal) {

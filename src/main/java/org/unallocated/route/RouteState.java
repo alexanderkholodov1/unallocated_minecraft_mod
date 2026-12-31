@@ -21,23 +21,30 @@ import org.unallocated.content.UnallocatedContent;
 public final class RouteState extends SavedData {
     static final SavedDataType<RouteState> TYPE = new SavedDataType<>(UnallocatedContent.id("route"), RouteState::new,
         CompoundTag.CODEC.xmap(RouteState::read, RouteState::write), DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
-    /** NONE until it comes down; HELD while it is stopped; the last three play an ending. */
-    enum Fight { NONE, LANDING, HUNT, HELD, COMPLETE, POISON, CONSUMED }
-    /** What the group has read in its files. */
-    static final String FICHA = "ficha", ORDERS = "orders", LOG = "log", NOOR = "noor", PID = "pid", STOP = "stop";
+    /** The third visit, in order; the last four play an ending. */
+    enum Fight { NONE, TALK, MEASURE, PUPPETS, BLIND, SILENCE, COMPLETE, KILLED, POISON, CONSUMED }
+    /** What has been read or found out. NOTICED: it knows that somebody is reading. OPTIONS: what can be ordered while it is off. */
+    static final String README = "readme", ORDERS = "orders", LOG = "log", NOTICED = "noticed", TAPE = "tape", PID = "pid", OPTIONS = "options";
 
     final Map<String, BlockPos> places = new LinkedHashMap<>();
     final Set<String> known = new LinkedHashSet<>();
     final Map<UUID, Traveler> travelers = new HashMap<>();
     Fight fight = Fight.NONE;
-    /** Ticks in the present fight state; captures so far; ticks left before it wakes for good; ticks since it last stopped; times stopped. */
-    int ticks, captures, countdown, held, stops;
-    /** How often something was done that it notices: a file read, a thread cut. */
-    int suspicion;
-    boolean awake;
+    /** Which visit to the copy this is, or, in the town, which one comes next: 1 what it is, 2 how it works, 3 the end. */
+    int visit = 1;
+    /** The visit the town has already answered to, so that it is told once. */
+    int told = 1;
+    /** Programs switched off, by number. */
+    final Set<Integer> off = new java.util.TreeSet<>();
+    /** Ticks in the present stage; what the stage counts (words, blows, cuts); captures; ticks left to choose; times it was switched back on. */
+    int ticks, count, captures, countdown, wakes;
+    /** The limit it was given at the end. */
+    int limit;
     double x, y, z;
     /** Where the mine floor gave way, or null while it holds. */
     BlockPos hole;
+    /** Where Noor's page lies in the copy, or null until somebody has died there. */
+    BlockPos page;
 
     /** One player's own way through the story. */
     static final class Traveler {
@@ -47,7 +54,7 @@ public final class RouteState extends SavedData {
         BlockPos grave, safe;
         // Not saved: what is happening to this player right now.
         final Map<String, Integer> echoes = new HashMap<>();
-        double best = -1e9; int crack = -1, sighted = -9999, welcome, looped, gazed, falling, taken = -1, settle, lost, fallen = -9999, deepest, knock = -9999, level, stalkTicks, steps; boolean fresh = true, early, stalked; org.unallocated.map.Way.Next arrow; String shown = "", spied = ""; boolean rite, seen, told; int miscopied; long miscopyAt;
+        double best = -1e9; boolean caught; int wait, pending; int crack = -1, sighted = -9999, welcome, looped, gazed, falling, taken = -1, settle, lost, fallen = -9999, deepest, knock = -9999, level, stalkTicks, steps; boolean fresh = true, early, stalked; org.unallocated.map.Way.Next arrow; String shown = "", spied = ""; boolean rite, seen; int miscopied; long miscopyAt;
     }
 
     static RouteState get(MinecraftServer server) { return server.overworld().getDataStorage().computeIfAbsent(TYPE); }
@@ -66,8 +73,9 @@ public final class RouteState extends SavedData {
         CompoundTag tag = new CompoundTag(), where = new CompoundTag(), people = new CompoundTag();
         places.forEach((name, p) -> put(where, name, p)); tag.put("places", where);
         tag.putString("known", String.join(",", known)); tag.putString("fight", fight.name());
-        tag.putInt("ticks", ticks); tag.putInt("captures", captures); tag.putInt("countdown", countdown); tag.putInt("held", held); tag.putInt("stops", stops); tag.putInt("suspicion", suspicion); tag.putBoolean("awake", awake);
-        tag.putDouble("x", x); tag.putDouble("y", y); tag.putDouble("z", z); put(tag, "hole", hole);
+        tag.putInt("ticks", ticks); tag.putInt("captures", captures); tag.putInt("countdown", countdown); tag.putInt("count", count); tag.putInt("wakes", wakes); tag.putInt("limit", limit); tag.putInt("visit", visit); tag.putInt("told", told);
+        tag.putIntArray("off", off.stream().mapToInt(Integer::intValue).toArray());
+        tag.putDouble("x", x); tag.putDouble("y", y); tag.putDouble("z", z); put(tag, "hole", hole); put(tag, "page", page);
         travelers.forEach((id, t) -> {
             CompoundTag p = new CompoundTag();
             p.putBoolean("diary", t.diary); p.putBoolean("mine", t.mine); p.putBoolean("fell", t.fell); p.putBoolean("out", t.out); p.putBoolean("dead", t.dead);
@@ -82,8 +90,9 @@ public final class RouteState extends SavedData {
         for (String name : where.keySet()) s.places.put(name, pos(where, name));
         for (String fact : tag.getStringOr("known", "").split(",")) if (!fact.isEmpty()) s.known.add(fact);
         s.fight = Fight.valueOf(tag.getStringOr("fight", "NONE")); s.ticks = tag.getIntOr("ticks", 0); s.captures = tag.getIntOr("captures", 0);
-        s.countdown = tag.getIntOr("countdown", 0); s.held = tag.getIntOr("held", 0); s.stops = tag.getIntOr("stops", 0); s.suspicion = tag.getIntOr("suspicion", 0); s.awake = tag.getBooleanOr("awake", false);
-        s.x = tag.getDoubleOr("x", 0); s.y = tag.getDoubleOr("y", 0); s.z = tag.getDoubleOr("z", 0); s.hole = pos(tag, "hole");
+        s.countdown = tag.getIntOr("countdown", 0); s.count = tag.getIntOr("count", 0); s.wakes = tag.getIntOr("wakes", 0); s.limit = tag.getIntOr("limit", 0); s.visit = tag.getIntOr("visit", 1); s.told = tag.getIntOr("told", 1);
+        for (int program : tag.getIntArray("off").orElse(new int[0])) s.off.add(program);
+        s.x = tag.getDoubleOr("x", 0); s.y = tag.getDoubleOr("y", 0); s.z = tag.getDoubleOr("z", 0); s.hole = pos(tag, "hole"); s.page = pos(tag, "page");
         for (String id : people.keySet()) {
             CompoundTag p = people.getCompoundOrEmpty(id); Traveler t = new Traveler();
             t.diary = p.getBooleanOr("diary", false); t.mine = p.getBooleanOr("mine", false); t.fell = p.getBooleanOr("fell", false); t.out = p.getBooleanOr("out", false);

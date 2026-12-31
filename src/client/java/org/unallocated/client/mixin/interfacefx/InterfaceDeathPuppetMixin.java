@@ -34,7 +34,7 @@ abstract class InterfaceDeathPuppetMixin extends Screen {
 
     @Inject(require = 0, method = "init()V", at = @At("TAIL"))
     private void interface$stayDead(CallbackInfo info) {
-        if (!unallocated$session()) return;
+        if (!unallocated$session() || !org.unallocated.client.route.RouteClient.consent()) return;
         unallocated$age = 0;
         unallocated$stay = addRenderableWidget(Button.builder(Component.translatable("death.unallocated.glitch"), button -> {
                 button.active = false;

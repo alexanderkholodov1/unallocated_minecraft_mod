@@ -19,6 +19,9 @@ public final class UnallocatedCommand {
                 try { Route.author(c.getSource().getServer()); return 1; }
                 catch (RuntimeException e) { UnallocatedMod.LOGGER.error("UNALLOCATED map authoring failed", e); c.getSource().sendFailure(Component.literal(String.valueOf(e))); return 0; }
             }))
+            .then(Commands.literal("go").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).then(Commands.argument("beat", com.mojang.brigadier.arguments.StringArgumentType.word())
+                .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(Route.BEATS, b))
+                .executes(c -> Route.go(c.getSource().getPlayerOrException(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "beat")) ? 1 : 0)))
             .then(Commands.literal("status").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(c -> {
                 String report = CoreRuntime.get(c.getSource().getServer()).state().act() + " " + Route.report(c.getSource().getServer());
                 UnallocatedMod.LOGGER.info("UNALLOCATED status {}", report); c.getSource().sendSuccess(() -> Component.literal(report), false); return 1;

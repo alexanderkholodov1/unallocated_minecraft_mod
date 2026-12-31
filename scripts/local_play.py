@@ -5,7 +5,7 @@
 3. gradle runClientSmoke -PcontractSmokePhase=route, once per ending, each in its own .tmp/smoke/client-<ending>
    (see RouteSmokeTest: every step is interrupted by quitting, falling, nonsense and standing still)
 
-Usage: python scripts/local_play.py [--gradle PATH] [--skip-build] [--ending COMPLETE|POISON|CONSUMED]
+Usage: python scripts/local_play.py [--gradle PATH] [--skip-build] [--ending COMPLETE|KILLED|POISON|CONSUMED]
 Needs JAVA_HOME pointing to a Java 25 JDK. Never touches the player's own .minecraft.
 """
 import argparse
@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ENDINGS = ('COMPLETE', 'POISON', 'CONSUMED')
+ENDINGS = ('COMPLETE', 'KILLED', 'POISON', 'CONSUMED')
 RECEIPT = 'schemaVersion=1\ncontractVersion=1\nacceptedAt=2026-11-01T18\\:00\\:00Z\nmethod=TYPED\ntypedText=De acuerdo\n'
 
 

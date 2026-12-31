@@ -180,7 +180,7 @@ tasks.register('runClientSmoke', net.fabricmc.loom.task.prod.ClientProductionRun
     if (providers.gradleProperty('smokeLang').isPresent()) jvmArgs.add("-Dunallocated.smoke.lang=${providers.gradleProperty('smokeLang').get()}")
     if (providers.gradleProperty('smokeScreen').isPresent()) jvmArgs.add("-Dunallocated.smoke.screen=${providers.gradleProperty('smokeScreen').get()}")
     if (providers.gradleProperty('contractSmokePhase').getOrElse('first') == 'route') {
-        jvmArgs.add("-Dunallocated.route.endings=${providers.gradleProperty('routeEndings').getOrElse('COMPLETE,POISON,CONSUMED')}")
+        jvmArgs.add("-Dunallocated.route.endings=${providers.gradleProperty('routeEndings').getOrElse('COMPLETE,KILLED,POISON,CONSUMED')}")
     }
     if (providers.gradleProperty('smokeExpectRejection').getOrElse('false').toBoolean()) {
         // CI verifies Loader's error text; do not leave its Swing error dialog waiting for a click.
