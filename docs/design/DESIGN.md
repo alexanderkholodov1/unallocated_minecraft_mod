@@ -13,6 +13,8 @@ another way it is built that way, and these pages are corrected in the same chan
 **What holds in every version:**
 - The story must stand up as if it had happened: a real program, real servers, people who behave like people.
 - No soft locks, however unlikely the situation.
+- No cuts: the player is one body from beginning to end.
+- Everything in it is done by somebody, for a reason the story gives, and behaves as what it is.
 - What the player must do next follows from something they have just seen or read.
 - It cannot be won on the first visit to the copy. Each return to the town opens something and teaches something.
 - Everything runs locally and was made beforehand: no online service, no language model, no microphone.
