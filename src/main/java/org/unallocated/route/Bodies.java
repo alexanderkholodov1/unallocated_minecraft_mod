@@ -48,14 +48,16 @@ public final class Bodies {
         for (var each : Tape.ALL.entrySet()) {
             String id = each.getKey(); BlockPos at = places.get(id + ".spot"); if (at == null || taken.contains(id)) continue;
             if (!show || !level.hasNearbyAlivePlayer(at.getX(), at.getY(), at.getZ(), 90)) { drop(id); continue; }
-            ArtifactEntity body = tape(level, id, at); boolean gone = broken.getOrDefault(id, 0) > time; tie(body, places);
+            ArtifactEntity body = tape(level, id, at); boolean gone = broken.getOrDefault(id, 0) > time; tie(body);
             if (stare != null && !gone) { body.seen(true); body.act(ArtifactPose.Act.STARE); face(body, stare); continue; }
             play(body, level, at, each.getValue(), gone ? 0 : time, gone);
         }
     }
-    /** Where every thread ends: over the square, out of sight. */
-    static Vec3 sky(Map<String, BlockPos> places) { return Vec3.atCenterOf(places.get("plaza")).add(0, 95, 0); }
-    private static void tie(ArtifactEntity body, Map<String, BlockPos> places) { Vec3 sky = sky(places); body.hand(sky.x, sky.y, sky.z); body.tied(ArtifactEntity.SLACK); }
+    /** A thread hangs straight down out of the sky, wherever it is. */
+    static Vec3 sky(double x, double y, double z) { return new Vec3(x, y + 95, z); }
+    /** Once Reclaimer has come down, what holds them comes out of it: where from, and how far it has come down, from 0 to 1. */
+    @Nullable Vec3 hub; double down;
+    void tie(ArtifactEntity body) { Vec3 end = sky(body.getX(), body.getY(), body.getZ()); if (hub != null) end = end.lerp(hub, down); body.hand(end.x, end.y, end.z); body.tied(ArtifactEntity.SLACK); }
     private ArtifactEntity tape(ServerLevel level, String id, BlockPos at) {
         ArtifactEntity body = tapes.get(id); if (body != null && !body.isRemoved() && body.level() == level) return body;
         body = kept(level, id, at.getX() + 0.5, at.getY(), at.getZ() + 0.5); tapes.put(id, body); return body;
@@ -212,13 +214,18 @@ public final class Bodies {
         for (Watch watch : watches(places)) {
             BlockPos at = places.get(watch.place); if (at == null || off.contains(watch.program) || !at.closerToCenterThan(player.position(), 60)) continue;
             String tag = "unallocated.thread." + watch.place; if (player.entityTags().contains("cut." + watch.place) || near.stream().anyMatch(t -> t.entityTags().contains(tag))) continue;
-            double y = ground(level, at.getX() + 0.5, at.getZ() + 0.5, at.getY()); Vec3 sky = sky(places); var thread = thread(level, watch.shape, at.getX() + 0.5, y, at.getZ() + 0.5, sky); if (thread == null) return;
+            double y = ground(level, at.getX() + 0.5, at.getZ() + 0.5, at.getY()); Vec3 sky = sky(at.getX() + 0.5, y, at.getZ() + 0.5); var thread = thread(level, watch.shape, at.getX() + 0.5, y, at.getZ() + 0.5, sky); if (thread == null) return;
             thread.addTag(tag); thread.addTag("unallocated.program." + watch.program);
         }
     }
     static @Nullable ThreadEntity thread(ServerLevel level, int shape, double x, double y, double z, Vec3 sky) {
         ThreadEntity thread = UnallocatedContent.THREAD_ENTITY.create(level, EntitySpawnReason.TRIGGERED); if (thread == null) return null;
         thread.addTag(TAG); thread.shape(shape); thread.sky(sky.x - x, sky.y - y, sky.z - z); thread.snapTo(x, y, z, 0, 0); level.addFreshEntity(thread); return thread;
+    }
+    /** What she cut lies on the floor of her cabin, for whoever comes to see. */
+    static void scraps(ServerLevel level, BlockPos at) {
+        if (!level.isPositionEntityTicking(at) || !level.getEntities(UnallocatedContent.THREAD_ENTITY, AABB.ofSize(Vec3.atCenterOf(at), 12, 8, 12), e -> true).isEmpty()) return;
+        for (int i = 0; i < 2; i++) thread(level, ThreadEntity.SCRAPS, at.getX() + (i == 0 ? -0.6 : 1.7), at.getY(), at.getZ() + (i == 0 ? 0.3 : 0.9), Vec3.atCenterOf(at));
     }
     /** A program was switched off: its threads come down out of the sky. */
     static void fall(ServerLevel level, int program) {

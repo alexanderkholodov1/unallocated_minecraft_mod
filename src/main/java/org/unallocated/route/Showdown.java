@@ -67,7 +67,8 @@ final class Showdown {
     // ------------------------------------------------------------------ the talk
     /** It waits over the square and does not attack. */
     void begin(ServerPlayer p) {
-        middle(); told = said = answering = rest = 0; asked.clear(); enter(Fight.TALK); route.shears(p);
+        middle(); told = said = answering = rest = 0; asked.clear(); enter(Fight.TALK); Bodies.dropThreads(world()); // it needs them all here now
+        route.shears(p);
         Say.sound(world(), BlockPos.containing(s.x, s.y + 20, s.z), UnallocatedContent.RECLAIMER_ROAR, 6, 0.4F); route.tremble(p);
     }
     private void middle() { BlockPos plaza = s.place("plaza"); s.x = plaza.getX() + 0.5; s.z = plaza.getZ() + 0.5; s.y = Bodies.ground(world(), s.x, s.z, plaza.getY() + 1); }
@@ -76,7 +77,7 @@ final class Showdown {
     /** From the cabin on it is there to be seen, over the square, where all the threads end. */
     void approach(ServerPlayer p) {
         middle(); gather(); yours(p); mode = ReclaimerPose.Mode.HANG; double floor = s.y; s.y = floor + HIGH + Math.sin(route.time * 0.03) * 1.5; body(); s.y = floor;
-        if (Math.hypot(p.getX() - s.x, p.getZ() - s.z) < 15 && Math.abs(p.getY() - floor) < 10 && !Say.busy(p)) begin(p);
+        if (Math.hypot(p.getX() - s.x, p.getZ() - s.z) < 19 && Math.abs(p.getY() - floor) < 10 && !Say.busy(p)) begin(p);
     }
     private static Component reclaimer(String key, Object... args) { return Component.literal("<Reclaimer> ").append(Component.translatable(key, args)).withColor(Say.LEAK); }
     private static void says(List<ServerPlayer> players, String key, Object... args) { for (ServerPlayer p : players) Say.tell(p, reclaimer(key, args), null); }
@@ -197,7 +198,12 @@ final class Showdown {
     private void body() {
         var giant = route.bodies.giant(world(), s.x, s.y, s.z, SIZE, held > 0 || caught != null ? ReclaimerPose.Mode.GRAB : mode); ServerPlayer near = (ServerPlayer) world().getNearestPlayer(giant, 120);
         if (near != null && mode != ReclaimerPose.Mode.SLUMP) Bodies.face(giant, near);
+        // It has them all on its own threads from the moment it comes down for somebody.
+        double high = -ReclaimerPose.trunk(giant.mode()) / 8 * SIZE; hub = hub == 0 ? high : hub + (high - hub) * 0.12; route.bodies.hub = new Vec3(s.x, s.y + hub, s.z); double come = s.fight == Fight.NONE ? 0 : s.fight != Fight.TALK || s.count > 0 ? 1 : Math.min(1, s.ticks / (double) DOWN); route.bodies.down = come * come * (3 - 2 * come);
     }
+    private double hub;
+    /** Out of its hands, while it lifts them to its face. */
+    @Nullable Vec3 grip(ServerPlayer p) { return !p.getUUID().equals(caught) || route.bodies.giant() == null ? null : ReclaimerEntity.world(new Vec3(s.x, s.y, s.z), route.bodies.giant().getYRot(), (float) SIZE, new org.joml.Vector3f(0, ReclaimerPose.FACE_Y - 16, ReclaimerPose.FACE_Z + 10)); }
 
     private void hunt(ServerPlayer p, List<ServerPlayer> prey) {
         double dx = p.getX() - s.x, dz = p.getZ() - s.z, dist = Math.max(0.01, Math.hypot(dx, dz)), plaza = s.place("plaza").getY();
@@ -209,9 +215,10 @@ final class Showdown {
         mode = ReclaimerPose.Mode.WALK; body();
         if (rest == 0 && dist < 5 && !above) { capture(p); return; }
         if (--nextLash <= 0) {
-            tip(prey, 1, "fight.unallocated.tip.red"); Vec3 on = new Vec3(p.getX(), Bodies.ground(world(), p.getX(), p.getZ(), p.getY()), p.getZ()); lashes.add(new Lash(on, clock + ThreadEntity.WARNING)); Bodies.thread(world(), ThreadEntity.LASH, on.x, on.y, on.z, Bodies.sky(s.places)); nextLash = above ? 100 : 150 + 20 * s.captures;
+            tip(prey, 1, "fight.unallocated.tip.red"); Vec3 on = new Vec3(p.getX(), Bodies.ground(world(), p.getX(), p.getZ(), p.getY()), p.getZ()); lashes.add(new Lash(on, clock + ThreadEntity.WARNING)); Bodies.thread(world(), ThreadEntity.LASH, on.x, on.y, on.z, route.bodies.hub); nextLash = above ? 100 : 150 + 20 * s.captures;
              Say.sound(world(), p.blockPosition(), UnallocatedContent.THREAD_VIBRATE, 2, 0.6F);
         }
+        if (!lashes.isEmpty()) for (var lash : world().getEntities(UnallocatedContent.THREAD_ENTITY, e -> e.shape() == ThreadEntity.LASH)) lash.sky(route.bodies.hub.x - lash.getX(), route.bodies.hub.y - lash.getY(), route.bodies.hub.z - lash.getZ());
         for (Iterator<Lash> it = lashes.iterator(); it.hasNext();) {
             Lash l = it.next();
             if (clock < l.when) continue;
@@ -236,7 +243,7 @@ final class Showdown {
         static final int TAKE = 0, CARRY = 1, SWOOP = 2, HANG = 3, DOWN = 4, UP = 5;
         final String id; final ArtifactEntity body; final int hand; int phase, since; double x, y, z, down; Vec3 from, to; boolean hit, arrived;
         Puppet(String id, ArtifactEntity body, int hand) { this.id = id; this.body = body; this.hand = hand; x = body.getX(); y = body.getY(); z = body.getZ(); }
-        void fall() { phase = DOWN; since = 0; body.tied(ArtifactEntity.CUT); body.act(ArtifactPose.Act.DOWN); }
+        void fall() { phase = DOWN; since = 0; body.setCustomNameVisible(false); body.tied(ArtifactEntity.CUT); body.act(ArtifactPose.Act.DOWN); }
     }
     static final String[] ORDER = {"stranger", "noor", "zuri", "kai", "you"};
     /** How long it takes to climb over the square, and how high it hangs there. */
@@ -256,8 +263,8 @@ final class Showdown {
     private boolean open(BlockPos at) { for (BlockPos near : BlockPos.betweenClosed(at.offset(-2, 0, -2), at.offset(2, 2, 2))) if (!world().isEmptyBlock(near)) return false; return world().getBlockState(at.below()).isSolidRender(); }
     /** Their own artifact is there from the start. It does nothing. It only looks at them. */
     private void yours(ServerPlayer p) {
-        if (mine == null || mine.isRemoved()) { BlockPos at = s.place("you.spot"); mine = Bodies.artifact(world(), Bodies.own(p), p.getName(), "you", null, at.getX() + 0.5, at.getY(), at.getZ() + 0.5); Vec3 sky = Bodies.sky(s.places); mine.hand(sky.x, sky.y, sky.z); mine.tied(ArtifactEntity.SLACK); mine.act(ArtifactPose.Act.STARE); }
-        Bodies.face(mine, p);
+        if (mine == null || mine.isRemoved()) { BlockPos at = s.place("you.spot"); mine = Bodies.artifact(world(), Bodies.own(p), p.getName(), "you", null, at.getX() + 0.5, at.getY(), at.getZ() + 0.5); mine.act(ArtifactPose.Act.STARE); }
+        Bodies.face(mine, p); route.bodies.tie(mine);
     }
     private Vec3 hand(int i) { var giant = route.bodies.giant(); return ReclaimerEntity.world(new Vec3(s.x, s.y, s.z), giant == null ? 0 : giant.getYRot(), (float) SIZE, ReclaimerPose.hand(i, world().getGameTime() % 1_000_000)); }
     /** It hangs over the square and works them with its own hands, one at a time; the last one is the player's own. */
@@ -270,7 +277,7 @@ final class Showdown {
         switch (q.phase) {
             case Puppet.TAKE -> {
                 // The threads come down to it first, and only then it stops being anybody.
-                if (q.since == 30) { q.body.act(ArtifactPose.Act.HUNG); q.body.tied(ArtifactEntity.TAUT); q.body.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, net.minecraft.world.item.ItemStack.EMPTY); Say.sound(world(), q.body.blockPosition(), UnallocatedContent.THREAD_VIBRATE, 3, 0.7F); }
+                if (q.since == 30) { q.body.act(ArtifactPose.Act.HUNG); q.body.tied(ArtifactEntity.TAUT); Say.sound(world(), q.body.blockPosition(), UnallocatedContent.THREAD_VIBRATE, 3, 0.7F); }
                 if (q.since > 30) q.y += 0.02 + 0.004 * (q.since - 30); if (q.since > 62) { go(q, Puppet.CARRY); tip(List.of(p), 4, "fight.unallocated.tip.threads"); }
             }
             case Puppet.CARRY -> {
@@ -300,12 +307,12 @@ final class Showdown {
             String id = ORDER[i]; Puppet q = fallen.get(id);
             if (q == null || q.body.isRemoved()) { // the game was closed since
                 var who = route.dead(); if (who.isEmpty()) return; route.bodies.take(id); BlockPos at = s.places.getOrDefault(id + ".spot", s.place("plaza.gate")); var body = id.equals("you") ? Bodies.artifact(world(), Bodies.own(who.getFirst()), who.getFirst().getName(), id, null, at.getX() + 0.5, at.getY(), at.getZ() + 0.5) : Bodies.kept(world(), id, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-                body.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, net.minecraft.world.item.ItemStack.EMPTY); q = new Puppet(id, body, 0); q.fall(); fallen.put(id, q);
+                q = new Puppet(id, body, 0); q.fall(); fallen.put(id, q);
             }
             if (q.phase != Puppet.DOWN) continue; double floor = Bodies.ground(world(), q.x, q.z, q.y); q.down = Math.min(1.2, q.down + 0.08); q.y = Math.max(floor, q.y - q.down); if (q.y <= floor) q.down = 0; Bodies.place(q.body, q.x, q.y, q.z, q.body.getYRot(), 0);
         }
     }
-    void clearPuppets() { if (puppet != null) puppet.body.discard(); puppet = null; for (Puppet q : fallen.values()) q.body.discard(); fallen.clear(); if (mine != null) mine.discard(); mine = null; route.bodies.giveBack(); }
+    void clearPuppets() { if (puppet != null) puppet.body.discard(); puppet = null; for (Puppet q : fallen.values()) q.body.discard(); fallen.clear(); if (mine != null) mine.discard(); mine = null; route.bodies.giveBack(); route.bodies.hub = null; }
 
     // ------------------------------------------------------------------ blind
     /** Where the last noise came from. */
@@ -363,10 +370,12 @@ final class Showdown {
     private static final int LOOK = 52; private int held; private java.util.UUID caught;
     /** Where the eyes of somebody lifted to its face are. */
     Vec3 face(ServerPlayer p) { double yaw = Math.toDegrees(Math.atan2(-(p.getX() - s.x), p.getZ() - s.z)); return ReclaimerEntity.world(new Vec3(s.x, s.y, s.z), (float) yaw, (float) SIZE, new org.joml.Vector3f(0, ReclaimerPose.FACE_Y, ReclaimerPose.FACE_Z)).subtract(0, 1.5, 0); }
+    /** For good, this time. */
+    void keep(ServerPlayer p) { caught = p.getUUID(); held = 1; }
     boolean holds(ServerPlayer p) { return held > 0 && p.getUUID().equals(caught); }
     /** A thread takes them off the ground and up to its face. It looks, it says the number, and it lets them drop. */
     private void capture(ServerPlayer p) {
-        if (held > 0 || route.fall.on(p)) return; s.captures++; rest = 400; lashes.clear(); ear = null; caught = p.getUUID(); Say.hush(p); Say.sound(world(), p.blockPosition(), UnallocatedContent.FOUND, 2, 1);
+        if (held > 0 || route.fall.on(p)) return; s.captures++; rest = 400; lashes.clear(); ear = null; caught = p.getUUID(); Say.hush(p); p.sendOverlayMessage(Component.empty()); Say.sound(world(), p.blockPosition(), UnallocatedContent.FOUND, 2, 1);
         route.fall.haul(p, List.of(p.position().add(0, 3, 0), face(p)), 0.7, q -> { held = LOOK; q.setNoGravity(true); Say.sound(world(), q.blockPosition(), UnallocatedContent.RECLAIMER_BREATH, 2, 0.6F); });
     }
     private void holding(List<ServerPlayer> prey) {

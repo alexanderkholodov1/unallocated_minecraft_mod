@@ -49,7 +49,7 @@ final class Fall {
     /** The shaft is already dark; the last of the light goes, and the wind stays. */
     void begin(ServerPlayer p, Traveler t) {
         if (t.falling > 0) return; t.falling = 1; Say.hush(p); Say.cover(p, 0, DARK, 2 * PATIENCE, 1);
-        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.ELYTRA_FLYING), SoundSource.PLAYERS, p.getX(), p.getY() + 1, p.getZ(), 0.5F, 0.8F, 0));
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(UnallocatedContent.WIND), SoundSource.PLAYERS, p.getX(), p.getY() + 1, p.getZ(), 0.5F, 0.8F, 0));
     }
     void tick(ServerPlayer p, Traveler t) {
         p.fallDistance = 0; Drop d = drops.get(p.getUUID());
@@ -62,7 +62,7 @@ final class Fall {
         Vec3 off = new Vec3(p.getX() - d.at.x, 0, p.getZ() - d.at.z); if (off.length() > 1.1 && p.getY() > d.at.y + 4) push(p, new Vec3(-off.x * 0.12, p.getDeltaMovement().y - 0.08, -off.z * 0.12));
         if (p.getY() < d.at.y - 6) p.teleportTo(p.level(), d.at.x, d.at.y + 1, d.at.z, Set.of(), p.getYRot(), p.getXRot(), true); // through a floor that should have been there
         if (!p.onGround() && ++t.falling < 400) return;
-        t.falling = 0; drops.remove(p.getUUID()); state.setDirty(); p.connection.send(new ClientboundStopSoundPacket(SoundEvents.ELYTRA_FLYING.location(), SoundSource.PLAYERS));
+        t.falling = 0; drops.remove(p.getUUID()); state.setDirty(); p.connection.send(new ClientboundStopSoundPacket(UnallocatedContent.WIND.location(), SoundSource.PLAYERS));
         ServerLevel level = p.level(); BlockState floor = level.getBlockState(p.getOnPos()); level.playSound(null, p.blockPosition(), SoundEvents.GENERIC_BIG_FALL, SoundSource.PLAYERS, 1, 0.7F);
         if (!floor.isAir()) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, floor), p.getX(), p.getY() + 0.1, p.getZ(), 60, 0.9, 0.05, 0.9, 0.15); Say.screen(p, "FOV", 14, -0.6);
         route.landed(p, t);
@@ -131,10 +131,11 @@ final class Fall {
         Vec3 to = h.way.peek().subtract(now); push(p, to.normalize().scale(Math.min(h.speed * Math.min(1, h.ticks / 8.0), to.length())));
     }
     private final Map<UUID, org.unallocated.content.ThreadEntity> ropes = new HashMap<>();
-    /** The thread that has hold of them, seen going up. */
+    /** The thread that has hold of them: down from the sky, or out of Reclaimer's hands when it is there to do it. */
     void rope(ServerPlayer p) {
-        var rope = ropes.get(p.getUUID()); if (rope == null || rope.isRemoved() || rope.level() != p.level()) { rope = Bodies.thread(p.level(), org.unallocated.content.ThreadEntity.TETHER, p.getX(), p.getY(), p.getZ(), Bodies.sky(state.places)); if (rope == null) return; ropes.put(p.getUUID(), rope); }
-        rope.snapTo(p.getX(), p.getY(), p.getZ(), 0, 0);
+        Vec3 end = route.fight.grip(p); if (end == null) end = Bodies.sky(p.getX(), p.getY(), p.getZ()); var rope = ropes.get(p.getUUID());
+        if (rope == null || rope.isRemoved() || rope.level() != p.level()) { rope = Bodies.thread(p.level(), org.unallocated.content.ThreadEntity.TETHER, p.getX(), p.getY(), p.getZ(), end); if (rope == null) return; ropes.put(p.getUUID(), rope); }
+        rope.snapTo(p.getX(), p.getY(), p.getZ(), 0, 0); rope.sky(end.x - p.getX(), end.y - p.getY(), end.z - p.getZ());
     }
     void release(ServerPlayer p) { var rope = ropes.remove(p.getUUID()); if (rope != null) rope.discard(); }
     /** The way somebody fell, to go back up by. */

@@ -31,7 +31,7 @@ public final class ReclaimerRenderer extends EntityRenderer<ReclaimerEntity, Rec
     static void stand(PoseStack stack, float bodyRot, float scale) { stack.rotate(Axis.YP.rotationDegrees(180 - bodyRot)); stack.scale(-2 * scale, -2 * scale, 2 * scale); }
 
     @Override public void submit(ReclaimerRenderState s, PoseStack stack, SubmitNodeCollector out, CameraRenderState camera) {
-        stack.pushPose(); stand(stack, s.bodyRot, s.scale); int light = Math.max(s.lightCoords, 0x500050);
+        stack.pushPose(); stand(stack, s.bodyRot, s.scale); int light = Math.max(s.lightCoords & 0xFFFF, 0xA0) | Math.max(s.lightCoords & 0xFFFF0000, 0xA00000);
         out.submitModel(model, s, stack, s.fade > 0 ? RenderTypes.entityCutoutDissolve(TEXTURE, ArtifactRenderer.DOTS) : RenderTypes.entityCutout(TEXTURE), light, OverlayTexture.NO_OVERLAY, (int) ((1 - s.fade) * 255) << 24 | 0xFFFFFF, null, s.outlineColor); if (s.threads) out.submitModel(model, s, stack, RenderTypes.eyes(EYES), 0xF000F0, OverlayTexture.NO_OVERLAY, -1, null, 0);
         stack.popPose(); model.setupAnim(s); PoseStack own = new PoseStack(); stand(own, s.bodyRot, s.scale); Vector3f end = own.last().pose().transformPosition(model.end(s).div(16)), eye = new Vector3f((float) (camera.pos.x - s.x), (float) (camera.pos.y - s.y), (float) (camera.pos.z - s.z)); float age = s.ageInTicks, scale = s.scale; boolean hangs = s.hangs, on = s.threads;
         Vector3f[] tips = new Vector3f[ReclaimerPose.LEGS]; for (int i = 0; i < tips.length; i++) tips[i] = own.last().pose().transformPosition(new Vector3f(s.tips[i]).div(16));

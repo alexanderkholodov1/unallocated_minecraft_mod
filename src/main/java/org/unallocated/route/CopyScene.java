@@ -34,7 +34,7 @@ final class CopyScene extends Scene {
         route.fall.remember(p, t);
         if (route.time % 10 == 0 && p.onGround() && firm(p)) { if (t.safe != null && !t.safe.closerThan(p.blockPosition(), 14)) t.firm = t.safe; t.safe = p.blockPosition(); }
         if (state.fight == Fight.NONE && !state.off.contains(Console.PID)) Tape.ALL.forEach((id, tape) -> echo(p, t, id, tape));
-        if (t.dead) { if (route.time % 30 == 0 && !route.ending()) Bodies.threads(pocket(), p, state.places, state.off); return; }
+        if (t.dead) { if (route.time % 30 == 0 && state.fight == RouteState.Fight.NONE) Bodies.threads(pocket(), p, state.places, state.off); return; }
         if (t.fell && t.out && t.taken < 0) yourself(p, t);
     }
     /** Out of a mine that was the same as theirs, into a town that is not: nothing at all for a moment, and then all of it. */

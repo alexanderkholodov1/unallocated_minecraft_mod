@@ -19,15 +19,15 @@ import org.joml.Vector3fc;
 import org.unallocated.route.Route;
 
 /**
- * Something Reclaimer does with its threads: where, which of its programs, and how long ago. It has the shape of what it does, and it always goes up to
- * where Reclaimer is. The living do not see the ones that watch; whoever is held or struck by one sees it.
+ * Something Reclaimer does with its threads: where, which of its programs, and how long ago. It has the shape of what it does, and it hangs from
+ * the sky, or from Reclaimer once that has come down. The living do not see the ones that watch; whoever is held or struck by one sees it.
  */
 public final class ThreadEntity extends Mob {
     private static final EntityDataAccessor<Vector3fc> SKY = SynchedEntityData.defineId(ThreadEntity.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Integer> SHAPE = SynchedEntityData.defineId(ThreadEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> LOOSE = SynchedEntityData.defineId(ThreadEntity.class, EntityDataSerializers.BOOLEAN);
-    /** Loops held open for whoever falls; a seam of footprints; somebody woven, with nobody in it; a door sewn shut; a thread round a body, that carries it; one that strikes. */
-    public static final int SNARE = 0, STEPS = 1, FIGURE = 2, DOOR = 3, TETHER = 4, LASH = 5;
+    /** Loops held open for whoever falls; a seam of footprints; somebody woven, with nobody in it; a door sewn shut; a thread round a body, that carries it; one that strikes; cut ones, on the floor. */
+    public static final int SNARE = 0, STEPS = 1, FIGURE = 2, DOOR = 3, TETHER = 4, LASH = 5, SCRAPS = 6;
     /** Ticks a blow shows where it will fall before it does, and how long it is seen after. */
     public static final int WARNING = 50, AFTER = 14;
     /** Set by the screen of a dead player: the only one that sees the threads that watch. */

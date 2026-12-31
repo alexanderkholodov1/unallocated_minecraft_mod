@@ -72,7 +72,8 @@ final class RouteSmokeTest {
         type(context, "help"); chatShot(context, "help-new"); type(context, "ps"); chatShot(context, "ps"); type(context, "cat zuri.rec"); context.waitTicks(320); chatShot(context, "tape");
         type(context, "kill 101"); context.waitTicks(20); shot(context, "thread-falls"); type(context, "kill 104"); type(context, "kill 9"); type(context, "kill 103"); chatShot(context, "off"); type(context, "limite 5"); goal(context, "programs");
         type(context, "kill 7331"); goal(context, "options"); chatShot(context, "options"); reload(context, "options"); type(context, "limite 50"); dies(context); only(context, false); back(context);
-        goal(context, "cabin"); context.waitTicks(230); shot(context, "town-3"); reload(context, "cabin"); cabin(context); drop(context, "cabin.trap", "talk"); context.waitTicks(90);
+        goal(context, "cabin"); context.waitTicks(230); shot(context, "town-3"); reload(context, "cabin"); cabin(context); drop(context, "cabin.trap", "square"); context.waitTicks(60); shot(context, "copy-3"); reload(context, "square"); stuck(context, "square");
+        var plaza = place(context, "plaza"); cmd(context, "tp @p " + (plaza.getX() - 24) + " " + (plaza.getY() + 1) + " " + (plaza.getZ() + 0.5) + " -90 -20"); context.waitTicks(30); shot(context, "it-hangs"); cmd(context, "tp @p " + (plaza.getX() - 13) + " " + (plaza.getY() + 1) + " " + (plaza.getZ() + 0.5) + " -90 -10");
         end(context);
     }
     private static void end(ClientGameTestContext context) {

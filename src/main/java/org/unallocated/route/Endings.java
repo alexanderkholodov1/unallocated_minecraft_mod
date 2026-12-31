@@ -3,7 +3,6 @@ package org.unallocated.route;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -12,9 +11,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -60,7 +57,7 @@ final class Endings {
     // ------------------------------------------------------------------ what is there while the beats go by
     private void around() {
         if (home || players.stream().noneMatch(p -> p.level() == world())) { home = true; return; }
-        ServerPlayer p = players.getFirst(); route.fight.lie(Showdown.STRINGS);
+        ServerPlayer p = players.getFirst(); route.fight.lie(Showdown.STRINGS); if (route.fight.holds(p) && !route.fall.on(p)) { p.setNoGravity(true); route.fall.rope(p); Fall.push(p, route.fight.face(p).subtract(p.position()).scale(0.3)); }
         if (s.fight == Fight.POISON && whitens) { spread++; whiten(p); } if (heals) { spread++; heal(p); }
         double dx = p.getX() - s.x, dz = p.getZ() - s.z, far = Math.max(0.1, Math.hypot(dx, dz)), floor = Bodies.ground(world(), s.x, s.z, s.y); s.y += Math.clamp(floor - s.y, -0.4, 0.4);
         boolean walks = comes && far > NEAR; if (walks) { double step = Math.min(0.32, far - NEAR); s.x += dx / far * step; s.z += dz / far * step; }
@@ -93,7 +90,7 @@ final class Endings {
             }
             // Theirs walks round the square, as they did, and does not stop.
             BlockPos plaza = s.place("plaza"); double angle = Math.atan2(q.z - plaza.getZ() - 0.5, q.x - plaza.getX() - 0.5) + 0.25, tx = spot.getX() + 0.5, tz = spot.getZ() + 0.5; if (tape != null) { var f = tape.frame(0); tx += f.x(); tz += f.z(); } else { tx = plaza.getX() + 0.5 + Math.cos(angle) * 11; tz = plaza.getZ() + 0.5 + Math.sin(angle) * 11; }
-            double dx = tx - q.x, dz = tz - q.z, far = Math.hypot(dx, dz); if (tape != null && far < 0.4) { q.arrived = true; q.since = 64 / tape.length() * tape.length() + tape.length(); q.body.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(Bodies.carries(q.id))); continue; }
+            double dx = tx - q.x, dz = tz - q.z, far = Math.hypot(dx, dz); if (tape != null && far < 0.4) { q.arrived = true; q.since = 64 / tape.length() * tape.length() + tape.length(); continue; }
             double step = Math.min(0.13, far); q.x += dx / Math.max(0.01, far) * step; q.z += dz / Math.max(0.01, far) * step; q.y = Bodies.ground(world(), q.x, q.z, q.y); q.body.act(ArtifactPose.Act.WALK); Bodies.place(q.body, q.x, q.y, q.z, (float) Math.toDegrees(Math.atan2(-dx, dz)), 0);
         }
     }
@@ -162,7 +159,7 @@ final class Endings {
         then(30, () -> { for (ServerPlayer p : players) Say.tell(p, "shell.unallocated.watchman.wakes", Say.LEAK); });
         then(40, () -> { mode = ReclaimerPose.Mode.WALK; comes = true; sound(UnallocatedContent.RECLAIMER_ROAR, 4, 0.4F); for (ServerPlayer p : players) route.tremble(p); }); arrives();
         // From up there they see what stays down there: four others, and one with their own face.
-        then(20, () -> { mode = ReclaimerPose.Mode.GRAB; comes = false; for (ServerPlayer p : players) route.fall.haul(p, List.of(p.position().add(0, 3, 0), route.fight.face(p)), 0.6, q -> q.setNoGravity(true)); });
+        then(20, () -> { mode = ReclaimerPose.Mode.GRAB; comes = false; route.fight.keep(players.getFirst()); for (ServerPlayer p : players) route.fall.haul(p, List.of(p.position().add(0, 3, 0), route.fight.face(p)), 0.6, q -> q.setNoGravity(true)); });
         for (int i = 1; i <= Showdown.STRINGS; i++) { int which = i; then(which < Showdown.STRINGS ? 8 : 30, () -> rise(which)); }
         then(90, () -> { for (ServerPlayer p : players) Say.tell(p, "scene.unallocated.stayed", Say.LEAK, p.getGameProfile().name()); });
         then(50, () -> { for (ServerPlayer p : players) Say.tell(p, "scene.unallocated.missing", Say.LEAK); });

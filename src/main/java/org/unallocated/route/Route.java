@@ -256,7 +256,8 @@ public final class Route {
     /** The end of the fall. Whoever has died here once stays connected: from the second visit on the chat is the console on arrival. */
     void landed(ServerPlayer p, Traveler t) {
         if (state.visit == 1) return;
-        connected(p, true); Say.bar(p, state.visit == 2 ? "route.unallocated.shaft.landed" : "route.unallocated.trap.landed"); if (state.visit == 2) Say.tell(p, "route.unallocated.connected", Say.WHITE);
+        connected(p, true); int visit = state.visit; // First they look round, then it is said.
+        later(70, () -> { Say.bar(p, visit == 2 ? "route.unallocated.shaft.landed" : "route.unallocated.trap.landed"); if (visit == 2) Say.tell(p, "route.unallocated.connected", Say.WHITE); });
     }
     private static final int NIGHT = 13400;
     /** The third house of the friends' street has this player's name on its sign, on both sides, and so does its copy. */
@@ -321,7 +322,7 @@ public final class Route {
         if (state.visit == 1) all.add(new Paper("page", Books.page(), pocket(), state.page));
         if (state.visit == 1 && players.stream().anyMatch(p -> traveler(p).kai == 2)) for (int copy = 0; copy < MineShape.COPIES; copy++) all.add(new Paper("recording", Books.recording(), town, MineShape.kai(copy)));
         if (state.visit == 2) all.add(new Paper("programs", Books.programs(), town, state.place("table.programs")));
-        if (state.visit == 3) { all.add(new Paper("last", Books.last(), town, state.place("table.last"))); all.add(new Paper("shears", Books.shears(), town, state.place("table.shears"))); }
+        if (state.visit == 3) { Bodies.scraps(town, state.place("cabin.inside")); all.add(new Paper("last", Books.last(), town, state.place("table.last"))); all.add(new Paper("shears", Books.shears(), town, state.place("table.shears"))); }
         for (Paper paper : all) {
             if (paper.at == null || !paper.level.isPositionEntityTicking(paper.at) || players.stream().allMatch(p -> slot(p, paper.book) >= 0)) continue;
             if (paper.level.getEntitiesOfClass(ItemFrame.class, new net.minecraft.world.phys.AABB(paper.at), f -> f.entityTags().contains(Books.TABLE_TAG)).isEmpty()) Books.lay(paper.level, paper.at, paper.book, paper.id);

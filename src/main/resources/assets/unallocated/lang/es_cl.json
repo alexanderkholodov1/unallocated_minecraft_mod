@@ -1,4 +1,5 @@
 {
+  "audio.unallocated.subtitle.wind": "Silba el viento",
   "interface.unallocated.goal.es.g0": "estimar respuestas de miedo humano",
   "interface.unallocated.death.es.g0": "La muestra terminó antes de la respuesta.",
   "interface.unallocated.log.es.g0": "[estimación] respuesta humana pendiente.",
@@ -685,7 +686,7 @@
   "fight.unallocated.real": "Está apagado, pero el vigilante lo va a encender otra vez. Elige una orden y escríbela.",
   "talk.unallocated.heard": "Guardé tu respuesta, pero no la entiendo.",
   "route.unallocated.square": "Ve a la plaza",
-  "route.unallocated.square.help1": "Todos los hilos del cielo van hacia allá.",
+  "route.unallocated.square.help1": "Reclaimer está colgado del cielo, encima de la plaza.",
   "route.unallocated.square.help2": "La flecha azul lleva hasta la plaza.",
   "route.unallocated.shaft.landed": "Es el campamento de Zuri, pero el de la copia.",
   "route.unallocated.trap.landed": "Es la misma cabaña, pero la de la copia.",

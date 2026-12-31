@@ -22,6 +22,8 @@ public final class ReclaimerPose {
     /** Height of the ground under a point of this space. */
     public interface Ground { float at(float x, float z); }
 
+    /** How high its trunk is in each of them, where the threads of the others come out of it. */
+    public static float trunk(Mode mode) { return switch (mode) { case WALK -> -58; case GRAB -> -46; case SLUMP -> -18; case SELF -> -36; default -> -96; }; }
     /** Where the hand that works a puppet is. The server ties the threads there and the screen draws the hand there. */
     public static Vector3f hand(int i, float time) { float s = i == 0 ? -1 : 1; return new Vector3f(s * (50 + 7 * Mth.sin(time * 0.07F + i * 2)), -46 + 9 * Mth.sin(time * 0.11F + i * 1.3F), -20 + 7 * Mth.cos(time * 0.05F + i)); }
     private static Vector3f home(int i, float ahead) {

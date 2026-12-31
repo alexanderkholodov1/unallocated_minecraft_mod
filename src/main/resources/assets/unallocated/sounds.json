@@ -1,4 +1,8 @@
 {
+  "fall.wind": {
+    "subtitle": "audio.unallocated.subtitle.wind",
+    "sounds": [{"name": "minecraft:item/elytra/elytra_loop", "stream": true}]
+  },
   "audio.ambient_drone": {
     "sounds": [
       {

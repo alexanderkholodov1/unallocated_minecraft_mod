@@ -32,8 +32,10 @@ public final class ThreadRenderer extends EntityRenderer<ThreadEntity, ThreadRen
         Vector3f end = new Vector3f(sky).add(random(pen.seed) * spread - spread / 2, 0, random(pen.seed + 7) * spread - spread / 2);
         if (falling <= 0) { pen.pulse = 0.55F; pen.strand(from, end, 0.25F + random(pen.seed + 3) * 0.6F); pen.pulse = 0; return; }
         float k = Math.max(0, 1 - falling * falling / 900F); Vector3f top = new Vector3f(from).lerp(end, Math.min(1, 0.24F * k)); if (k > 0) pen.strand(from, top, 1.5F * (1 - k));
-        // The rest of it lies where it came down.
-        int n = 60; Vector3f[] heap = new Vector3f[n]; float r = 0.25F + 1.6F * (1 - k); for (int i = 0; i < n; i++) { float a = i * 0.42F + pen.seed, w = r * (0.55F + 0.45F * Mth.sin(i * 0.23F + pen.seed)); heap[i] = new Vector3f(from.x + Mth.cos(a) * w, 0.03F + 0.03F * (i % 3), from.z + Mth.sin(a) * w * 0.8F); } pen.path(heap);
+        lie(pen, from, 0.25F + 1.6F * (1 - k)); // the rest of it, where it came down
+    }
+    private static void lie(ThreadPen pen, Vector3f from, float r) {
+        int n = 60; Vector3f[] heap = new Vector3f[n]; for (int i = 0; i < n; i++) { float a = i * 0.42F + pen.seed, w = r * (0.55F + 0.45F * Mth.sin(i * 0.23F + pen.seed)); heap[i] = new Vector3f(from.x + Mth.cos(a) * w, 0.02F + 0.015F * (i % 3), from.z + Mth.sin(a) * w * 0.8F); } pen.path(heap);
     }
     /** Wound round a line from one point to the other. */
     private static void helix(ThreadPen pen, Vector3f a, Vector3f b, float from, float to, float turns) { helix(pen, a, b, from, from, to, to, turns); }
@@ -67,6 +69,7 @@ public final class ThreadRenderer extends EntityRenderer<ThreadEntity, ThreadRen
             case ThreadEntity.TETHER -> {
                 for (int i = 0; i < 3; i++) { pen.seed = seed + i; Vector3f[] turn = new Vector3f[17]; for (int k = 0; k < turn.length; k++) { float b = k / 16F * Mth.TWO_PI; turn[k] = new Vector3f(Mth.cos(b) * 0.3F, 0.95F + 0.09F * i + 0.05F * Mth.sin(b + i), Mth.sin(b) * 0.3F); } pen.path(turn); float a = i * 2.1F; pen.pulse = 1; pen.strand(new Vector3f(Mth.cos(a) * 0.3F, 1.05F, Mth.sin(a) * 0.3F), new Vector3f(sky).add(Mth.cos(a), 0, Mth.sin(a)), 0); }
             }
+            case ThreadEntity.SCRAPS -> { for (int i = 0; i < 3; i++) { pen.seed = seed * 3 + i; lie(pen, new Vector3f(0.5F * random(pen.seed), 0, 0.5F * random(pen.seed + 5)), 0.35F + 0.2F * i); } }
             default -> {
                 // It sews its mark on the ground first, all the way round, and then it comes.
                 float k = Mth.clamp(age / (ThreadEntity.WARNING - 8), 0, 1), r = 1.65F; boolean struck = age >= ThreadEntity.WARNING; pen.thick = 0.03F; int n = Math.max(2, (int) (40 * k));

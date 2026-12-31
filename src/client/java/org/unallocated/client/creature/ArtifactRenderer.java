@@ -27,14 +27,16 @@ public final class ArtifactRenderer extends EntityRenderer<ArtifactEntity, Artif
     public ArtifactRenderer(EntityRendererProvider.Context context) { super(context); items = context.getItemModelResolver(); shadowRadius = 0.5F; }
 
     @Override public ArtifactRenderState createRenderState() { return new ArtifactRenderState(); }
-    @Override protected AABB getBoundingBoxForCulling(ArtifactEntity e, float partial) { return e.tied() == ArtifactEntity.FREE ? super.getBoundingBoxForCulling(e, partial).inflate(1) : e.getBoundingBox().inflate(2).expandTowards(0, 60, 0); }
+    @Override protected AABB getBoundingBoxForCulling(ArtifactEntity e, float partial) { return e.tied() == ArtifactEntity.FREE ? super.getBoundingBoxForCulling(e, partial).inflate(1) : e.getBoundingBox().inflate(2).expandTowards(e.hand().x() - e.getX(), e.hand().y() - e.getY(), e.hand().z() - e.getZ()); }
     @Override public void extractRenderState(ArtifactEntity e, ArtifactRenderState s, float partial) {
         super.extractRenderState(e, s, partial); e.pose.at(partial, s.pose); s.bodyRot = Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot); s.seed = e.getId(); s.solid = e.solid(partial); s.tied = ThreadEntity.clientPuppet ? e.tied() : e.tied() == ArtifactEntity.SLACK ? ArtifactEntity.FREE : e.tied(); s.tiedFor = e.tiedFor() + partial;
         s.headYaw = Mth.clamp(Mth.wrapDegrees(Mth.rotLerp(partial, e.yHeadRotO, e.yHeadRot) - s.bodyRot), -80, 80) * Mth.DEG_TO_RAD; s.headPitch = e.getXRot(partial) * Mth.DEG_TO_RAD;
         var hand = e.hand(); s.hand.set((float) (hand.x() - s.x), (float) (hand.y() - s.y), (float) (hand.z() - s.z));
-        String skin = e.skin(); s.skin = UnallocatedContent.id("textures/entity/soul/" + skin + ".png");
-        if (skin.startsWith(ArtifactEntity.OWN)) { var connection = Minecraft.getInstance().getConnection(); var info = connection == null ? null : connection.getPlayerInfo(skin.substring(ArtifactEntity.OWN.length())); if (info != null) s.skin = info.getSkin().body().texturePath(); else s.skin = UnallocatedContent.id("textures/entity/soul/soul_1.png"); }
-        items.updateForLiving(s.item, e.getMainHandItem(), ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, e);
+        String skin = e.skin(); if (!skin.startsWith(ArtifactEntity.OWN)) s.skin = UnallocatedContent.id("textures/entity/soul/" + skin + ".png");
+        else { var connection = Minecraft.getInstance().getConnection(); var info = connection == null ? null : connection.getPlayerInfo(skin.substring(ArtifactEntity.OWN.length())); if (info != null) s.skin = info.getSkin().body().texturePath(); else s.skin = UnallocatedContent.id("textures/entity/soul/soul_1.png"); }
+        // Whoever hangs, or lies, or has just got up holds nothing. What hangs is lit by what holds it: it has to be seen against the sky.
+        boolean holds = e.tied() <= ArtifactEntity.TAKEN && e.act() != org.unallocated.content.ArtifactPose.Act.RISE; if (e.tied() >= ArtifactEntity.TAKEN) s.lightCoords = Math.max(s.lightCoords & 0xFFFF, 0xB0) | Math.max(s.lightCoords & 0xFFFF0000, 0xB00000);
+        items.updateForLiving(s.item, holds ? e.getMainHandItem() : net.minecraft.world.item.ItemStack.EMPTY, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, e);
     }
     @Override protected boolean shouldShowName(ArtifactEntity e, double far) { return e.seen() && e.isCustomNameVisible() && far < 64 * 64; }
 

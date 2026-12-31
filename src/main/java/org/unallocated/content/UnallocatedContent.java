@@ -21,6 +21,7 @@ public final class UnallocatedContent {
 
     public static final SoundEvent THREAD_VIBRATE = sound("thread.vibrate");
     public static final SoundEvent THREAD_SNAP = sound("thread.snap");
+    public static final SoundEvent WIND = sound("fall.wind");
     public static final SoundEvent RECLAIMER_CLICK = sound("reclaimer.click");
     public static final SoundEvent RECLAIMER_STEP = sound("reclaimer.step");
     public static final SoundEvent RECLAIMER_BREATH = sound("reclaimer.breath");
@@ -49,7 +50,7 @@ public final class UnallocatedContent {
     private UnallocatedContent() {}
 
     public static void initialize() {
-        for (SoundEvent event : new SoundEvent[] {THREAD_VIBRATE, THREAD_SNAP, RECLAIMER_CLICK, RECLAIMER_STEP, RECLAIMER_BREATH,
+        for (SoundEvent event : new SoundEvent[] {THREAD_VIBRATE, THREAD_SNAP, WIND, RECLAIMER_CLICK, RECLAIMER_STEP, RECLAIMER_BREATH,
                 RECLAIMER_ROAR, RECLAIMER_WHISPER, GLITCH, HEARTBEAT, TERMINAL, SHRIEK, ARRIVAL, FOUND})
             Registry.register(BuiltInRegistries.SOUND_EVENT, event.location(), event);
         THREAD = block("thread", ThreadBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).noCollision().instabreak()
