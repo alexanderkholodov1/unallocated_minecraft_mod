@@ -146,6 +146,8 @@ public final class Route {
             case END -> new int[] {1200, 2400, 3600};
             // Before her house and between it and the mine there is one way on: a minute without finding it is being lost.
             case ROAD, MINE -> new int[] {1200, 2400, 3600};
+            // Back in the town with one place to go to: whoever does not remember where it is must not stand there looking at nothing.
+            case ARENA, ROOM, CABIN -> new int[] {500, 1400, 2600};
             default -> new int[] {2400, 4200, 6000};
         };
     }
