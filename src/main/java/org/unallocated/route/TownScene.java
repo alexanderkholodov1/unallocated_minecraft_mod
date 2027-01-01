@@ -30,13 +30,18 @@ final class TownScene extends Scene {
         boolean calm = t.away && t.falling == 0 && !route.inStretch(p, MineShape.START_X - 60) && p.getY() > place("mine.mouth").getY() - 4;
         if (calm && !state.off.contains(Console.STEPS)) passing(p, t);
     }
-    private int onRim;
-    /** Whoever walks straight at the open hatch ends on the edge of its door, against the wall, and does not fall in: they go down as they meant to. */
+    private int onRim; private boolean climbed;
+    /**
+     * The open door of the hatch has an edge a person can stand on, against the wall. Whoever walks straight at it ends there and does not fall in: they go down, as they
+     * meant to. Whoever climbs out ends there too, with the hole before them: they step off it where they are looking.
+     */
     private void rim(ServerPlayer p) {
-        BlockPos door = place("kai.iron"); if (!p.onGround() || !p.blockPosition().equals(door.above())) { onRim = 0; return; }
-        var is = p.level().getBlockState(door); if (!is.is(Blocks.IRON_TRAPDOOR) || !is.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN) || ++onRim < 4) return;
-        // The open door stands along one side: the middle of what it leaves free is a little way from there.
-        Vec3 panel = is.getCollisionShape(p.level(), door).bounds().getCenter(); onRim = 0; p.teleportTo(p.level(), door.getX() + 0.5 - Math.signum(panel.x - 0.5) * (Math.abs(panel.x - 0.5) > 0.1 ? 0.1 : 0), door.getY() + 0.7, door.getZ() + 0.5 - Math.signum(panel.z - 0.5) * (Math.abs(panel.z - 0.5) > 0.1 ? 0.1 : 0), java.util.Set.of(), p.getYRot(), p.getXRot(), false);
+        BlockPos door = place("kai.iron"), at = p.blockPosition(); if (at.getX() != door.getX() || at.getZ() != door.getZ()) { onRim = 0; climbed = false; return; }
+        if (p.getY() < door.getY() - 0.5) climbed = true; var is = p.level().getBlockState(door);
+        if (!p.onGround() || at.getY() != door.getY() + 1 || !is.is(Blocks.IRON_TRAPDOOR) || !is.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN)) { onRim = 0; return; }
+        if (++onRim < 3) return; Vec3 panel = is.getCollisionShape(p.level(), door).bounds().getCenter(), away = new Vec3(Math.abs(panel.x - 0.5) > 0.1 ? 0.5 - panel.x : 0, 0, Math.abs(panel.z - 0.5) > 0.1 ? 0.5 - panel.z : 0).normalize();
+        if (climbed && p.getLookAngle().dot(away) < 0.2) return;
+        double far = climbed ? 0.9 : 0.1; p.teleportTo(p.level(), door.getX() + 0.5 + away.x * far, door.getY() + (climbed ? 1 : 0.7), door.getZ() + 0.5 + away.z * far, java.util.Set.of(), p.getYRot(), p.getXRot(), false); onRim = 0;
     }
     /** The last of their own walk along the road, for the copy to play back. */
     private static void trace(ServerPlayer p, Traveler t) {
