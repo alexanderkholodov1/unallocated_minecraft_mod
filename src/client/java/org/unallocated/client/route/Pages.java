@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.FormattedCharSequence;
@@ -28,7 +29,8 @@ public final class Pages {
     public static void centered(GuiGraphicsExtractor g, Font font, FormattedCharSequence line, int width, float y, float scale, int color) {
         lines(g, font, List.of(line), (width - font.width(line) * scale) / 2, y, scale, color);
     }
-    public static void sound(String id, float volume, float pitch) {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("unallocated", id)), pitch, volume));
+    public static SoundInstance sound(String id, float volume, float pitch) {
+        var sound = SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("unallocated", id)), pitch, volume);
+        Minecraft.getInstance().getSoundManager().play(sound); return sound;
     }
 }

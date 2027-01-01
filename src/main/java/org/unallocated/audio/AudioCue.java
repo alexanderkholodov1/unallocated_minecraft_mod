@@ -8,8 +8,9 @@ import net.minecraft.sounds.SoundEvent;
 public enum AudioCue {
     AMBIENT("ambient", false, 0, List.of(
             new Layer("audio.ambient_drone", 0.55f, 1.0f, 0))),
-    TOWN("town", false, 0, List.of(new Layer("music.town", 0.45f, 1.0f, 0))),
-    COPY("copy", false, 0, List.of(new Layer("music.copy", 0.5f, 1.0f, 0))),
+    // A theme never replaces the drone under it: the town and the copy carry both.
+    TOWN("town", false, 0, List.of(new Layer("music.town", 0.45f, 1.0f, 0), new Layer("audio.town_drone", 0.4f, 1.0f, 0))),
+    COPY("copy", false, 0, List.of(new Layer("music.copy", 0.6f, 1.0f, 0), new Layer("audio.copy_drone", 0.5f, 0.85f, 0))),
     CABIN("cabin", false, 0, List.of(new Layer("music.cabin", 0.55f, 1.0f, 0))),
     TALK("talk", false, 0, List.of(new Layer("music.talk", 0.5f, 1.0f, 0))),
     FIGHT1("fight1", false, 0, List.of(new Layer("music.fight1", 0.6f, 1.0f, 0))),

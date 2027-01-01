@@ -58,7 +58,7 @@ final class AudioSmokeTest {
                     count++;
                 }
             }
-            if (count != 14) throw new AssertionError("Expected fourteen registered audio layers, not " + count);
+            if (count != 18) throw new AssertionError("Expected eighteen registered audio layers, not " + count);
         });
         try (var world = context.worldBuilder().create()) {
             world.getConnection().waitForChunksDownload();

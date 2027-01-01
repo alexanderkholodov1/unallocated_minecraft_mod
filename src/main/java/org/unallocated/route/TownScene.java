@@ -27,7 +27,7 @@ final class TownScene extends Scene {
         if (!state.off.contains(Console.DOOR)) putOut(p, t); if (state.visit > 1) corner(p, t);
         glass(p, t); rim(p);
         if (route.time % 20 == 0) lost(p, t);
-        boolean calm = t.away && t.falling == 0 && !route.inStretch(p, MineShape.START_X - 60) && p.getY() > place("mine.mouth").getY() - 4;
+        boolean calm = t.away && t.falling == 0 && !route.inStretch(p, MineShape.START_X - 60) && !route.underground(p);
         if (calm && !state.off.contains(Console.STEPS)) passing(p, t);
     }
     private int onRim; private boolean climbed;

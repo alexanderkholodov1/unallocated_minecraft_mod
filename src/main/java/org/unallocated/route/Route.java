@@ -132,6 +132,8 @@ public final class Route {
         BlockPos best = null; for (int copy = 0; copy < MineShape.COPIES; copy++) { BlockPos at = MineShape.kai(copy); if (bodies.kaiIn(copy) && (best == null || at.distToCenterSqr(p.position()) < best.distToCenterSqr(p.position()))) best = at; }
         return best != null ? best : MineShape.kai(p.getX() > MineShape.START_X + 80 ? 2 : 1);
     }
+    /** In the mine: the rock is over them. The town lies lower than the mouth, so height alone does not tell. */
+    boolean underground(ServerPlayer p) { return p.level() == server.overworld() && p.getX() > 60 && !p.level().canSeeSky(p.blockPosition()); }
     boolean inStretch(ServerPlayer p, double from) {
         return p.level() == server.overworld() && p.getX() >= from && p.getX() < MineShape.START_X + MineShape.PERIOD * MineShape.COPIES + 8
             && Math.abs(p.getZ() - MineShape.START_Z) < 14 && p.getY() < STRETCH_TOP && p.getY() > MineShape.START_Y - 34;
@@ -212,12 +214,12 @@ public final class Route {
     }
     /** Until this tick the recordings have turned to look. */
     int stare;
-    /** What plays where. Underground there is nothing: whoever digs has to be heard. */
+    /** What plays where. Underground only the drone, low enough that whoever digs is heard over it. */
     private void score(ServerPlayer p, Traveler t) {
         if (ending() || t.taken >= 0 || t.falling > 0) return;
         boolean off = state.off.contains(Console.PID) && state.fight == Fight.NONE;
-        music(p, p.level() == pocket() ? !t.out || off ? "" : switch (state.fight) { case NONE -> "copy"; case SHOTS -> "fight1"; case PUPPETS -> "fight2"; case MOUTH -> "fight3"; case STUN -> state.ticks < 60 ? "" : "stun"; case ASK -> "talk"; default -> ""; }
-            : p.getY() < state.place("mine.mouth").getY() - 3 && p.getX() > 60 ? "" : state.visit == 4 && state.place("cabin.inside").closerToCenterThan(p.position(), 14) ? "cabin" : "town");
+        music(p, p.level() == pocket() ? off ? "" : switch (state.fight) { case NONE -> "copy"; case SHOTS -> "fight1"; case PUPPETS -> "fight2"; case MOUTH -> "fight3"; case STUN -> state.ticks < 60 ? "" : "stun"; case ASK -> "talk"; default -> ""; }
+            : underground(p) ? "ambient" : state.visit == 4 && state.place("cabin.inside").closerToCenterThan(p.position(), 14) ? "cabin" : "town");
     }
     /** Hands the player to the scene they are in. */
     private void play(ServerPlayer p, Traveler t) {

@@ -1,5 +1,7 @@
 package org.unallocated.client.ending;
 
+import net.minecraft.client.resources.sounds.SoundInstance;
+
 import com.mojang.blaze3d.platform.InputConstants;
 import java.net.URI;
 import java.util.ArrayList;
@@ -25,7 +27,9 @@ public final class EndingScreen extends Screen {
     /** From this card on it is about the ending that was reached, so its name is over the text. */
     private final int own;
     private int card; private double shown;
-    private boolean done, scored;
+    private boolean done;
+    /** The closing piece while it plays; it starts again for as long as this screen is read. */
+    private SoundInstance piece;
     private final String ending;
 
     /** @param message cards, one to a line; the last two are the ending's own and the one about the others */
@@ -39,8 +43,7 @@ public final class EndingScreen extends Screen {
 
     @Override
     protected void init() {
-        clearWidgets(); if (!scored) { scored = true; Pages.sound("music." + ending.toLowerCase(java.util.Locale.ROOT), 0.8F, 1); }
-        if (!done) return;
+        clearWidgets();         if (!done) return;
         int w = 200, y = height - 34;
         addRenderableWidget(Button.builder(Component.translatable("credits.unallocated.follow"), ConfirmLinkScreen.confirmLink(this, FOLLOW)).bounds(width / 2 - w - 4, y, w, 20).build());
         addRenderableWidget(Button.builder(back, b -> { minecraft.getSoundManager().stop(); minecraft.gui.setScreen(new TitleScreen()); }).bounds(width / 2 + 4, y, w, 20).build());
@@ -52,6 +55,8 @@ public final class EndingScreen extends Screen {
     @Override
     public void tick() {
         if (!done) shown += CHARS_PER_TICK;
+        // From the ticks and not from the making of the screen: leaving the world stops every sound right after that.
+        if (piece == null || !minecraft.getSoundManager().isActive(piece)) piece = Pages.sound("music." + ending.toLowerCase(java.util.Locale.ROOT), 0.8F, 1);
         minecraft.getMusicManager().stopPlaying(); // the title-screen music must not start over the ending
     }
 

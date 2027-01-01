@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
@@ -21,6 +22,9 @@ public final class SoundEffects {
     private static final Map<AudioCue, List<AudioLayerSound>> ACTIVE = new EnumMap<>(AudioCue.class);
     private static final List<AudioLayerSound> LEAVING = new ArrayList<>();
     private static int muffleTicks;
+    /** The bed that should be playing, and the world it was started in. */
+    private static AudioCue bed = AudioCue.QUIET;
+    private static ClientLevel heardIn;
 
     private SoundEffects() {}
 
@@ -32,7 +36,14 @@ public final class SoundEffects {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.level == null) {
                 if (!ACTIVE.isEmpty() || muffleTicks > 0) clearAll();
+                heardIn = null;
                 return;
+            }
+            // Going from one world to another stops every sound in the game: the bed starts again on the other side.
+            if (client.level != heardIn) {
+                boolean moved = heardIn != null;
+                heardIn = client.level;
+                if (moved && bed != AudioCue.QUIET) play(bed, Vec3.ZERO);
             }
             if (muffleTicks > 0) {
                 // Also expires while paused: a pause must never leave the whole game muffled.
@@ -60,6 +71,7 @@ public final class SoundEffects {
         // One bed fades while the next comes in.
         if (cue.bed()) for (AudioCue other : AudioCue.values()) if (other != cue && other.bed() && ACTIVE.containsKey(other)) for (AudioLayerSound sound : ACTIVE.remove(other)) { sound.leave(); LEAVING.add(sound); }
         stop(cue);
+        if (cue.bed()) bed = cue;
         if (cue == AudioCue.MUFFLE) {
             muffleTicks = cue.durationTicks();
             client.getSoundManager().refreshCategoryVolume(SoundSource.MASTER);
@@ -93,6 +105,7 @@ public final class SoundEffects {
     }
 
     public static void clearAll() {
+        bed = AudioCue.QUIET;
         for (AudioCue cue : AudioCue.values()) stop(cue);
         for (AudioLayerSound sound : LEAVING) { sound.finish(); Minecraft.getInstance().getSoundManager().stop(sound); } LEAVING.clear();
     }

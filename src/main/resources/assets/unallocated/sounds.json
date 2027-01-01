@@ -7,6 +7,22 @@
       }
     ]
   },
+  "audio.town_drone": {
+    "sounds": [
+      {
+        "name": "unallocated:ambient/drone",
+        "stream": true
+      }
+    ]
+  },
+  "audio.copy_drone": {
+    "sounds": [
+      {
+        "name": "unallocated:ambient/drone",
+        "stream": true
+      }
+    ]
+  },
   "audio.thread_string": {
     "subtitle": "audio.unallocated.subtitle.thread_string",
     "sounds": [

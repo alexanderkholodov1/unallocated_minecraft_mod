@@ -18,7 +18,8 @@ final class AudioLayerSound extends AbstractTickableSoundInstance {
     private int leaving = -1;
 
     AudioLayerSound(AudioCue cue, AudioCue.Layer layer, Vec3 position) {
-        super(layer.sound(), cue.loud() ? SoundSource.HOSTILE : SoundSource.AMBIENT, RandomSource.create());
+        // A bed is music to the game: a pause, such as the one an open book makes, silences every other category.
+        super(layer.sound(), cue.loud() ? SoundSource.HOSTILE : cue.bed() ? SoundSource.MUSIC : SoundSource.AMBIENT, RandomSource.create());
         this.cue = cue;
         targetVolume = layer.volume();
         pitch = layer.pitch();
@@ -29,7 +30,8 @@ final class AudioLayerSound extends AbstractTickableSoundInstance {
         x = relative ? 0 : position.x;
         y = relative ? 0 : position.y;
         z = relative ? 0 : position.z;
-        volume = looping ? targetVolume / 40 : targetVolume;
+        // A bed is already heard on its first tick: a book may open right after it and hold the fade where it is.
+        volume = looping ? targetVolume * 0.35f : targetVolume;
     }
 
     // AbstractSoundInstance multiplies these fields by the resolved vanilla/resource-pack
@@ -71,7 +73,7 @@ final class AudioLayerSound extends AbstractTickableSoundInstance {
         }
         if (cue.bed()) {
             if (leaving >= 0 && --leaving < 0) { finish(); return; }
-            volume = targetVolume * Math.min(1f, (age + 1) / 40f) * (leaving < 0 ? 1 : leaving / 50f);
+            volume = targetVolume * Math.min(1f, 0.35f + age / 60f) * (leaving < 0 ? 1 : leaving / 50f);
         } else {
             int fadeTicks = cue.loud() ? 4 : 10;
             volume = targetVolume * Math.clamp((cue.durationTicks() - age) / (float) fadeTicks, 0f, 1f);

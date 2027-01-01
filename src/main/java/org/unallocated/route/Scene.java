@@ -31,10 +31,10 @@ abstract class Scene {
         t.spied = "";
     }
     /** Minutes of nothing before somebody is heard walking, and between one time and the next; and how often in one stay. */
-    private static final int CALM = 2600, APART = 4200, OFTEN = 3;
+    private static final int CALM = 1600, APART = 3000, OFTEN = 3;
     /** Steps of nobody, a few times and far apart, and only from where the player cannot see that there is nobody: behind a wall, among the trees. */
     void passing(ServerPlayer p, Traveler t) {
-        if (t.steps == 0) { t.steps = route.time + CALM + p.getRandom().nextInt(900); state.places.remove("heard." + t.stepped); }
+        if (t.steps == 0) { t.steps = route.time + CALM + p.getRandom().nextInt(600); state.places.remove("heard." + t.stepped); }
         int k = route.time - t.steps; if (k < 0 || t.stepped >= OFTEN) return; BlockPos at = state.places.get("heard." + t.stepped);
         if (at == null) {
             // It is time, and it waits for a place: whoever was in the open a moment ago goes into a house, or passes a wall.
