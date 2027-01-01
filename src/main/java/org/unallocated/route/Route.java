@@ -218,7 +218,7 @@ public final class Route {
     private void score(ServerPlayer p, Traveler t) {
         if (ending() || t.taken >= 0 || t.falling > 0) return;
         boolean off = state.off.contains(Console.PID) && state.fight == Fight.NONE;
-        music(p, p.level() == pocket() ? off ? "" : switch (state.fight) { case NONE -> "copy"; case SHOTS -> "fight1"; case PUPPETS -> "fight2"; case MOUTH -> "fight3"; case STUN -> state.ticks < 60 ? "" : "stun"; case ASK -> "talk"; default -> ""; }
+        music(p, p.level() == pocket() ? off ? "" : switch (state.fight) { case NONE -> t.out ? "copy" : "ambient"; case SHOTS -> "fight1"; case PUPPETS -> "fight2"; case MOUTH -> "fight3"; case STUN -> state.ticks < 60 ? "" : "stun"; case ASK -> "talk"; default -> ""; }
             : underground(p) ? "ambient" : state.visit == 4 && state.place("cabin.inside").closerToCenterThan(p.position(), 14) ? "cabin" : "town");
     }
     /** Hands the player to the scene they are in. */

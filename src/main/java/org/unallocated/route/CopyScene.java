@@ -53,7 +53,8 @@ final class CopyScene extends Scene {
         if (!t.stalked) return;
         bodies.approach(p, t.stalkTicks++ < 34 ? 0 : 0.32);
         // There is no getting away from it: out of its reach for long, up a wall or a pillar, it takes them all the same.
-        if (self.distanceTo(p) < 2.4 || t.stalkTicks > 180) { Say.scare(p); t.taken = 46; }
+        if (self.distanceTo(p) < 2.4) { Say.scare(p); t.taken = 46; }
+        else if (t.stalkTicks > 180) t.taken = 0; // out of its reach: it is in front of them the next moment, where they see who does it
     }
     /** What was seen of them on this road, or, when the game was closed since, the walk that everybody takes along it. */
     private static List<Trace> walked(Traveler t, BlockPos at) {

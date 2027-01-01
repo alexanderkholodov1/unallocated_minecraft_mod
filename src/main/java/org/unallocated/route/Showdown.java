@@ -92,7 +92,7 @@ final class Showdown {
         if (s.fight != Fight.PUPPETS || puppet == null || puppet.phase == Puppet.TAKE || what != null && puppet.body != what) return;
         if (what != null && !p.getMainHandItem().is(net.minecraft.world.item.Items.SHEARS)) { if (clock > handsAt) { handsAt = clock + 100; Say.bar(p, "fight.unallocated.tip.hands"); } return; }
         Puppet q = puppet; puppet = null; q.fall(); fallen.put(q.id, q); s.count++; s.setDirty(); pause = 50; Say.sound(world(), q.body.blockPosition(), UnallocatedContent.THREAD_SNAP, 3, 0.8F);
-        if (s.count >= STRINGS) { enter(Fight.MOUTH); rest = 60; says(route.dead(), "fight.unallocated.none"); }
+        if (s.count >= STRINGS) { enter(Fight.MOUTH); rest = 60; }
     }
     private int handsAt;
     void choices(ServerPlayer p) { for (String way : new String[] {"limite", "kill", "medir"}) { Say.line(p, "fight.unallocated.choose." + way, Say.YELLOW); Say.line(p, "fight.unallocated.choose." + way + ".what", Say.WHITE); } }
@@ -199,9 +199,7 @@ final class Showdown {
     /** The champion's bow lies where it always did, and there is always an arrow for it. */
     private void stock(ServerPlayer p) {
         var carried = p.containerMenu.getCarried(); boolean bow = carried.is(net.minecraft.world.item.Items.BOW), arrows = carried.is(net.minecraft.world.item.Items.ARROW); for (int i = 0; i < p.getInventory().getContainerSize(); i++) { var item = p.getInventory().getItem(i); bow |= item.is(net.minecraft.world.item.Items.BOW); arrows |= item.is(net.minecraft.world.item.Items.ARROW); }
-        if (bow && arrows || !(world().getBlockEntity(s.place("arena.chest")) instanceof net.minecraft.world.Container chest)) return;
-        for (int i = 0; i < chest.getContainerSize(); i++) { var item = chest.getItem(i); bow |= item.is(net.minecraft.world.item.Items.BOW); arrows |= item.is(net.minecraft.world.item.Items.ARROW); }
-        // Nobody is left without a way on for not having picked it up before.
+        // By what they carry and nothing else: nobody is left without a way on for not having picked it up before.
         if (!bow) p.getInventory().add(org.unallocated.map.Lived.trophy(world())); if (!arrows) p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW, 16));
     }
 
