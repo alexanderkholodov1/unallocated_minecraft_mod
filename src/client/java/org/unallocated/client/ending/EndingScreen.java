@@ -21,7 +21,7 @@ import org.unallocated.client.route.Pages;
 public final class EndingScreen extends Screen {
     private static final double CHARS_PER_TICK = 1.6;
     private static final URI FOLLOW = URI.create("https://github.com/alexanderkholodov1");
-    private static final int CREDITS = 7;
+    private static final int CREDITS = 8;
     private final Component heading, back;
     private final List<String> cards = new ArrayList<>();
     /** From this card on it is about the ending that was reached, so its name is over the text. */
