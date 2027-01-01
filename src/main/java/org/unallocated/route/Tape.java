@@ -18,7 +18,7 @@ record Tape(String name, String skin, int length, int speaks, List<Key> keys) {
             new Key(0, -5, 1, -90, 0, "walk"), new Key(34, 0, 0, 180, 40, "dig"), new Key(104, 0, 0, 180, 5, "stand"), new Key(146, 0, 0, 90, 60, "build"), new Key(176, -1, 0.5, 90, 0, "walk"), new Key(206, -4, 2, 90, 0, "fall"), new Key(224, -4, 2, 90, 0, "stand"))),
         // She comes running, crouches into a corner and pushes, and goes down through the floor a little. Then she is back where she began.
         "zuri", new Tape("Zuri", "soul_3", 240, 96, List.of(
-            new Key(0, -6, 2, -90, 0, "walk"), new Key(44, 2, 0, -135, 0, "stand"), new Key(60, 2, 0, -135, 30, "crouch"), new Key(120, 2, 0, -135, 30, "sink"), new Key(206, 2, 0, -135, 30, "stand"), new Key(214, 2, 0, 90, 0, "walk"))),
+            new Key(0, 6, 2, 90, 0, "walk"), new Key(44, -2, 0, 135, 0, "stand"), new Key(60, -2, 0, 135, 30, "crouch"), new Key(120, -2, 0, 135, 30, "sink"), new Key(206, -2, 0, 135, 30, "stand"), new Key(214, -2, 0, -90, 0, "walk"))),
         // She carries a flower to where there used to be ground in front of a door, puts it down, steps back to look at it, and goes for another.
         "noor", new Tape("Noor", "soul_4", 240, 118, List.of(
             new Key(0, -4, -2, 0, 0, "walk"), new Key(50, 0, 1, 0, 50, "stand"), new Key(74, 0, 1, 0, 60, "build"), new Key(100, 0, 1, 0, 30, "stand"), new Key(112, 0, 1, 0, 0, "walk"), new Key(128, 0, -0.5, 0, 15, "stand"), new Key(190, 0, -0.5, 0, 0, "walk"))),

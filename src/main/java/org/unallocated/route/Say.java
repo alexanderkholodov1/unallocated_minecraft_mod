@@ -32,7 +32,7 @@ final class Say {
     /** What leaks out of the program, wherever it shows: a line of its own log, grey, with nobody's name before it. Nothing else has this colour, and the client makes it stutter. */
     static final int LEAK = 0x8F938F;
     /** When it speaks to somebody, which it only does at the end. */
-    static final int ITS = 0xD64545;
+    static final int ITS = 0xFF8C80;
     private Say() {}
     static MutableComponent text(String key, int color, Object... args) { return Component.translatable(key, args).withColor(color); }
     static void line(ServerPlayer p, String key, int color, Object... args) { p.sendSystemMessage(text(key, color, args)); }

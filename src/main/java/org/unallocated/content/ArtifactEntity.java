@@ -28,6 +28,9 @@ public final class ArtifactEntity extends Mob {
     public static final int FREE = 0, SLACK = 1, TAKEN = 2, TAUT = 3, CUT = 4;
     /** What an artifact of the player wears instead of a name of ours: their own skin. */
     public static final String OWN = "own:";
+    /** Somebody who is really there: their skin has no holes, and no frame of them is missing. */
+    public static final String WHOLE = "friend_";
+    public boolean whole() { return skin().startsWith(WHOLE); }
 
     public final ArtifactPose pose = new ArtifactPose();
     private Vec3 last; private int changed, tied; private float stride, strideBefore, pace, ahead, side, up, solid = 1, solidBefore = 1; private int act = -1, how = -1;
@@ -65,7 +68,7 @@ public final class ArtifactEntity extends Mob {
         float yaw = yBodyRot * Mth.DEG_TO_RAD, forward = (float) (-Mth.sin(yaw) * moved.x + Mth.cos(yaw) * moved.z), across = (float) (Mth.cos(yaw) * moved.x + Mth.sin(yaw) * moved.z);
         ahead += (forward - ahead) * 0.3F; side += (across - side) * 0.3F; up += ((float) moved.y - up) * 0.3F; pace += ((float) moved.horizontalDistance() - pace) * 0.4F; strideBefore = stride; stride += (float) moved.horizontalDistance() / 1.18F;
         solidBefore = solid; solid = Mth.clamp(solid + (seen() ? 0.14F : -0.2F), 0, 1);
-        pose.tick(act(), tickCount - changed, stride, pace, ahead, side, up, getId(), tickCount);
+        pose.tick(act(), tickCount - changed, stride, pace, ahead, side, up, getId(), tickCount, whole());
     }
     @Override public boolean isPushable() { return false; }
     @Override protected void doPush(Entity entity) {}

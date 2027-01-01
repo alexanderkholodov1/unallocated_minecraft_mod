@@ -139,9 +139,13 @@ public final class Lived {
         for (BlockPos at : BlockPos.betweenClosed(Town.PLAZA_X - 3, 80, 811, Town.PLAZA_X + 3, 98, 817)) if (pocket.getBlockState(at).is(Blocks.SPRUCE_STAIRS) || pocket.getBlockState(at).is(Blocks.BARREL)) pocket.setBlock(at, Blocks.AIR.defaultBlockState(), Site.FLAGS);
         BlockPos kai = places.get("kai.spot"), zuri = places.get("zuri.spot"), noor = places.get("noor.spot");
         on(pocket, kai.north(), Blocks.COBBLESTONE.defaultBlockState()); on(pocket, kai.offset(1, 0, -1), Blocks.COBBLESTONE.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState());
+        // No lamp stands where one of them walks: it would climb it.
+        for (BlockPos who : new BlockPos[] {kai, zuri, noor}) for (BlockPos at : BlockPos.betweenClosed(who.offset(-7, -2, -4), who.offset(7, 7, 4))) {
+            BlockState is = pocket.getBlockState(at); if (is.is(Blocks.SOUL_LANTERN) && !is.getValue(BlockStateProperties.HANGING)) for (BlockPos post = at.immutable(); pocket.getBlockState(post).is(Blocks.SOUL_LANTERN) || pocket.getBlockState(post).is(Blocks.OAK_FENCE) || pocket.getBlockState(post).is(Blocks.COBBLESTONE_WALL) || pocket.getBlockState(post).is(Blocks.STRIPPED_OAK_LOG); post = post.below()) pocket.setBlock(post, Blocks.AIR.defaultBlockState(), Site.FLAGS);
+        }
         // Two walls of a corner that is not there, and a doorstep with nobody's house behind it.
         BlockState brick = Blocks.STONE_BRICKS.defaultBlockState();
-        for (int k = -2; k <= 1; k++) for (BlockPos at : new BlockPos[] {zuri.offset(3, 0, k), zuri.offset(3 - k - 1, 0, -2)}) { int y = top(pocket, at), high = k == -2 || k == -1 ? 3 : 2; for (int up = 0; up < high; up++) pocket.setBlock(new BlockPos(at.getX(), y + up, at.getZ()), brick, Site.FLAGS); }
+        for (int k = -2; k <= 1; k++) for (BlockPos at : new BlockPos[] {zuri.offset(-3, 0, k), zuri.offset(k - 1, 0, -2)}) { int y = top(pocket, at), high = k == -2 || k == -1 ? 3 : 2; for (int up = 0; up < high; up++) pocket.setBlock(new BlockPos(at.getX(), y + up, at.getZ()), brick, Site.FLAGS); }
         BlockState post = Blocks.OAK_LOG.defaultBlockState(); BlockPos sill = noor.offset(0, 0, 3); int y = top(pocket, sill);
         for (int dx = -1; dx <= 1; dx++) for (int k = 0; k < 3; k++) if (dx != 0 || k == 2) pocket.setBlock(new BlockPos(sill.getX() + dx, y + k, sill.getZ()), post, Site.FLAGS);
         for (int dx = -2; dx <= 2; dx++) if (dx != 0) { BlockPos at = noor.offset(dx, 0, 2); int f = top(pocket, at); if (pocket.getBlockState(new BlockPos(at.getX(), f - 1, at.getZ())).is(Blocks.GRASS_BLOCK)) pocket.setBlock(new BlockPos(at.getX(), f, at.getZ()), Blocks.POPPY.defaultBlockState(), Site.FLAGS); }

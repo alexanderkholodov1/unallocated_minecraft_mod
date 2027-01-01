@@ -67,7 +67,10 @@ class Skin:
         for _ in range(9):
             x, y = self.r.randrange(64), self.r.randrange(16, 64)
             if self.im.getpixel((x, y))[3]: self.im.putpixel((x, y), (24, 16, 22, 255))
-    def save(self, name): self.worn(); self.im.save(OUT / f'{name}.png')
+    def save(self, name, whole=None):
+        """What was kept of them, and, for the three who come back, they themselves."""
+        if whole: self.im.save(OUT / f'{whole}.png')
+        self.worn(); self.im.save(OUT / f'{name}.png')
 
 
 def box(s, u, v, w, h, d, c, rows, k=1.0):
@@ -86,19 +89,19 @@ def main():
             for x in range(2 * (w + 4)):
                 if x % 4 == 1 or y % 4 == 2: s.put(u + x, v + 4 + y, (92, 26, 30) if (x % 4 == 1) != (y % 4 == 2) else (62, 18, 24), s.r.uniform(0.94, 1.06))
     for x in (1, 6): s.front([(x, y, (70, 50, 36)) for y in range(12)]); [s.put(32 + x, 20 + y, (66, 47, 34)) for y in range(12)]
-    s.belt((58, 42, 30), (186, 164, 96)); s.save('soul_2')
+    s.belt((58, 42, 30), (186, 164, 96)); s.save('soul_2', 'friend_kai')
     # Zuri grows things: straw hair in a long plait, a blue dress shirt under an apron with earth on it, green boots.
     s = Skin(3); skin = (226, 184, 156); s.head(skin, (206, 170, 96), (66, 116, 158), brow=(150, 116, 62), fringe=(5, 3, 2, 1, 1, 2, 3, 5), length=7); blue = (84, 122, 172); s.body(blue); s.arms(blue, skin, 8); s.legs((110, 84, 62), (66, 98, 66), 5)
     apron = (216, 202, 170); s.front([(x, y, apron) for x in range(1, 7) for y in range(3, 12)] + [(1, y, apron) for y in range(3)] + [(6, y, apron) for y in range(3)] + [(x, 8, (178, 162, 130)) for x in range(2, 6)] + [(2, 10, (116, 88, 62)), (5, 9, (128, 98, 70)), (4, 11, (112, 84, 60))])
     for y in range(8): s.put(35, 20 + y, (198, 160, 88), 1 - 0.05 * (y % 3)); s.put(36, 20 + y, (180, 144, 78), 1 - 0.05 * (y % 2))
-    s.put(35, 28, (160, 48, 60)); s.put(36, 28, (160, 48, 60)); s.save('soul_3')
+    s.put(35, 28, (160, 48, 60)); s.put(36, 28, (160, 48, 60)); s.save('soul_3', 'friend_zuri')
     # Noor reads and draws maps: dark red hair to the shoulders, glasses, a mustard cardigan over a white shirt, ink on her cuffs.
     s = Skin(4); skin = (186, 136, 104); s.head(skin, (104, 44, 38), (46, 34, 30), fringe=(6, 4, 2, 2, 1, 1, 3, 6), length=8)
     for x in (0, 3, 4, 7): s.put(8 + x, 12, (36, 32, 40))
     for x in (1, 2, 5, 6): s.put(8 + x, 13, (44, 40, 48), 1)
     knit = (200, 156, 58); s.body(knit); s.arms(knit, skin, 10); s.legs((44, 42, 56), (74, 52, 44), 3); s.front([(x, y, (232, 228, 218)) for x in (3, 4) for y in range(12)] + [(2, 0, (232, 228, 218)), (5, 0, (232, 228, 218)), (2, 6, (110, 78, 30)), (2, 9, (110, 78, 30))])
     for u, v in ((40, 16), (32, 48)): box(s, u, v, 4, 12, 4, (160, 120, 40), (9,))
-    s.put(45, 29, (40, 46, 90)); s.belt((58, 42, 40), (150, 130, 100)); s.save('soul_4')
+    s.put(45, 29, (40, 46, 90)); s.belt((58, 42, 40), (150, 130, 100)); s.save('soul_4', 'friend_noor')
     # Somebody from another server, who has been there longest: a purple hooded coat gone grey, and hardly a face left.
     s = Skin(5); skin = (172, 164, 168); s.head(skin, (46, 40, 58), (24, 22, 30), brow=(60, 54, 70), mouth=(2, 0.6), fringe=(6, 3, 2, 2, 2, 2, 3, 6), length=8); coat = (92, 74, 116); s.body(coat, low=0.7); s.arms(coat, skin, 11); s.legs((56, 68, 62), (40, 38, 46), 4)
     s.front([(3, y, (52, 40, 70)) for y in range(12)] + [(2, 2, (190, 184, 196)), (5, 2, (190, 184, 196)), (2, 3, (190, 184, 196))])

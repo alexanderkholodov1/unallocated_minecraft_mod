@@ -17,3 +17,8 @@ All sounds are synthesized from scratch in `synth.py` (numpy/scipy, fixed per-fi
 - reclaimer/whisper_1..3: noise through five random-weighted vowel formant sets changing ~14 times/s, breathy high band, syllable-rate amplitude modulation.
 - ui/heartbeat: two pitch-dropping low sine thumps (lub-dub), lowpassed at 160 Hz.
 - ui/terminal: short square blip + noise tick + low sine, lowpassed.
+- fx/slip, fx/through, fx/land, fx/vanish: leaving the world through its floor. Stuttering stone that gives way, a downward sweep with the air going out of it, a body against the ground, and the button that breaks up.
+- reclaimer/draw, shot_1..3, hit: a thread pulled taut with rising partials, let go with a snap and a falling twang, and driven into sand.
+- reclaimer/open, shut: the two halves of the mask, apart and together. reclaimer/stun: a scream that runs out 31 ticks in, when the weight of it comes down; the animation is timed to it.
+- reclaimer/off, on: fans and disks running down and up again. reclaimer/speaks_1..3: a voice with no words in it, under what it writes.
+- music/fall (24 s), fight1, fight3, stun, talk: beds that loop, all at the same loudness (-19 dB mean) so that one gives way to the next without a jump.

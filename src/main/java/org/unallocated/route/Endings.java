@@ -32,7 +32,7 @@ final class Endings {
     private record Beat(int hold, Runnable what) {}
     private static final int WHITE = 0xFFFFFF, WIDE = 44;
     /** It comes to whoever called it and stops this far from them. */
-    private static final double NEAR = 13;
+    private static final double NEAR = 11;
     private final Route route; private final RouteState s; private final RandomSource random = RandomSource.create();
     private List<Beat> beats; private List<ServerPlayer> players = List.of(); private int hold, stuck, gone, risen, spread; private boolean comes, home, fades, heals, whitens;
     private ReclaimerPose.Mode mode = ReclaimerPose.Mode.SLUMP;
@@ -40,7 +40,7 @@ final class Endings {
     private ServerLevel world() { return route.pocket(); }
 
     void tick(List<ServerPlayer> all) {
-        players = all; if (all.isEmpty()) return;
+        players = all; if (all.isEmpty()) return; company(all.getFirst());
         if (beats == null) { beats = new ArrayList<>(); route.fight.closeBar(); switch (s.fight) { case COMPLETE -> complete(); case KILLED -> killed(); case POISON -> poison(); default -> consumed(); } }
         around(); if (hold > 0) { hold--; return; }
         if (!all.stream().allMatch(Say::read) && ++stuck < 600) return;
@@ -99,7 +99,7 @@ final class Endings {
 
     // ------------------------------------------------------------------ it finishes
     private void complete() {
-        then(50, () -> { quiet(); mode = ReclaimerPose.Mode.WALK; comes = true; sound(UnallocatedContent.RECLAIMER_BREATH, 3, 0.6F); }); arrives();
+        then(50, () -> { quiet(); mode = ReclaimerPose.Mode.LISTEN; comes = true; sound(UnallocatedContent.RECLAIMER_BREATH, 3, 0.6F); }); arrives();
         says(20, "scene.unallocated.complete.0", s.limit); says(30, "scene.unallocated.complete.1"); says(40, "scene.unallocated.complete.2"); says(20, "scene.unallocated.complete.3");
         for (int i = 1; i <= Showdown.STRINGS; i++) { int which = i; then(i < Showdown.STRINGS ? 30 : 120, () -> rise(which)); }
         says(30, "scene.unallocated.complete.4");
@@ -111,7 +111,34 @@ final class Endings {
         then(300, () -> { heals = false; home = true; route.bodies.clear(); route.fight.clearPuppets(); Bodies.clearThreads(world()); for (ServerPlayer p : players) { route.wake(p); route.fall.home(p); } });
         then(80, () -> { });
         // It is the three of them, in their own server, for the first time in days.
-        joins(20, "Zuri"); voice(20, "Zuri", "scene.unallocated.back.0"); joins(20, "Kai"); voice(20, "Kai", "scene.unallocated.back.1"); joins(20, "Noor"); voice(24, "Noor", "scene.unallocated.back.2"); voice(30, "Zuri", "scene.unallocated.back.3"); voice(160, "Kai", "scene.unallocated.back.4");
+        joins(0, "Zuri"); then(50, () -> comes("zuri", -32, false)); voice(20, "Zuri", "scene.unallocated.back.0"); joins(20, "Kai"); voice(20, "Kai", "scene.unallocated.back.1"); joins(0, "Noor"); then(60, () -> comes("noor", 28, false)); voice(24, "Noor", "scene.unallocated.back.2"); voice(30, "Zuri", "scene.unallocated.back.3"); voice(70, "Kai", "scene.unallocated.back.4"); then(170, () -> comes("kai", 2, true));
+    }
+    // ------------------------------------------------------------------ whoever comes back
+    /** One of the three, and not what was kept of them. @param angle where beside the player they end, seen from them, once and for all */
+    private static final class Friend { final ArtifactEntity body; final double angle; int here, since; double x, y, z; Friend(ArtifactEntity body, double angle) { this.body = body; this.angle = angle; x = body.getX(); y = body.getY(); z = body.getZ(); } }
+    private final java.util.Map<String, Friend> friends = new java.util.LinkedHashMap<>();
+    /** @param behind from behind them, heard before seen; otherwise they appear where they had left the game, a few steps away */
+    private void comes(String who, double angle, boolean behind) {
+        ServerPlayer p = players.getFirst(); ServerLevel level = (ServerLevel) p.level(); double to = Math.toRadians(p.getYRot() + angle); Vec3 at = null;
+        for (int i = 0; i < 40 && at == null; i++) {
+            double a = to + (behind ? Math.PI : 0) + (i % 2 == 0 ? 1 : -1) * (i / 2) * 0.16, far = behind ? 9 : 7.5; double x = p.getX() - Math.sin(a) * far, z = p.getZ() + Math.cos(a) * far, y = Bodies.ground(level, x, z, p.getY());
+            if (Math.abs(y - p.getY()) < 1.6 && level.noCollision(new net.minecraft.world.phys.AABB(x - 0.4, y + 0.1, z - 0.4, x + 0.4, y + 1.8, z + 0.4))) at = new Vec3(x, y, z);
+        }
+        if (at == null) return; // no room where they are: then they are only heard
+        var body = Bodies.artifact(level, ArtifactEntity.WHOLE + who, Component.literal(Tape.ALL.get(who).name()), "", Bodies.carries(who), at.x, at.y, at.z); friends.put(who, new Friend(body, to)); Bodies.face(body, p);
+    }
+    /** They come up to them and stay by them, wherever they go. */
+    private void company(ServerPlayer p) {
+        for (var each : friends.entrySet()) {
+            Friend f = each.getValue(); double tx = p.getX() - Math.sin(f.angle) * 3.2, tz = p.getZ() + Math.cos(f.angle) * 3.2, dx = tx - f.x, dz = tz - f.z, far = Math.hypot(dx, dz); f.since++;
+            if (far > (f.here > 0 ? 3 : 0.35)) {
+                f.here = 0; if (Math.hypot(p.getX() - f.x - dx * 0.4, p.getZ() - f.z - dz * 0.4) < 1.4) { double side = dx * (f.z - p.getZ()) - dz * (f.x - p.getX()) > 0 ? 1 : -1; double turned = dx; dx = dx * 0.5 - dz * side; dz = dz * 0.5 + turned * side; } // round them, not through them
+                double step = Math.min(far, each.getKey().equals("zuri") || far > 8 ? 0.26 : 0.17), len = Math.max(0.01, Math.hypot(dx, dz)); f.x += dx / len * step; f.z += dz / len * step; f.y += Math.clamp(Bodies.ground((ServerLevel) p.level(), f.x, f.z, f.y) - f.y, -0.5, 0.5);
+                f.body.act(ArtifactPose.Act.WALK); Bodies.place(f.body, f.x, f.y, f.z, (float) Math.toDegrees(Math.atan2(-dx, dz)), 0); if (f.since % 6 == 0) Say.sound((ServerLevel) p.level(), f.body.blockPosition(), SoundEvents.SAND_STEP, 0.5F, 1); continue;
+            }
+            // Zuri greets as people greet in this game.
+            f.here++; boolean down = each.getKey().equals("zuri") ? f.here < 64 && f.here / 4 % 2 == 1 : f.here > 12 && f.here < 26 && f.here / 5 % 2 == 0; f.body.act(down ? ArtifactPose.Act.CROUCH : ArtifactPose.Act.STAND); Bodies.face(f.body, p);
+        }
     }
     /** Nothing is said until it is there to say it, or until it has had time enough. */
     private void arrives() { for (int i = 0; i < 12; i++) then(0, () -> { ServerPlayer p = players.getFirst(); if (Math.hypot(p.getX() - s.x, p.getZ() - s.z) > NEAR + 1) hold = 20; }); }
@@ -134,7 +161,7 @@ final class Endings {
 
     // ------------------------------------------------------------------ it is cut off
     private void killed() {
-        then(30, () -> { mode = ReclaimerPose.Mode.WALK; sound(UnallocatedContent.RECLAIMER_BREATH, 3, 0.5F); }); says(4, "scene.unallocated.killed.0");
+        then(30, () -> { mode = ReclaimerPose.Mode.LISTEN; sound(UnallocatedContent.RECLAIMER_BREATH, 3, 0.5F); }); says(4, "scene.unallocated.killed.0");
         then(110, () -> { mode = ReclaimerPose.Mode.SLUMP; quiet(); Bodies.dropThreads(world()); sound(UnallocatedContent.THREAD_SNAP, 4, 0.4F); });
         joins(16, "Kai"); joins(16, "Zuri"); joins(30, "Noor"); voice(20, "Noor", "scene.unallocated.killed.1"); voice(30, "Zuri", "scene.unallocated.killed.2");
         // Each of them is in the list twice.
@@ -142,7 +169,7 @@ final class Endings {
     }
     // ------------------------------------------------------------------ it measures itself
     private void poison() {
-        then(20, () -> { quiet(); mode = ReclaimerPose.Mode.WALK; comes = true; sound(UnallocatedContent.RECLAIMER_BREATH, 3, 0.6F); }); line(30, 0); arrives(); line(10, 1); leaves(6, "Kai"); leaves(6, "Zuri"); leaves(40, "Noor");
+        then(20, () -> { quiet(); mode = ReclaimerPose.Mode.LISTEN; comes = true; sound(UnallocatedContent.RECLAIMER_BREATH, 3, 0.6F); }); line(30, 0); arrives(); line(10, 1); leaves(6, "Kai"); leaves(6, "Zuri"); leaves(40, "Noor");
         line(30, 2); then(WIDE * 2, () -> { mode = ReclaimerPose.Mode.SELF; comes = false; spread = 0; whitens = true; sound(UnallocatedContent.RECLAIMER_ROAR, 3, 0.5F); for (ServerPlayer p : players) { p.removeAllEffects(); p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 400, 0, true, false)); p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 2400, 0, true, false)); } });
         for (int i = 3; i <= 6; i++) line(i < 6 ? 14 : 50, i); says(70, "scene.unallocated.poison.0"); says(50, "scene.unallocated.poison.1"); then(50, () -> { for (ServerPlayer p : players) Say.cover(p, WHITE, 40, 40, 1); });
     }

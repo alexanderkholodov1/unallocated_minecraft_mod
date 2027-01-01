@@ -49,7 +49,7 @@ public final class ThreadPen {
             for (int i = 0; i < line.length; i++) {
                 Vector3f here = line[i], way = new Vector3f(line[Math.min(i + 1, line.length - 1)]).sub(line[Math.max(i - 1, 0)]); if (way.lengthSquared() < 1e-9F) way.set(0, 1, 0); way.normalize();
                 Vector3f look = new Vector3f(eye).sub(here); float far = look.length(); Vector3f across = way.cross(look, new Vector3f()); if (across.lengthSquared() < 1e-9F) across.set(1, 0, 0); across.normalize();
-                float wide = Math.max(thick, far * 0.0011F) * (f == 1 ? 0.62F : 1), turn = gone * 7F + f * Mth.TWO_PI / 3 + seed, off = Mth.sin(turn) * wide * 0.75F, deep = Mth.cos(turn) * thick * 0.6F; look.div(Math.max(0.001F, far));
+                float wide = Math.max(thick, far * 0.0019F) * (f == 1 ? 0.62F : 1), turn = gone * 7F + f * Mth.TWO_PI / 3 + seed, off = Mth.sin(turn) * wide * 0.75F, deep = Mth.cos(turn) * thick * 0.6F; look.div(Math.max(0.001F, far));
                 Vector3f at = new Vector3f(here).add(across.x * off + look.x * deep, across.y * off + look.y * deep, across.z * off + look.z * deep);
                 Vector3f[] now = {new Vector3f(at).fma(-wide / 2, across), new Vector3f(at).fma(wide / 2, across)};
                 if (before != null) { int c0 = colour(f, gone, length), c1 = colour(f, gone + here.distance(before), length); quad(edge[0], edge[1], now[1], now[0], c0, c1, gone, look); }

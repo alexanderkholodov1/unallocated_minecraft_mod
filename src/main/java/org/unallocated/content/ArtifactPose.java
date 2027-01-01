@@ -16,11 +16,11 @@ public final class ArtifactPose {
     public final float[] now = new float[JOINTS], before = new float[JOINTS]; private final float[] speed = new float[JOINTS], to = new float[JOINTS]; private boolean fresh = true;
 
     /** One tick. @param since ticks in this act @param stride how far it has walked, in steps @param ahead and @param side how fast it is carried, seen from it */
-    public void tick(Act act, int since, float stride, float pace, float ahead, float side, float up, int seed, int age) {
+    public void tick(Act act, int since, float stride, float pace, float ahead, float side, float up, int seed, int age, boolean whole) {
         System.arraycopy(now, 0, before, 0, JOINTS); java.util.Arrays.fill(to, 0); aim(act, since, stride, pace, ahead, side, up, seed, age);
         float pull = switch (act) { case HUNG -> 0.10F; case REACH -> 0.22F; case DOWN -> 0.16F; case RISE -> 0.06F; default -> 0.35F; };
         float drag = switch (act) { case HUNG -> 0.86F; case REACH -> 0.72F; case DOWN -> 0.62F; case RISE -> 0.6F; default -> 0.5F; };
-        if (act.ordinal() < Act.STARE.ordinal()) { wrong(seed, age); for (int i = 0; i < JOINTS; i++) { now[i] = to[i]; speed[i] = 0; if (fresh) before[i] = to[i]; } fresh = false; return; }
+        if (act.ordinal() < Act.STARE.ordinal()) { if (!whole) wrong(seed, age); for (int i = 0; i < JOINTS; i++) { now[i] = to[i]; speed[i] = 0; if (fresh) before[i] = to[i]; } fresh = false; return; }
         for (int i = 0; i < JOINTS; i++) { speed[i] = (speed[i] + (to[i] - now[i]) * pull) * drag; now[i] += speed[i]; if (fresh) { now[i] = before[i] = to[i]; speed[i] = 0; } }
         fresh = false;
     }

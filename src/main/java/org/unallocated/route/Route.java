@@ -235,7 +235,7 @@ public final class Route {
         }
         // The game was closed in the middle of a fall, with nothing but rock round them: it goes on from there.
         boolean between = !t.fell && p.level() == server.overworld() && p.getY() < MineShape.START_Y - 3, inRock = p.level() == pocket() && t.fell && p.getY() > MineShape.START_Y + 4 && !t.out;
-        connected(p, t.dead); t.music = ""; t.taken = t.crack = -1; t.falling = t.turned = t.corner = t.steps = t.stepped = 0; t.stalked = t.caught = false; Say.hush(p); fall.forget(p);
+        connected(p, t.dead); t.music = "?"; t.taken = t.crack = -1; t.falling = t.turned = t.corner = t.steps = t.stepped = 0; t.stalked = t.caught = false; Say.hush(p); fall.forget(p);
         FakeRoster.frame(p); for (String name : List.of("Kai", "Zuri", "Noor")) if (state.fight != Fight.COMPLETE) FakeRoster.add(p, name, 40 + name.length() * 23);
         name(state.places.get("you.sign"), Component.translatable("map.unallocated.claim"), p);
         if (state.visit > 2) town.openRoom(); if (state.visit > 3) town.lightCabin();

@@ -29,7 +29,7 @@ public final class ArtifactRenderer extends EntityRenderer<ArtifactEntity, Artif
     @Override public ArtifactRenderState createRenderState() { return new ArtifactRenderState(); }
     @Override protected AABB getBoundingBoxForCulling(ArtifactEntity e, float partial) { return e.tied() == ArtifactEntity.FREE ? super.getBoundingBoxForCulling(e, partial).inflate(1) : e.getBoundingBox().inflate(2).expandTowards(e.hand().x() - e.getX(), e.hand().y() - e.getY(), e.hand().z() - e.getZ()); }
     @Override public void extractRenderState(ArtifactEntity e, ArtifactRenderState s, float partial) {
-        super.extractRenderState(e, s, partial); e.pose.at(partial, s.pose); s.bodyRot = Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot); s.seed = e.getId(); s.solid = e.solid(partial); s.tied = ThreadEntity.clientPuppet ? e.tied() : e.tied() == ArtifactEntity.SLACK ? ArtifactEntity.FREE : e.tied(); s.tiedFor = e.tiedFor() + partial;
+        super.extractRenderState(e, s, partial); e.pose.at(partial, s.pose); s.bodyRot = Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot); s.seed = e.getId(); s.whole = e.whole(); s.solid = e.solid(partial); s.tied = ThreadEntity.clientPuppet ? e.tied() : e.tied() == ArtifactEntity.SLACK ? ArtifactEntity.FREE : e.tied(); s.tiedFor = e.tiedFor() + partial;
         s.headYaw = Mth.clamp(Mth.wrapDegrees(Mth.rotLerp(partial, e.yHeadRotO, e.yHeadRot) - s.bodyRot), -80, 80) * Mth.DEG_TO_RAD; s.headPitch = e.getXRot(partial) * Mth.DEG_TO_RAD;
         var hand = e.hand(); s.hand.set((float) (hand.x() - s.x), (float) (hand.y() - s.y), (float) (hand.z() - s.z));
         String skin = e.skin(); if (!skin.startsWith(ArtifactEntity.OWN)) s.skin = UnallocatedContent.id("textures/entity/soul/" + skin + ".png");
@@ -46,7 +46,7 @@ public final class ArtifactRenderer extends EntityRenderer<ArtifactEntity, Artif
     @Override public void submit(ArtifactRenderState s, PoseStack stack, SubmitNodeCollector out, CameraRenderState camera) {
         if (s.solid > 0.01F) {
             // A frame now and then is in the wrong place, and what it should have been is left behind in red and blue.
-            int beat = Mth.floor(s.ageInTicks / 2F); float odd = random(beat * 7 + s.seed); boolean broken = odd < 0.045F && s.tied != ArtifactEntity.CUT;
+            int beat = Mth.floor(s.ageInTicks / 2F); float odd = random(beat * 7 + s.seed); boolean broken = odd < 0.045F && !s.whole && s.tied != ArtifactEntity.CUT;
             stack.pushPose(); if (broken) stack.translate((random(beat + 5) - 0.5F) * 0.35F, 0, (random(beat + 9) - 0.5F) * 0.35F); stand(stack, s.bodyRot);
             RenderType whole = s.solid > 0.99F ? RenderTypes.entityCutout(s.skin) : RenderTypes.entityCutoutDissolve(s.skin, DOTS); int tint = (int) (s.solid * 255) << 24 | 0xFFFFFF;
             out.submitModel(model, s, stack, whole, s.lightCoords, OverlayTexture.NO_OVERLAY, tint, null, s.outlineColor);

@@ -66,12 +66,14 @@ final class Showdown {
     private static final int HIGH = 44, DOWN = 110;
     /** The one that used to switch it on again is gone. It knows, and it is there. */
     void begin(ServerPlayer p) {
-        if (s.fight != Fight.NONE) return; middle(); gather(); told = rest = hits = 0; asking = false; asked.clear(); enter(Fight.SHOTS); Bodies.dropThreads(world()); // it needs them all here now
+        if (s.fight != Fight.NONE) return; middle(); aside(p); gather(); told = rest = hits = 0; asking = false; asked.clear(); enter(Fight.SHOTS); Bodies.dropThreads(world()); // it needs them all here now
         for (ServerPlayer each : route.dead()) { Say.hush(each); route.tremble(each); AudioSounds.play(each, "threads", each.position()); Say.line(each, "shell.unallocated.taken", Say.LEAK); }
         route.shears(p); stock(p); Say.sound(world(), BlockPos.containing(s.x, s.y + 20, s.z), UnallocatedContent.RECLAIMER_ROAR, 6, 0.4F);
     }
     private BlockPos arena() { return s.place("arena"); }
     private void middle() { BlockPos at = arena(); s.x = at.getX() + 0.5; s.z = at.getZ() + 0.5; s.y = Bodies.ground(world(), s.x, s.z, at.getY()); }
+    /** On the other side of the sand from them, so that it is seen whole and there is room to run. */
+    private void aside(ServerPlayer p) { double dx = p.getX() - s.x, dz = p.getZ() - s.z, far = Math.hypot(dx, dz); if (far < 1) { dx = 1; dz = 0; far = 1; } s.x -= dx / far * 6; s.z -= dz / far * 6; s.y = Bodies.ground(world(), s.x, s.z, arena().getY()); }
     private static Component reclaimer(String key, Object... args) { return Component.literal("<Reclaimer> ").append(Component.translatable(key, args)).withColor(Say.ITS); }
     private static void says(List<ServerPlayer> players, String key, Object... args) { for (ServerPlayer p : players) Say.tell(p, reclaimer(key, args), null); }
 
@@ -143,6 +145,8 @@ final class Showdown {
     @Nullable Vec3 grip(ServerPlayer p) { return !p.getUUID().equals(caught) || route.bodies.giant() == null ? null : ReclaimerEntity.world(new Vec3(s.x, s.y, s.z), route.bodies.giant().getYRot(), (float) SIZE, new org.joml.Vector3f(0, ReclaimerPose.FACE_Y - 16, ReclaimerPose.FACE_Z + 10)); }
 
     // ------------------------------------------------------------------ it shoots
+    /** It shoots from this far, and steps back from whoever gets closer: under its legs there is nothing to see and nowhere to go. */
+    private static final double RANGE = 12.5;
     /** Down it comes, and then it walks about the sand after them, stops, draws, and shoots where they are. */
     private void shooting(ServerPlayer p, List<ServerPlayer> prey) {
         yours(p); double floor = Bodies.ground(world(), s.x, s.z, arena().getY() + 1);
@@ -152,7 +156,7 @@ final class Showdown {
             for (ServerPlayer each : prey) { Say.screen(each, "FOV", 14, -0.6); says(List.of(each), "fight.unallocated.open.0"); says(List.of(each), "fight.unallocated.open.1"); } next = 130; return;
         }
         double dx = p.getX() - s.x, dz = p.getZ() - s.z, far = Math.max(0.01, Math.hypot(dx, dz)); mode = aiming > 0 ? ReclaimerPose.Mode.AIM : ReclaimerPose.Mode.WALK; if (rest > 0) rest--;
-        if (rest == 0 && aiming == 0 && far > 8) { double step = Math.min(0.09, far - 8), x = s.x + dx / far * step, z = s.z + dz / far * step; if (Math.hypot(x - arena().getX() - 0.5, z - arena().getZ() - 0.5) < SAND - 6) { s.x = x; s.z = z; } }
+        if (rest == 0 && aiming == 0 && (far > RANGE || far < RANGE - 2)) { double step = far > RANGE ? Math.min(0.09, far - RANGE) : -0.07, x = s.x + dx / far * step, z = s.z + dz / far * step; if (Math.hypot(x - arena().getX() - 0.5, z - arena().getZ() - 0.5) < SAND - 6) { s.x = x; s.z = z; } }
         s.y += Math.clamp(floor - s.y, -0.4, 0.4); body(); if (rest == 0 && far < 4 && p.getY() - s.y < 5) { capture(p); return; }
         if (rest == 0) volley(p, s.count < 2 ? 1 : s.count < 6 ? 3 : 5, Math.max(36, 70 - s.count * 4), 0.5 + s.count * 0.02);
         if (s.count >= VOLLEYS && shots.isEmpty()) { enter(Fight.PUPPETS); for (ServerPlayer each : prey) route.tremble(each); }
@@ -203,6 +207,10 @@ final class Showdown {
     // ------------------------------------------------------------------ stunned
     /** The scream lasts this long before the weight of it comes down: it is in the sound. */
     private static final int REELS = 31;
+    /** So much of it comes down that whoever stands where it falls is thrown clear. */
+    private void clear(List<ServerPlayer> prey) {
+        for (ServerPlayer p : prey) { double dx = p.getX() - s.x, dz = p.getZ() - s.z, far = Math.hypot(dx, dz); if (far > 11) continue; if (far < 0.5) { dx = 1; dz = 0; far = 1; } Fall.push(p, new Vec3(dx / far * 1.25, 0.42, dz / far * 1.25)); Say.screen(p, "FOV", 14, -0.5); }
+    }
     private void stun() {
         enter(Fight.STUN); s.countdown = s.wakes == 0 ? COUNTDOWN : SHORTER; mode = ReclaimerPose.Mode.SELF; Say.sound(world(), BlockPos.containing(s.x, s.y + 4, s.z), UnallocatedContent.STUN, 5, 1);
         for (ServerPlayer each : route.dead()) { Say.hush(each); AudioSounds.stop(each); route.music(each, ""); each.removeEffect(MobEffects.DARKNESS); Say.untitle(each); Say.screen(each, "FOV", 20, -1); }
@@ -210,7 +218,7 @@ final class Showdown {
     /** It let go of the console. The three orders are on screen, and the clock waits until they have been read. */
     private void stunned(List<ServerPlayer> prey) {
         // Its hands go to its face first. Then whatever held it up lets go.
-        mode = s.ticks < REELS ? ReclaimerPose.Mode.SELF : ReclaimerPose.Mode.SLUMP; if (s.ticks == REELS) world().sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, s.x, s.y + 0.5, s.z, 120, 6, 0.4, 6, 0.03); s.y += Math.clamp(floor() - s.y, -0.6, 0.45); lie(STRINGS); body(); if (s.ticks < REELS + 20) return; int whole = s.wakes == 0 ? COUNTDOWN : SHORTER;
+        mode = s.ticks < REELS ? ReclaimerPose.Mode.SELF : ReclaimerPose.Mode.SLUMP; if (s.ticks == REELS) world().sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, s.x, s.y + 0.5, s.z, 120, 6, 0.4, 6, 0.03); s.y += Math.clamp(floor() - s.y, -0.6, 0.45); lie(STRINGS); body(); if (s.ticks == REELS - 7 || s.ticks == REELS + 9) clear(prey); if (s.ticks < REELS + 20) return; int whole = s.wakes == 0 ? COUNTDOWN : SHORTER;
         if (s.count == 0) {
             if (!announced) { announced = true; for (ServerPlayer p : prey) { Say.line(p, "shell.unallocated.free", Say.WHITE); if (s.wakes > 0) Say.tell(p, "fight.unallocated.last", Say.WHITE); Say.tell(p, Component.empty(), () -> choices(p)); } return; }
             if (!prey.stream().allMatch(Say::read) && s.ticks < 1600) return; s.count = 1; s.setDirty();
@@ -243,9 +251,11 @@ final class Showdown {
     }
     /** And then it asks: the one thing it has not been able to work out. */
     private void question() { if (asking) return; asking = true; says(route.dead(), "talk.unallocated.ask"); }
-    /** It has got up as far as it can and does nothing. Nobody is hurried: it ends when they have no more to say. */
+    /** It bends down to them, as far away as its own neck is long, and listens. Nobody is hurried: it ends when they have no more to say. */
     private void asking(List<ServerPlayer> prey) {
-        lie(STRINGS); mode = s.ticks < 60 ? ReclaimerPose.Mode.SLUMP : ReclaimerPose.Mode.WALK; if (nod > 0) nod--; double low = Math.sin(nod / 30.0 * Math.PI) * 0.8; s.y += Math.clamp(floor() - s.y, -0.4, 0.4); s.y -= low; body(); s.y += low;
+        lie(STRINGS); mode = s.ticks < 60 ? ReclaimerPose.Mode.SLUMP : ReclaimerPose.Mode.LISTEN; if (nod > 0) nod--; double low = Math.sin(nod / 30.0 * Math.PI) * 0.35;
+        ServerPlayer p = prey.getFirst(); double dx = p.getX() - s.x, dz = p.getZ() - s.z, far = Math.max(0.01, Math.hypot(dx, dz)), step = s.ticks < 60 ? 0 : far < 9.5 ? -0.05 : far > 12 ? 0.07 : 0, x = s.x + dx / far * step, z = s.z + dz / far * step; if (Math.hypot(x - arena().getX() - 0.5, z - arena().getZ() - 0.5) < SAND - 4) { s.x = x; s.z = z; }
+        s.y += Math.clamp(floor() - s.y, -0.4, 0.4); s.y -= low; body(); s.y += low;
         if (s.count > WORDS && s.ticks > 60 && prey.stream().allMatch(Say::read)) close();
     }
 
