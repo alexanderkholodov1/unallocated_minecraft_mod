@@ -39,6 +39,9 @@ final class Console {
         RouteState s = route.state; String line = clean(raw); if (line.isEmpty() && !raw.strip().equals("?")) return; if (line.isEmpty()) line = "help";
         if (s.fight == Fight.ASK) { route.fight.talk(p, raw.strip(), line); return; }
         Say.gap(p); Say.raw(p, "> " + raw.strip(), 0xFFFFFF);
+        // Whoever writes again has finished reading: nobody waits for the time a slower reader would need.
+        if (s.visit == 2 && !s.knows(RouteState.NOTICED) && s.knows(RouteState.README, RouteState.STEPS, RouteState.LOG)) route.traveler(p).pending = Math.min(route.traveler(p).pending, 30);
+        if (s.visit == 3 && s.knows(RouteState.STUDIO)) route.programs.read(p);
         // Nothing leaks on a console that somebody is using: what it had to say on its own waits until this has been read.
         String[] words = line.split(" "); String command = command(words[0]);
         if (s.fight != Fight.NONE) { if (s.fight != Fight.STUN) Say.line(p, "shell.unallocated.cut", Say.GREY); else if (command.equals("help") || !route.fight.order(p, line)) route.fight.choices(p); return; }

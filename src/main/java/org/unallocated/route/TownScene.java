@@ -58,7 +58,7 @@ final class TownScene extends Scene {
     }
     /** Crouched in that corner, pushing into it. The wall does not give: the floor does. */
     private void corner(ServerPlayer p, Traveler t) {
-        if (t.falling > 0) { route.fall.tick(p, t); return; }
+        if (t.falling > 0) return; // the mine, which is asked after the town, carries everybody who falls
         boolean knows = switch (state.visit) { case 2 -> t.trick; case 3 -> t.room; default -> t.last && t.shears; }; if (!knows || Say.busy(p)) return;
         BlockPos at = place("arena.corner"); if (!p.isCrouching() || Math.abs(p.getX() - at.getX() - 0.5) > 0.75 || Math.abs(p.getZ() - at.getZ() - 0.5) > 0.75 || Math.abs(p.getY() - at.getY()) > 1) { t.corner = 0; return; }
         if (++t.corner % 8 == 1) { Say.sound(p.level(), at, UnallocatedContent.GLITCH, 0.4F + t.corner * 0.02F, 0.8F); Say.screen(p, "FOV", 7, t.corner % 16 == 1 ? 0.25 : -0.25); }

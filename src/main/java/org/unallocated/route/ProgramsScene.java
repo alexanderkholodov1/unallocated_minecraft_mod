@@ -29,6 +29,9 @@ final class ProgramsScene extends Scene {
     /** The card is on screen: the time a slow reader needs for all of it starts now. */
     void reading(ServerPlayer p, String... lines) { Traveler t = route.traveler(p); if (state.visit == 3 && off()) t.pending = Math.max(t.pending, ReadingTime.ticks(lines) + AFTER); }
 
+    /** They have gone on to something else. */
+    void read(ServerPlayer p) { Traveler t = route.traveler(p); if (off()) t.pending = Math.min(t.pending, AFTER); }
+
     void kill(ServerPlayer p, int number) {
         if (state.off.contains(number)) { Say.line(p, "shell.unallocated.kill.already", Say.GREY); return; }
         if (number == Console.WATCHMAN && state.visit < 4) { Say.line(p, "shell.unallocated.kill.denied", Say.GREY); return; }
