@@ -1,7 +1,6 @@
 package org.unallocated.route;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -171,11 +170,12 @@ final class Showdown {
     private Vec3 muzzle(ServerPlayer p) { double dx = p.getX() - s.x, dz = p.getZ() - s.z, far = Math.max(1, Math.hypot(dx, dz)); return new Vec3(s.x + dx / far * 2.5, s.y + (s.fight == Fight.MOUTH ? 3.2 : 5), s.z + dz / far * 2.5); }
     private void shoot(Vec3 from, Vec3 speed) { ThreadEntity body = Bodies.thread(world(), ThreadEntity.BOLT, from.x, from.y, from.z, from.subtract(speed.scale(3))); if (body != null) shots.add(new Shot(body, from, speed)); }
     private void fly(List<ServerPlayer> prey) {
-        for (Iterator<Shot> it = shots.iterator(); it.hasNext();) {
-            Shot shot = it.next(); Vec3 to = shot.at.add(shot.speed); shot.age++; var hit = world().clip(new net.minecraft.world.level.ClipContext(shot.at, to, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, shot.body)); boolean wall = hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS; if (wall) to = hit.getLocation();
+        // Whoever is hit may be caught, and then there are no shots any more.
+        for (Shot shot : List.copyOf(shots)) {
+            if (!shots.contains(shot)) continue; Vec3 to = shot.at.add(shot.speed); shot.age++; var hit = world().clip(new net.minecraft.world.level.ClipContext(shot.at, to, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, shot.body)); boolean wall = hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS; if (wall) to = hit.getLocation();
             for (ServerPlayer p : prey) if (clock > struck && held == 0 && p.getBoundingBox().inflate(0.35).clip(shot.at, to).isPresent()) { struck(p, shot.speed); wall = true; }
             shot.at = to; shot.body.snapTo(to.x, to.y, to.z, 0, 0); Vec3 hub = route.bodies.hub == null ? to.subtract(shot.speed.scale(4)) : route.bodies.hub, back = shot.speed.normalize().scale(-Math.min(7, to.distanceTo(hub))); shot.body.sky(back.x, back.y, back.z);
-            if (!wall && shot.age < 90) continue; it.remove(); shot.body.discard(); var ground = world().getBlockState(BlockPos.containing(to.add(shot.speed.normalize().scale(0.3)))); if (!ground.isAir()) world().sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, ground), to.x, to.y, to.z, 18, 0.2, 0.2, 0.2, 0.1); Say.sound(world(), BlockPos.containing(to), UnallocatedContent.HIT, 1.2F, 1);
+            if (!wall && shot.age < 90) continue; shots.remove(shot); shot.body.discard(); var ground = world().getBlockState(BlockPos.containing(to.add(shot.speed.normalize().scale(0.3)))); if (!ground.isAir()) world().sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, ground), to.x, to.y, to.z, 18, 0.2, 0.2, 0.2, 0.1); Say.sound(world(), BlockPos.containing(to), UnallocatedContent.HIT, 1.2F, 1);
         }
     }
     /** It throws them back and turns the world for a moment. Every fourth one, it has them. */

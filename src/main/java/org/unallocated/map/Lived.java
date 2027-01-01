@@ -141,7 +141,7 @@ public final class Lived {
         on(pocket, kai.north(), Blocks.COBBLESTONE.defaultBlockState()); on(pocket, kai.offset(1, 0, -1), Blocks.COBBLESTONE.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState());
         // No lamp stands where one of them walks: it would climb it.
         for (BlockPos who : new BlockPos[] {kai, zuri, noor}) for (BlockPos at : BlockPos.betweenClosed(who.offset(-7, -2, -4), who.offset(7, 7, 4))) {
-            BlockState is = pocket.getBlockState(at); if (is.is(Blocks.SOUL_LANTERN) && !is.getValue(BlockStateProperties.HANGING)) for (BlockPos post = at.immutable(); pocket.getBlockState(post).is(Blocks.SOUL_LANTERN) || pocket.getBlockState(post).is(Blocks.OAK_FENCE) || pocket.getBlockState(post).is(Blocks.COBBLESTONE_WALL) || pocket.getBlockState(post).is(Blocks.STRIPPED_OAK_LOG); post = post.below()) pocket.setBlock(post, Blocks.AIR.defaultBlockState(), Site.FLAGS);
+            BlockState is = pocket.getBlockState(at); if (is.is(Blocks.SOUL_LANTERN) && !is.getValue(BlockStateProperties.HANGING)) for (BlockPos post = at.immutable(); pocket.getBlockState(post).is(Blocks.SOUL_LANTERN) || pocket.getBlockState(post).is(net.minecraft.tags.BlockTags.FENCES) || pocket.getBlockState(post).is(net.minecraft.tags.BlockTags.WALLS); post = post.below()) pocket.setBlock(post, Blocks.AIR.defaultBlockState(), Site.FLAGS);
         }
         // Two walls of a corner that is not there, and a doorstep with nobody's house behind it.
         BlockState brick = Blocks.STONE_BRICKS.defaultBlockState();

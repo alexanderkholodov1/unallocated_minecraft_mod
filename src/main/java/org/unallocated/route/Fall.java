@@ -99,11 +99,20 @@ final class Fall {
      */
     private void cross(ServerPlayer p, Traveler t) {
         ServerLevel copy = route.pocket(); Drop d = new Drop(); BlockPos at; d.rock = state.visit == 1; d.speed = d.rock ? 0.9 : 0.7;
-        if (d.rock) at = MineShape.along(Math.clamp(Math.floorMod((int) Math.floor(p.getX()) - MineShape.START_X, MineShape.PERIOD), 4, MineShape.PERIOD - 2)); else at = state.place("arena");
+        if (d.rock) at = whole(copy, Math.clamp(Math.floorMod((int) Math.floor(p.getX()) - MineShape.START_X, MineShape.PERIOD), 4, MineShape.PERIOD - 2)); else at = state.place("arena");
         d.at = Vec3.atBottomCenterOf(at); drops.put(p.getUUID(), d); copy.getChunk(at);
         t.fell = true; t.crack = -1; if (state.visit > 1) t.dead = t.out = true; state.setDirty(); if (!d.rock) clip(p, false); Say.cover(p, 0, 3, 2 * PATIENCE, 1);
         CompoundTag tag = new CompoundTag(); tag.putString("to", copy.dimension().identifier().toString()); Say.effect(p, "crossing", tag, 0);
         p.setNoGravity(true); p.teleport(new TeleportTransition(copy, d.at.add(0, d.rock ? ROCK : SKY, 0), Vec3.ZERO, p.getYRot(), p.getXRot(), Set.of(), TeleportTransition.DO_NOTHING));
+    }
+
+    /** The nearest step of the copied gallery that still has its floor and nothing on it: what was copied has holes. */
+    private static BlockPos whole(ServerLevel copy, int along) {
+        for (int i = 0; i < MineShape.PERIOD * 2; i++) {
+            int k = along + (i % 2 == 0 ? i / 2 : -(i + 1) / 2); if (k < 4 || k > MineShape.PERIOD - 2) continue; BlockPos at = MineShape.along(k); copy.getChunk(at); boolean free = true; for (int up = 0; up < 3; up++) free &= copy.getBlockState(at.above(up)).getCollisionShape(copy, at.above(up)).isEmpty();
+            if (free && copy.getBlockState(at.below()).isCollisionShapeFullBlock(copy, at.below())) return at;
+        }
+        return MineShape.along(along);
     }
 
     // ------------------------------------------------------------------ carried
