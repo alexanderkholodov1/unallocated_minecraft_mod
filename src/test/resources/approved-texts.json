@@ -1,0 +1,43 @@
+{
+  "approved": {
+    "intro.unallocated.message.0": "Kai, Zuri, Noor y tú jugaron dos años en un server de Minecraft solo para ustedes cuatro. Nunca se conocieron en persona.",
+    "intro.unallocated.message.1": "Un día dejaste de entrar. Meses después, los demás también dejaron de jugar, pero nadie apagó el server.",
+    "book.unallocated.kai.0": "La última piedra y a dormir.",
+    "book.unallocated.kai.1": "En el chat salió «1 jugador nuevo». Yo no fui. La última piedra y a dormir. Hay alguien en mi túnel.",
+    "book.unallocated.kai.2": "la última piedra la última piedra la última piedra la última",
+    "book.unallocated.diary.0": "Kai y Zuri salen conectados y no están por ningún lado.\n\nOigo pasos y no veo a nadie.",
+    "book.unallocated.diary.2": "Vi a alguien quieto entre los árboles. Cuando lo miré con el catalejo, estaba más cerca y llevaba puesta mi ropa.",
+    "book.unallocated.diary.3": "En la mina se oye picar. Kai siempre decía «la última piedra y a dormir», y se quedaba una hora más.\n\nBajo a ver si es él. La mina está detrás de mi casa. Hay antorchas en mi cofre.\n\nNoor",
+    "book.unallocated.last.3": "Quise odiarlo por lo que le hizo a Zuri. Pero solo repite el trabajo que le dieron, y con el límite en 137 ese trabajo no se acaba nunca.\n\nCreo que él también está atrapado, y lleva mucho más tiempo que nosotros.",
+    "book.unallocated.home.0": "Te guardamos la casa. No vamos a apagar el server, por si quieres volver.\n\nKai, Zuri y Noor\n\npd: el pastel es de noor. si esta mordido fui yo. z",
+    "map.unallocated.dog.0": "perro Pico",
+    "shell.unallocated.noticed": "¿quién está leyendo mis archivos?",
+    "shell.unallocated.log.2": "me quedo aquí.",
+    "map.unallocated.road.0": "casa de Noor",
+    "map.unallocated.road.ahead": "sigue recto",
+    "map.unallocated.road.1": "y la mina,",
+    "map.unallocated.road.2": "al fondo",
+    "contract.unallocated.uses.title": "Usos de datos",
+    "contract.unallocated.uses.current": "Leemos lo que escribes en el chat del juego, tu nombre de jugador, dónde estás, hacia dónde miras y si corres. La historia reacciona a eso. También repite dentro del juego unos segundos de lo que hiciste; eso no se guarda.",
+    "contract.unallocated.uses.local": "Al aceptar guardamos la fecha y la hora en unallocated/contract.properties, en tu equipo. La historia las muestra. Puedes borrar el archivo cuando quieras.",
+    "contract.unallocated.uses.absent": "No usa micrófono ni cámara, no se conecta a internet ni a servicios de IA y no cambia tus opciones. El chat puede quedar en los registros normales de Minecraft.",
+    "contract.unallocated.uses.future": "Si una versión posterior lee algo más, esta lista cambiará antes.",
+    "contract.unallocated.uses.lore": "El programa de esta historia es ficción. Fuera del juego, nadie mide tu miedo.",
+    "map.unallocated.board.roof.0": "Me falta madera",
+    "map.unallocated.board.roof.1": "oscura para el",
+    "map.unallocated.board.roof.2": "techo. ¿Alguien",
+    "map.unallocated.board.roof.3": "tiene? Zuri"
+  },
+  "rejected": [
+    "dos vueltas",
+    "Perdona",
+    "Gerente",
+    "en la vida real",
+    "pueblo roto",
+    "limpia la mina",
+    "no apago ningún farol",
+    "con lo grabado puedo",
+    "Kai me contó",
+    "la marca de ese día"
+  ]
+}
