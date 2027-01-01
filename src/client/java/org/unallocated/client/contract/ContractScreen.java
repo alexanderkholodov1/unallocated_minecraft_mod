@@ -116,8 +116,9 @@ public final class ContractScreen extends Screen {
         }
         var warnings = font.split(text("warnings"), words); Pages.lines(graphics, font, warnings, left, y, scale, 0xFFFFCD89); y += (warnings.size() + 1) * line;
         var agreed = font.split(text("body"), words); Pages.lines(graphics, font, agreed, left, y, scale, 0xFFE3DED2); y += (agreed.size() + 0.5F) * line;
-        // Now and then a line that is not part of the agreement shows through, and is gone.
-        long beat = (System.nanoTime() / 1_000_000 - opened) % 7000; if (beat < 3000 || beat > 6200) return; // long enough to be read once it settles
+        // Once there has been time to read what is asked, a line that is not part of it shows through now and then, and is gone.
+        long since = System.nanoTime() / 1_000_000 - opened - 300L * (text("body").getString() + " " + text("warnings").getString()).split("\\s+").length; if (since < 0) return;
+        long beat = since % 7000; if (beat < 3000 || beat > 6200) return; // long enough to be read once it settles
         String leak = Leak.text(text("leak").getString(), beat - 3000);
         Pages.lines(graphics, font, font.split(Component.literal(leak), words), left + (beat / 90 % 7 == 0 ? 4 : 0), y, scale, 0xFF000000 | Leak.COLOR);
     }

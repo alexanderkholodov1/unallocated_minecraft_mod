@@ -233,6 +233,8 @@ public final class Route {
         if (!t.away && !t.diary && t.deaths == 0 && !t.fell && !state.place("spawn").closerToCenterThan(p.position(), 60)) {
             BlockPos at = state.place("spawn"); Say.move(p, server.overworld(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, -90, 0);
         }
+        // The game was closed in the middle of a fall, with nothing but rock round them: it goes on from there.
+        boolean between = !t.fell && p.level() == server.overworld() && p.getY() < MineShape.START_Y - 3, inRock = p.level() == pocket() && t.fell && p.getY() > MineShape.START_Y + 4 && !t.out;
         connected(p, t.dead); t.music = ""; t.taken = t.crack = -1; t.falling = t.turned = t.corner = t.steps = t.stepped = 0; t.stalked = t.caught = false; Say.hush(p); fall.forget(p);
         FakeRoster.frame(p); for (String name : List.of("Kai", "Zuri", "Noor")) if (state.fight != Fight.COMPLETE) FakeRoster.add(p, name, 40 + name.length() * 23);
         name(state.places.get("you.sign"), Component.translatable("map.unallocated.claim"), p);
@@ -250,6 +252,7 @@ public final class Route {
             if (state.visit == 3) later(160, () -> { p.level().playSound(null, state.place("kai.hatch"), SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 4, 0.7F); Say.bar(p, "route.unallocated.kai.opened"); });
             if (state.visit == 4) later(160, () -> Say.bar(p, "route.unallocated.light"));
         }
+        if (between) later(5, () -> fall.begin(p, t)); if (inRock) { BlockPos at = MineShape.along(8); p.teleportTo(pocket(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), p.getYRot(), p.getXRot(), true); }
         state.setDirty();
     }
     /** Whether what this player types reaches the console, and the screen that goes with it. */

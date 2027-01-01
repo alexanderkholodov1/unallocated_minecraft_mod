@@ -55,7 +55,7 @@ final class Fall {
         p.fallDistance = 0; Drop d = drops.get(p.getUUID());
         if (d == null) {
             // Slowly at first, so that it is seen: the eyes pass through the floor.
-            if (++t.falling < 26) push(p, new Vec3(0, -0.06 - t.falling * 0.006, 0)); else if (t.falling % 10 == 0 && p.getDeltaMovement().y > -0.5) push(p, new Vec3(0, -1, 0));
+            if (++t.falling < 26) push(p, new Vec3(0, -0.06 - t.falling * 0.006, 0)); else if (t.falling % 10 == 0 && p.getKnownMovement().y > -0.3) push(p, new Vec3(0, -1, 0));
             if (p.getY() < UNDER || t.falling > 400) cross(p, t); return;
         }
         if (!d.loose) {

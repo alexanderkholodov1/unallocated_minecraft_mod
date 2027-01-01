@@ -5,47 +5,45 @@ so dying, leaving, falling or skipping ahead can only land on a valid beat.
 
 ## Accepted when
 
-Somebody who knew nothing reaches an ending on foot, without being told what to type by anyone, and can then tell the story and answer the questions at the end of LORE.
+Somebody who knew nothing reaches an ending on foot, without being told what to type by anyone, and can then tell the story and answer the questions in LORE.
 
 ## Rules of play
 
+- Everything makes sense three times over: to common sense, to how Minecraft is really played, and to who the four friends are. What Reclaimer does is based on how programs really work.
 - Show first, name later. One new thing at a time; let the player use it before it turns against them.
-- Nothing to read appears over an open book or screen, nor two things at once.
-- Whatever leaks from Reclaimer has one look and one sound, seen first in the agreement. Nothing else uses them.
+- Nothing happens on a blind count. What waits for the player to read waits until they have read.
+- Nothing to read appears over an open book or screen, nor two things at once. Nothing explains what is already in sight.
+- What leaks from the program is a grey line of its log, with nobody's name before it.
 - No sound without a source the player can hear and, in time, understand. Steps come after calm and from out of sight.
-- Every death has somebody visible who does it. Artifacts frighten; in the fight they never kill.
-- No cuts. The player walks, falls, is lifted or is dropped, and sees it. A dark screen never opens on another place.
+- Artifacts move as players do in the game, and seldom, for a moment, as no player can.
+- No cuts. Two exceptions: the process that puts people out of the far cabin, and waking up in the town after dying.
 - Threads hang straight from the sky while Reclaimer is up there. Once it has come down, those of the artifacts come out of it.
-- Help only after time without progress: first the goal, then where it is, and to the dead, at the very end, what to type.
-- The town, the mine and the copy are protected. Torches can be put down.
+- Help only after time without progress: first the goal, then where it is, and at the very end what to type.
 - Quitting anywhere returns to the same beat with nothing lost.
 
 ## Beats
 
 | Beat | What happens | What the player leaves with |
 |---|---|---|
-| Agreement and message | The data agreement, with something leaking through it. Noor writes that Kai and Zuri show as connected and are not there. The list says three of four are on | Someone has to look |
-| **Town 1** | Four houses that show who lived in each, notes, steps, a figure far off. A planked gallery and a cabin that will not open | Who they were; Noor suspects a program |
-| **Mine** | A plain working mine whose gallery repeats. After some laps, Kai, digging, saying the same line in the same way. Close to him he breaks up and drops a damaged note; the floor gives way, and the fall goes on into the same cave | An artifact is a piece of a person that failed to be erased |
-| **Copy 1** | The town, badly copied, and a few artifacts living routines that no longer fit it. One of them is you, and it kills you. The death screen has one button too many, the agreement's | It keeps a piece of you too |
-| **Console 1** | Dead and connected. Noor's page explains the chat. Three files are read in peace. Then it notices, and the next thing done brings it | What it is, what it does, why nobody leaves |
-| **Town 2** | The planked gallery has come down. Zuri's notebook: small programs, how to list them, how to stop them. A shaft falls into the same camp, in the copy | How it works |
-| **Copy 2** | New commands are marked. What it did to Zuri. Stopping programs, the last one Reclaimer itself; two orders are offered; the watchman switches it on and it kills you | It is the villain, it can be stopped, and something undoes it |
-| **Town 3** | A light in the cabin. Noor's last pages and the shears. A trapdoor falls out of the sky of the copy into the same cabin | Perhaps it is not the villain; three ways to end it |
-| **Square** | On foot, among the artifacts, under Reclaimer, which hangs from the sky | It has been there all along |
-| **Talk** | It comes down head first and answers. It asks the one thing it cannot work out: why you came back | Somebody is there |
-| **Fight** | Three stages, below | |
-| **Silence** | It is off, the watchman is slow, and Noor says what is left to decide. One order | |
-| **Ending** | Each consequence alone, where the player stands, with time to see it. Then the whole story, what became of everyone, that other endings exist, and credits | |
+| Agreement and message | The data agreement. Noor writes that Kai and Zuri show as connected; then she stops answering | Someone has to look |
+| **Town 1** | The houses, the arena and the far cabin on Noor's map. Her notebook. Steps, a figure. Blocks that come back | Who the three are; something runs in the server |
+| **Mine** | A plain mine whose gallery repeats. Kai, digging. He breaks up and leaves a damaged note. Once it has been read and put away, whoever walks on goes through the floor, out of the textures, and sees the world from below | |
+| **Copy 1** | The town, damaged, and a few artifacts. One is you. It turns its head and kills you. The agreement's button tries to load on the death screen and breaks up | There is another place, and it keeps pieces of people |
+| **Town 2** | Zuri gets in for a few seconds. Her notebook, in the arena: a script, its console, the chat that reaches it, threads, and the corner that lets one out of the world | How to go back, on purpose |
+| **Copy 2** | Threads everywhere. `help`, `ls`, three files. It notices, and does nothing. New commands. Looking at them brings it | What it is and what it does |
+| **Town 3** | A hatch has opened in Kai's house. His notebook: models, sensors, artifacts, processes, how to stop one | What he was going to do |
+| **Copy 3** | `ps`, `kill`. Off goes the process of the cabin, then Reclaimer. While it is off the studio's card can be read. A process with no name starts it again | Somebody made it, and left it |
+| **Town 4** | A light in the far cabin. Noor's last note and her shears: what 137 is, whether it is to blame, three orders | A decision |
+| **Copy 4** | The process has a name now. Stopping it brings Reclaimer down to the arena | Nothing will start it again |
+| **Fight** | Below | |
+| **Order** | It lets go of the console. One of three orders | |
+| **Questions** | The order is in, and before it takes effect it can be asked what it feels, what it remembers, what it wants. Then it asks one thing | Perhaps somebody was there |
+| **Ending** | Each consequence alone, where the player stands. Then the whole story, that other endings exist, and credits | |
 
 ## The fight
 
-1. **It measures.** It hunts; the ground is marked before each blow.
-2. **Puppets.** It climbs over the square. Its threads take the artifacts one at a time from their routines, and its hands swing them at the player. Shears cut the threads, and with each cut a friend can write again. The last one is yours.
-3. **Blind.** With nothing left to hold it, it falls. It goes to noise and breaks the town looking. From a tower there is time to switch it off.
+1. **Shots.** It closes the console, walks the sand and shoots. It aims for a second first.
+2. **Puppets.** It climbs, and its hands swing the artifacts at the player one at a time. Shears cut them loose. The last is the player's own.
+3. **The mouth.** With nothing left to throw, its mask opens and closes. The champion's bow is in the arena's chest. An arrow into the open mouth stuns it.
 
-Whoever is caught is lifted to its face, hears the number and is dropped, in the same stage. If the silence runs out it wakes and the last stage comes back shorter; the ending without a choice only follows a clear warning.
-
-## Hidden
-
-Four stones deep in the forest, one for each friend, each with a candle that whoever joins lights as their own. Three are lit. Nothing points there.
+Whoever is hit or caught goes on in the same stage. Only the order has a clock, and the first time it runs out it costs a stage and not the game.

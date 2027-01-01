@@ -43,9 +43,10 @@ final class Town {
     /** The cabin Noor made for the four, far into the woods to the north-west, and the path to it, which goes on from where the street of the clock ends. */
     static final int CABIN_X = -135, CABIN_Z = 715, ARENA_X = -92, ARENA_Z = 836;
     private static final double[][] CABIN_PATH = {{-112, 760}, {-119, 745}, {-127, 733}, {-131.5, 724}}, ARENA_PATH = {{-62, 814}, {-66, 824}, {-69, 832}, {-71, 836}};
+    /** Each goes somewhere: to the three houses, to the fields between the pens and the crops, to the far woods, and round to Noor's from behind. */
     private static final double[][][] STREETS = {
-        {{-50, 781}, {-46, 766}, {-34, 752}, {-26, 736}}, {{-50, 819}, {-54, 836}, {-48, 856}, {-34, 872}, {-12, 878}},
-        {{-69, 797}, {-86, 790}, {-104, 778}, {-112, 760}}, {{-34, 752}, {-14, 756}, {4, 764}, {18, 776}}};
+        {{-50, 781}, {-46, 766}, {-34, 752}, {-29, 743}}, {{-50, 819}, {-52, 834}, {-42, 846}, {-26, 847.5}, {2, 847.5}},
+        {{-69, 797}, {-86, 790}, {-104, 778}, {-112, 760}}, {{-34, 752}, {-14, 756}, {4, 764}, {13, 776}, {15, 795}}};
     /** Whose houses stand along the streets, besides Noor's. The last one is the player's: its sign gets their name when they join. */
     private static final String[] OWNERS = {"Kai", "Zuri", ""};
     record Palette(Block wall, Block post, Block floor, Block roof, Block roofSlab, Block fence, Block door) {}
@@ -436,7 +437,7 @@ final class Town {
                 int u = door + 3 * side; put(u, -5, v, Blocks.POLISHED_BLACKSTONE); put(u, -4, v, v % 2 == 0 ? Blocks.REDSTONE_LAMP.defaultBlockState().setValue(BlockStateProperties.LIT, true) : Blocks.OBSERVER.defaultBlockState().setValue(BlockStateProperties.FACING, side < 0 ? along : along.getOpposite())); put(u, -3, v, Blocks.POLISHED_BLACKSTONE);
             }
             for (int u = door - 1; u <= door + 1; u++) put(u, -5, v0, tableTop()); onTable("none", new BlockPos(x(door - 1, v0), base - 5, z(door - 1, v0)), () -> new ItemStack(Items.REDSTONE, 5)); places.put("table.room", new BlockPos(x(door, v0), base - 4, z(door, v0))); put(door, -5, v0 + 1, Blocks.OAK_STAIRS.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front));
-            site.wallSign(x(door, v0), base - 3, z(door, v0), front, "map.unallocated.server.0", "map.unallocated.server.1", "map.unallocated.server.2", "map.unallocated.server.3");
+            site.wallSign(x(door, v0), base - 3, z(door, v0), back, "map.unallocated.server.0", "map.unallocated.server.1", "map.unallocated.server.2", "map.unallocated.server.3");
             put(door - 2, -5, v0, Blocks.REPEATER.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, along)); put(door + 2, -5, v0, Blocks.COMPARATOR.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, along)); put(door + 2, -5, v1, Blocks.BARREL); put(door - 2, -5, v1, Blocks.BED.pick(DyeColor.LIGHT_BLUE).defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, along.getOpposite()).setValue(BlockStateProperties.BED_PART, BedPart.HEAD)); put(door - 1, -5, v1, Blocks.BED.pick(DyeColor.LIGHT_BLUE).defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, along.getOpposite()).setValue(BlockStateProperties.BED_PART, BedPart.FOOT));
             places.put("kai.iron", new BlockPos(x(door, v1), base, z(door, v1))); places.put("kai.lamp", new BlockPos(x(door + 1, v1), base, z(door + 1, v1))); places.put("kai.hatch", new BlockPos(x(door, v1 - 1), base + 1, z(door, v1 - 1))); places.put("kai.room", new BlockPos(x(door, v1 - 2), base - 5, z(door, v1 - 2)));
         }

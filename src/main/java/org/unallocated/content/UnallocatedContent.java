@@ -64,7 +64,7 @@ public final class UnallocatedContent {
             .sized(1.6F, 3.1F).eyeHeight(2.2F).clientTrackingRange(10).noLootTable().build(key));
         ResourceKey<EntityType<?>> threadKey = ResourceKey.create(Registries.ENTITY_TYPE, id("thread"));
         THREAD_ENTITY = Registry.register(BuiltInRegistries.ENTITY_TYPE, threadKey, EntityType.Builder.of(ThreadEntity::new, MobCategory.MISC)
-            .sized(1.2F, 1.3F).eyeHeight(0.6F).clientTrackingRange(10).noLootTable().build(threadKey));
+            .sized(1.2F, 1.3F).eyeHeight(0.6F).clientTrackingRange(10).updateInterval(1).noLootTable().build(threadKey));
         ResourceKey<EntityType<?>> artifactKey = ResourceKey.create(Registries.ENTITY_TYPE, id("artifact"));
         ARTIFACT = Registry.register(BuiltInRegistries.ENTITY_TYPE, artifactKey, EntityType.Builder.of(ArtifactEntity::new, MobCategory.MISC)
             .sized(0.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(10).updateInterval(1).noLootTable().build(artifactKey));
