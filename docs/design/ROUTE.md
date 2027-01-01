@@ -42,8 +42,10 @@ Somebody who knew nothing reaches an ending on foot, without being told what to 
 
 ## The fight
 
-1. **Shots.** It closes the console, walks the sand and shoots. It aims for a second first.
+1. **Shots.** It closes the console, lands on the far side of the sand and shoots from there, stepping back from whoever gets close. For a second first it draws a thread between its hands like a bow.
 2. **Puppets.** It climbs, and its hands swing the artifacts at the player one at a time. Shears cut them loose. The last is the player's own.
-3. **The mouth.** With nothing left to throw, its mask opens and closes. The champion's bow is in the arena's chest. An arrow into the open mouth stuns it.
+3. **The mouth.** With nothing left to throw, its mask opens and closes. The champion's bow is in the arena's chest. An arrow into the open mouth stuns it: its hands go to its face, and then all of it comes down.
+
+Once the order is in it bends down until its mask is level with the player, and answers. In the best ending Zuri and Noor come back in person, whole, with none of the damage of their artifacts, and Kai comes last, from behind, after one more stone.
 
 Whoever is hit or caught goes on in the same stage. Only the order has a clock, and the first time it runs out it costs a stage and not the game.
