@@ -17,7 +17,7 @@ import net.minecraft.world.item.component.WrittenBookContent;
 /** Everything written on paper. Pages are language keys, so each player reads them in their own language. */
 public final class Books {
     private Books() {}
-    public static ItemStack diary() { return book("Noor", "Noor", "book.unallocated.diary.", 5); }
+    public static ItemStack diary() { return book("Noor", "Noor", "book.unallocated.diary.", 4); }
     public static ItemStack kai() { return book("Kai", "Kai", "book.unallocated.kai.", 3); }
     public static ItemStack home() { return book("Casa", "Noor", "book.unallocated.home.", 1); }
     /** What the program has written under the recording of Kai. */

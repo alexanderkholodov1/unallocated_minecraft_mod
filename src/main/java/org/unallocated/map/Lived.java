@@ -60,7 +60,7 @@ public final class Lived {
             for (int k = 0; k <= 2; k++) site.set(bx, by + k, z, z == 806 || z == 810 ? Blocks.SPRUCE_LOG : Blocks.SPRUCE_PLANKS);
             site.set(bx, by + 3, z, Blocks.OAK_SLAB);
         }
-        String[] who = {"sunday", "final", "days"}; int[][] where = {{809, 2}, {808, 1}, {807, 2}};
+        String[] who = {"sunday", "roof", "days"}; int[][] where = {{809, 2}, {808, 1}, {807, 2}};
         for (int i = 0; i < who.length; i++) { String key = "map.unallocated.board." + who[i] + "."; site.wallSign(bx - 1, by + where[i][1], where[i][0], Direction.WEST, key + 0, key + 1, key + 2, key + 3); }
         // What grew too much is given away.
         int sx = -61, sz = 810, sy = town.feet(sx + 1, sz).getY();

@@ -186,7 +186,7 @@ final class Site {
         for (int i = 0; i < 4; i++) lines.add(i >= keys.length ? Component.empty() : keys[i].startsWith("map.") ? Component.translatable(keys[i]) : Component.literal(keys[i]));
         late.add(() -> {
             if (!(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) throw new IllegalStateException("No sign at " + pos + ": " + level.getBlockState(pos));
-            var text = new SignText(lines, lines, DyeColor.BLACK, false);
+            boolean lit = keys.length > 0 && keys[0].endsWith(".claim"); var text = new SignText(lines, lines, lit ? DyeColor.WHITE : DyeColor.BLACK, lit);
             sign.setText(text, SignTextSlot.FRONT); sign.setText(text, SignTextSlot.BACK); sign.setWaxed(true);
         });
     }

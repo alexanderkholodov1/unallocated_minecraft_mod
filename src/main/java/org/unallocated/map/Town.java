@@ -352,6 +352,8 @@ final class Town {
                     kept(chest, back, 2, new ItemStack(Items.ENDER_PEARL, 3), 4, new ItemStack(Items.TNT, 7), 7, new ItemStack(Items.SLIME_BALL, 12), 11, new ItemStack(Items.GOLDEN_APPLE), 15, new ItemStack(Items.ARROW, 41), 16, new ItemStack(Items.ARROW, 64), 24, new ItemStack(Items.BED.pick(DyeColor.LIGHT_BLUE)));
                     put(w - 2, 1, 2, Blocks.FLETCHING_TABLE); put(w - 2, 1, 3, Blocks.TARGET); onTable("zuri", crate, Books::farm); put(door, 1, d - 2, Blocks.GOLD_BLOCK); put(door - 1, 1, d - 2, Blocks.IRON_BLOCK); put(door + 1, 1, d - 2, Blocks.COPPER_BLOCK.weathering().unaffected()); put(door, 2, d - 2, Blocks.CAKE); put(door, 3, d - 2, Blocks.AIR);
                     paper(w - 3, "map.unallocated.zuri.list.0", "map.unallocated.zuri.list.1", "map.unallocated.zuri.list.2", "map.unallocated.zuri.list.3");
+                    int hx = x(door - 2, -2), hz = z(door - 2, -2);
+                    if (site.get(hx, feetY(hx, hz), hz).isAir()) site.post(hx, feetY(hx, hz), hz, front, "map.unallocated.zuri.0", "map.unallocated.zuri.1", "map.unallocated.zuri.2", "");
                 }
                 default -> {
                     // Nobody has lived here for a long time, and somebody has kept it for you.
@@ -455,6 +457,7 @@ final class Town {
             for (int y = py + 2; y < py + 6; y++) site.set(PLAZA_X + x, y, FOUNTAIN_Z + z, Blocks.AIR);
         }
         for (int y = 1; y <= 5; y++) site.set(PLAZA_X, py + y, FOUNTAIN_Z, y == 5 ? Blocks.SEA_LANTERN : y == 4 ? Blocks.CHISELED_STONE_BRICKS : Blocks.STONE_BRICK_WALL);
+        site.post(-47, feet(-47, 782).getY(), 782, Direction.SOUTH, "map.unallocated.houses.0", "map.unallocated.houses.1", "", "");
         for (int i = 0; i < 10; i++) {
             double a = i * Math.PI / 5 + 0.31; int x = PLAZA_X + (int) Math.round(Math.cos(a) * 18), z = PLAZA_Z + (int) Math.round(Math.sin(a) * 18);
             BlockPos f = feet(x, z); if (f.getY() > py + 3) continue;

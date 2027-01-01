@@ -21,8 +21,8 @@ final class Console {
     private static final List<File> FILES = List.of(
         new File("LEEME.txt", RouteState.README, "shell.unallocated.readme.", 5, -1, List.of(0, 1, 2, 3)),
         new File("procedimiento.txt", RouteState.STEPS, "shell.unallocated.steps.", 9, 5, List.of(0, 5, 7)),
-        new File("registro.log", RouteState.LOG, "shell.unallocated.log.", 8, 2, List.of(2, 6)),
-        new File("ficha_estudio.txt", RouteState.STUDIO, "shell.unallocated.studio.", 8, 5, List.of(0, 2, 4, 6)));
+        new File("registro.log", RouteState.LOG, "shell.unallocated.log.", 7, 2, List.of(2, 5)),
+        new File("ficha_estudio.txt", RouteState.STUDIO, "shell.unallocated.studio.", 7, 4, List.of(0, 2, 3, 5)));
     /** The card of whoever made it is in a folder that only opens while it is not there to keep it shut. */
     private static boolean there(RouteState s, File f) { return !f.fact().equals(RouteState.STUDIO) || s.off.contains(PID) || s.knows(RouteState.STUDIO); }
     private Console() {}
