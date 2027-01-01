@@ -170,7 +170,7 @@ public final class Route {
             // Always on: round the next bend, and to whoever digs there once somebody does.
             case END -> gone ? null : loop == Loop.KAI && inStretch(p, MineShape.START_X) ? nearestKai(p) : MineShape.along(loop == Loop.NEW ? 1.5 * MineShape.PERIOD : 2.4 * MineShape.PERIOD);
             case OUT -> state.place("mine.mouth"); case WHO -> state.place("self"); case ARENA -> state.place("arena.bench"); case CORNER -> state.place("arena.corner").closerToCenterThan(p.position(), 2) ? null : state.place("arena.corner");
-            case ROOM -> state.place("kai.room").closerToCenterThan(p.position(), 7) ? null : state.place("kai.hatch"); case CABIN -> state.place("cabin.inside").closerToCenterThan(p.position(), 6) ? null : state.place("cabin.front"); default -> null; };
+            case ROOM -> p.getY() < state.place("kai.hatch").getY() - 2 && state.place("kai.room").closerToCenterThan(p.position(), 7) ? null : state.place("kai.hatch"); case CABIN -> state.place("cabin.inside").closerToCenterThan(p.position(), 2.6) ? null : state.place("cabin.front"); default -> null; };
         String shown = key + help; force |= !shown.equals(t.shown); t.shown = shown;
         // The arrow leads to the next stretch that can be walked, so it is worked out again as the player moves.
         Way.Next next = null;
