@@ -208,6 +208,13 @@ final class Site {
             BlockState joined = Block.updateFromNeighbourShapes(state, level, pos);
             if (joined != state && !joined.isAir()) level.setBlock(pos, joined, FLAGS);
         }
+        // A thing put on half a block shows daylight under it: on firm ground that half block is made whole.
+        for (BlockPos pos : List.copyOf(touched)) {
+            BlockState state = level.getBlockState(pos);
+            if (state.getBlock() instanceof net.minecraft.world.level.block.SlabBlock && state.getValue(BlockStateProperties.SLAB_TYPE) == SlabType.BOTTOM
+                    && !level.getBlockState(pos.above()).isAir() && level.getBlockState(pos.below()).isSolidRender())
+                level.setBlock(pos, state.setValue(BlockStateProperties.SLAB_TYPE, SlabType.DOUBLE), FLAGS);
+        }
         // Whatever would fall in the game must not be found hanging.
         List<String> hanging = new ArrayList<>();
         for (BlockPos pos : List.copyOf(touched)) { BlockState state = level.getBlockState(pos); if (!state.isAir() && !state.is(Blocks.DIRT_PATH) && !state.canSurvive(level, pos)) hanging.add(state.getBlock().getDescriptionId() + " " + pos.toShortString()); }

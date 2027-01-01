@@ -60,7 +60,7 @@ public final class SpyglassBait {
      */
     public static boolean stands(ServerPlayer player, BlockPos where) {
         Vec3 eye = player.getEyePosition(), spot = Vec3.atBottomCenterOf(where); double distance = eye.distanceTo(spot);
-        if (distance < 24 || distance > 48 || SpyglassBaitFigure.angle(player.getLookAngle(), spot.add(0, 1, 0).subtract(eye)) > Math.toRadians(18)) return false;
+        if (distance < 44 || distance > 62 || SpyglassBaitFigure.angle(player.getLookAngle(), spot.add(0, 1, 0).subtract(eye)) > Math.toRadians(18)) return false;
         if (!SpyglassBaitFigure.clear(player.level(), eye, spot.add(0, 1.7, 0)) || !SpyglassBaitFigure.clear(player.level(), eye, spot.add(0, 0.6, 0))) return false;
         clear(player, "replaced"); SpyglassBaitSpec base = SpyglassBaitSpec.defaults();
         Active active = new Active(player.level().getServer(), new SpyglassBaitSpec(SpyglassBaitSpec.geometric(3, distance, 9), true, base.dwellTicks(), base.scareDelayTicks(),
@@ -160,6 +160,7 @@ public final class SpyglassBait {
         @Nullable Vec3 post;
         @Nullable UUID figureId;
         int lastStep;
+        int heard;
         int ticks;
 
         Active(MinecraftServer server, SpyglassBaitSpec spec, @Nullable Vec3 lure, boolean ahead) {
@@ -187,6 +188,11 @@ public final class SpyglassBait {
             Mannequin figure = figure(level);
             Observation seen = SpyglassBaitFigure.observe(player, figure);
             Decision decision = logic.tick(seen);
+            // Whoever has seen it hears their own heart: the look counted.
+            if (logic.sightings() > heard) {
+                heard = logic.sightings();
+                level.playSound(null, player.blockPosition(), org.unallocated.content.UnallocatedContent.HEARTBEAT, net.minecraft.sounds.SoundSource.HOSTILE, 2, 0.9F);
+            }
             switch (decision.action()) {
                 case PLACE -> logic.placed(place(player, level, decision));
                 case MOVE -> logic.moved(figure != null && move(player, figure, decision));

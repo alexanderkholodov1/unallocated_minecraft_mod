@@ -89,11 +89,12 @@ final class TownScene extends Scene {
      * each route.time somewhere else and minutes apart. Nothing says it is there: it is for whoever is looking.
      */
     private void watch(ServerPlayer p, Traveler t) {
-        if (!t.diary || t.sights >= 3 || t.falling > 0 || state.fight != Fight.NONE || route.time % 10 != 0 || route.time < t.sighted + 3600) return;
+        // Once in a stay, and far: it is only the same person again the second time.
+        if (!t.diary || t.sights >= 1 || t.falling > 0 || state.fight != Fight.NONE || route.time % 10 != 0 || route.time < t.sighted + 3600) return;
         BlockPos house = state.place("noor.house"); if (house.closerToCenterThan(p.position(), 32) || p.getY() < house.getY() - 3 || route.inStretch(p, MineShape.START_X - 30)) return;
         ServerLevel level = p.level();
         for (int i = 0; i < 24; i++) {
-            Vec3 way = Vec3.directionFromRotation(0, p.getYRot() + p.getRandom().nextInt(31) - 15).scale(28 + p.getRandom().nextInt(17));
+            Vec3 way = Vec3.directionFromRotation(0, p.getYRot() + p.getRandom().nextInt(31) - 15).scale(48 + p.getRandom().nextInt(12));
             int x = (int) Math.floor(p.getX() + way.x), z = (int) Math.floor(p.getZ() + way.z); if (!level.hasChunk(x >> 4, z >> 4)) continue;
             BlockPos at = new BlockPos(x, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
             if (house.closerThan(at, 36) || !level.getBlockState(at.below()).is(BlockTags.DIRT) && !level.getBlockState(at.below()).is(Blocks.GRASS_BLOCK) || !trees(level, at)) continue;

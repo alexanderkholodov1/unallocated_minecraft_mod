@@ -124,7 +124,7 @@ public final class Lived {
     private void noor(Town.House h) {
         int m = h.w / 2; for (int side = -1; side <= 1; side += 2) { BlockPos at = town.feet(h.x(m + 3 * side, -1), h.z(m + 3 * side, -1)); if (site.get(at.getX(), at.getY(), at.getZ()).isAir()) site.set(at.getX(), at.getY(), at.getZ(), side < 0 ? Blocks.POTTED_ALLIUM : Blocks.POTTED_AZURE_BLUET); }
         BlockState soil = Blocks.FARMLAND.defaultBlockState().setValue(BlockStateProperties.MOISTURE, 7);
-        for (int v = 1; v <= 3; v++) for (int u = -6; u <= -3; u++) if (flat(h, u, v, Blocks.FARMLAND)) { h.put(u, 0, v, soil); h.put(u, 1, v, Blocks.CARROTS.defaultBlockState().setValue(BlockStateProperties.AGE_7, v % 2 == 0 ? 7 : 5)); }
+        for (int v = 1; v <= 3; v++) for (int u = -6; u <= -3; u++) if (flat(h, u, v, Blocks.FARMLAND)) { if (u == -5 && v == 2) { h.put(u, 0, v, Blocks.WATER.defaultBlockState()); continue; } h.put(u, 0, v, soil); h.put(u, 1, v, Blocks.CARROTS.defaultBlockState().setValue(BlockStateProperties.AGE_7, v % 2 == 0 ? 7 : 5)); }
         for (int v = 5; v <= 7; v++) if (flat(h, -3, v, Blocks.GRASS_BLOCK)) { if (v == 6) { h.put(-3, 1, v, Blocks.BEEHIVE.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, h.front)); town.places.put("life.hive", new BlockPos(h.x(-3, v), h.base + 1, h.z(-3, v))); } else h.put(-3, 1, v, v == 5 ? Blocks.POPPY : Blocks.CORNFLOWER); }
     }
     private static BlockState lit(Block furnace, Direction facing) { return furnace.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing).setValue(BlockStateProperties.LIT, true); }
