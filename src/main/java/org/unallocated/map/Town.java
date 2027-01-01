@@ -537,7 +537,7 @@ final class Town {
         var tag = new net.minecraft.nbt.CompoundTag(); tag.putString("dimension", "minecraft:overworld"); tag.putInt("xCenter", cx); tag.putInt("zCenter", cz); tag.putByte("scale", (byte) 1); tag.putByteArray("colors", colors); tag.putBoolean("trackingPosition", true); tag.putBoolean("locked", true);
         var data = net.minecraft.world.level.saveddata.maps.MapItemSavedData.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).getOrThrow(); var id = level.getFreeMapId(); data.setDirty(); level.setMapData(id, data);
         ItemStack map = renamed(Items.FILLED_MAP, "item.unallocated.noor.map"); map.set(net.minecraft.core.component.DataComponents.MAP_ID, id);
-        net.minecraft.world.level.saveddata.maps.MapItemSavedData.addTargetDecoration(map, new BlockPos(CABIN_X + 3, 90, CABIN_Z + 3), "cabin", net.minecraft.world.level.saveddata.maps.MapDecorationTypes.RED_X); return map;
+        return map; // a plain map: the cabin is there to be noticed on it, not pointed at
     }
     /** Stands round sand, two gates, and on the south side the bench of whoever plays next: the score of two years, the prize, and the corner. */
     private void arena(int cx, int cz) {

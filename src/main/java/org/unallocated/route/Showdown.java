@@ -201,7 +201,8 @@ final class Showdown {
         var carried = p.containerMenu.getCarried(); boolean bow = carried.is(net.minecraft.world.item.Items.BOW), arrows = carried.is(net.minecraft.world.item.Items.ARROW); for (int i = 0; i < p.getInventory().getContainerSize(); i++) { var item = p.getInventory().getItem(i); bow |= item.is(net.minecraft.world.item.Items.BOW); arrows |= item.is(net.minecraft.world.item.Items.ARROW); }
         if (bow && arrows || !(world().getBlockEntity(s.place("arena.chest")) instanceof net.minecraft.world.Container chest)) return;
         for (int i = 0; i < chest.getContainerSize(); i++) { var item = chest.getItem(i); bow |= item.is(net.minecraft.world.item.Items.BOW); arrows |= item.is(net.minecraft.world.item.Items.ARROW); }
-        if (!bow) chest.setItem(13, org.unallocated.map.Lived.trophy(world())); if (!arrows) chest.setItem(8, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW, 16));
+        // Nobody is left without a way on for not having picked it up before.
+        if (!bow) p.getInventory().add(org.unallocated.map.Lived.trophy(world())); if (!arrows) p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW, 16));
     }
 
     // ------------------------------------------------------------------ stunned
@@ -239,7 +240,10 @@ final class Showdown {
             var words = Component.translatable("talk.unallocated.ask." + topic); String plain = words.getString().equals("talk.unallocated.ask." + topic) ? topic : words.getString();
             line.append(n > 1 ? "\n" : "").append(Component.literal("[").append(words).append("]").withStyle(style -> style.withColor(Say.YELLOW).withClickEvent(new net.minecraft.network.chat.ClickEvent.SuggestCommand(plain))));
         }
-        if (n > 0) Say.offer(p, line);
+        // Nobody has to ask anything: the way out of the talk is always offered.
+        var bye = Component.translatable("talk.unallocated.bye");
+        line.append(n > 0 ? "\n" : "").append(Component.literal("[").append(bye).append("]").withStyle(style -> style.withColor(Say.GREY).withClickEvent(new net.minecraft.network.chat.ClickEvent.SuggestCommand("adiós"))));
+        Say.offer(p, line);
     }
     void talk(ServerPlayer p, String raw, String line) {
         Say.raw(p, "<" + p.getGameProfile().name() + "> " + raw, 0xFFFFFF); Say.catchUp(p); if (s.count > WORDS) return;
