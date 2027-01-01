@@ -66,7 +66,7 @@ final class Fall {
         if (d.rock) {
             if (p.getY() > d.at.y + 5 && ++t.falling < 400) { push(p, new Vec3((d.at.x - p.getX()) * 0.1, -d.speed, (d.at.z - p.getZ()) * 0.1)); return; }
             // With the eyes still in the rock over the gallery, so that nothing is seen of it, and with room for a screen that is a moment behind: whole again, a step over the floor.
-            d.rock = false; clip(p, false); p.teleportTo(p.level(), d.at.x, d.at.y + 1.2, d.at.z, Set.of(), p.getYRot(), p.getXRot(), true); push(p, new Vec3(0, -0.4, 0)); return;
+            d.rock = false; clip(p, false); p.teleportTo(p.level(), d.at.x, d.at.y + 1.2, d.at.z, Set.of(), p.getYRot(), p.getXRot(), true); return; // let go at rest: three ticks late it is still over the floor
         }
         Vec3 off = new Vec3(p.getX() - d.at.x, 0, p.getZ() - d.at.z); if (off.length() > 1.1 && p.getY() > d.at.y + 4) push(p, new Vec3(-off.x * 0.12, p.getDeltaMovement().y - 0.08, -off.z * 0.12));
         if (p.getY() < d.at.y - 6) p.teleportTo(p.level(), d.at.x, d.at.y + 1, d.at.z, Set.of(), p.getYRot(), p.getXRot(), true); // through a floor that should have been there
