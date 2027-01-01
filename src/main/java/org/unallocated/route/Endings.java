@@ -164,7 +164,8 @@ final class Endings {
         then(30, () -> { mode = ReclaimerPose.Mode.LISTEN; sound(UnallocatedContent.RECLAIMER_BREATH, 3, 0.5F); }); says(4, "scene.unallocated.killed.0");
         then(110, () -> { mode = ReclaimerPose.Mode.SLUMP; quiet(); Bodies.dropThreads(world()); sound(UnallocatedContent.THREAD_SNAP, 4, 0.4F); });
         joins(16, "Kai"); joins(16, "Zuri"); joins(30, "Noor"); voice(20, "Noor", "scene.unallocated.killed.1"); voice(30, "Zuri", "scene.unallocated.killed.2");
-        // Each of them is in the list twice.
+        // What was switched off is gone, and behind it is what it never erased: each of them is in the list twice.
+        then(90, () -> fades = true);
         for (int i = 1; i <= Showdown.STRINGS; i++) { int which = i; then(i < Showdown.STRINGS ? 34 : 420, () -> rise(which)); }
     }
     // ------------------------------------------------------------------ it measures itself

@@ -61,8 +61,8 @@ public final class RouteClient {
     public static int chatWidth(int wanted) { return inSession() ? ChatRoom.width(wanted, console(), Minecraft.getInstance().getWindow().getGuiScaledWidth()) : wanted; }
     /** How many times longer than usual a chat line stays. */
     public static int chatStay() { return !inSession() ? 1 : console() ? 6 : 2; }
-    /** Top right, going down, under the fight's bar when there is one. */
-    public static float captionY(float y) { return inSession() ? Minecraft.getInstance().getWindow().getGuiScaledHeight() - 35 - y + (fighting() ? 30 : 10) : y; }
+    /** Top right, going down, under the fight's bar when there is one, and under the remarks when those are at the top too. */
+    public static float captionY(float y) { return inSession() ? Minecraft.getInstance().getWindow().getGuiScaledHeight() - 35 - y + (dead ? Math.max(panelBottom + 10, 30) + 14 : fighting() ? 30 : 10) : y; }
 
     public static void initialize() {
         ClientSession.onEffect(RouteClient::effect);
