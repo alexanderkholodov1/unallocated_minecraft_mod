@@ -53,4 +53,11 @@ class StoryRulesTest {
         List<String> wrong = new ArrayList<>(); try (var files = Files.walk(Path.of("src/main/java"))) { for (Path f : files.filter(x -> x.toString().endsWith(".java")).toList()) { String s = Files.readString(f); for (Step step : Step.values()) if (s.contains("\"" + step.key() + "\"")) wrong.add(f.getFileName() + " " + step); } }
         assertTrue(wrong.isEmpty(), wrong::toString);
     }
+    /** Whatever the arrow leads to is worked out while the world loads: the first time takes long enough to be felt as a frozen game. */
+    @Test void everyGoalOfTheArrowIsReadyBefore() throws IOException {
+        String s = Files.readString(Path.of("src/main/java/org/unallocated/route/Route.java")); int from = s.indexOf("BlockPos at = help < 2 ? null : switch (step)"); assertTrue(from > 0); String goals = s.substring(from, s.indexOf("default -> null", from));
+        // What is only asked about, to know whether they are already there, is followed by a question.
+        var place = java.util.regex.Pattern.compile("state\\.place\\(\"([a-z.]+)\"\\)(?!\\.)").matcher(goals); int found = 0;
+        while (place.find()) { found++; assertTrue(org.unallocated.map.Way.TOWN.contains(place.group(1)) || org.unallocated.map.Way.COPY.contains(place.group(1)), place.group(1)); } assertTrue(found > 7, "goals found: " + found);
+    }
 }

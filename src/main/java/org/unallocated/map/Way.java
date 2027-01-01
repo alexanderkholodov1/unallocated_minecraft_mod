@@ -33,13 +33,16 @@ public final class Way {
         road = p -> lanterns.stream().anyMatch(r -> Math.hypot(p.getX() + 0.5 - r[0], p.getZ() + 0.5 - r[1]) < 2.5);
     }
 
+    /** Everywhere the arrow leads over land in the town, in the order of the story, and in the copy. */
+    public static final List<String> TOWN = List.of("noor.house", "noor.diary", "mine.inside", "arena.bench", "arena.corner", "kai.hatch", "cabin.front"), COPY = List.of("mine.mouth", "self");
+
     /**
      * Reads the map and works out the goals of one of the two worlds while it is still loading: reading it takes seconds,
      * which nobody notices there and everybody notices as a frozen game.
      */
     public void warm(ServerLevel level) {
         Vec3 spawn = Vec3.atBottomCenterOf(places.get("spawn"));
-        for (String goal : level.dimension() == Level.OVERWORLD ? List.of("noor.house", "noor.diary", "mine.inside", "noor.bed") : List.of("mine.mouth", "self"))
+        for (String goal : level.dimension() == Level.OVERWORLD ? TOWN : COPY)
             if (places.containsKey(goal)) next(level, spawn, places.get(goal), !goal.equals("mine.mouth"));
     }
 
