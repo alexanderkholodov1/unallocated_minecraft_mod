@@ -31,7 +31,7 @@ final class MineScene extends Scene {
         if (t.falling > 0) { route.fall.tick(p, t); return; }
         boolean here = route.inStretch(p, MineShape.START_X), near = route.inStretch(p, MineShape.START_X - 34);
         if (state.visit > 1) return;
-        if (near && t.kai < 2) digging(p, t);
+        if (t.mine && t.kai < 2 && (near || p.getX() > state.place("mine.inside").getX() - 6 && p.getX() < MineShape.START_X && p.getY() < state.place("mine.mouth").getY())) digging(p, t);
         if (!here) {
             t.crack = -1; if (t.wraps > 0 && t.kai < 2 && !t.leaving && p.getX() < MineShape.START_X - 3 && near) { t.leaving = true; Say.bar(p, "route.unallocated.loop.out"); }
             if (!near) t.leaving = false; return;
@@ -57,12 +57,16 @@ final class MineScene extends Scene {
 
     // ------------------------------------------------------------------ Kai
     private int beat() { return Math.floorMod(route.time, TURN); }
-    /** Somebody digs further on, always behind the next bend, a little nearer to the ear with every lap: stone being hit again and again, and then the block that gives. */
+    /**
+     * Somebody digs further on, always behind the next bend: stone being hit again and again, and then the block that gives. It is heard from the mouth of the mine on, as
+     * her notebook says, and where it comes from is the way to go; a block only carries so far, so it sounds on that side of them, a little nearer with every lap.
+     */
     private void digging(ServerPlayer p, Traveler t) {
         int beat = beat(); boolean gives = beat == 24 || beat == 47; if (!gives && (beat % 4 != 0 || beat > 46)) return;
         for (int copy = 0; copy < MineShape.COPIES; copy++) {
             BlockPos at = MineShape.kai(copy); boolean there = route.loop(p, t) == Loop.KAI; if (there ? !at.closerToCenterThan(p.position(), 21) && at.getX() < p.getX() : at.getX() < p.getX() + 6) continue;
-            var stone = Blocks.STONE.defaultBlockState().getSoundType(); p.level().playSound(null, at.relative(net.minecraft.core.Direction.NORTH), gives ? stone.getBreakSound() : stone.getHitSound(), SoundSource.BLOCKS, (gives ? 1.6F : 1F) + Math.min(4, t.wraps) * 0.5F, gives ? 0.8F : 0.5F); return;
+            var ears = p.getEyePosition(); var way = net.minecraft.world.phys.Vec3.atCenterOf(at.relative(net.minecraft.core.Direction.NORTH)).subtract(ears); double far = way.length(), heard = Math.min(far, p.getX() < MineShape.START_X ? 19 : 17 - 2.5 * Math.min(2, t.wraps)); var from = ears.add(way.scale(heard / Math.max(0.1, far)));
+            var stone = Blocks.STONE.defaultBlockState().getSoundType(); p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(gives ? stone.getBreakSound() : stone.getHitSound()), SoundSource.BLOCKS, from.x, from.y, from.z, gives ? 2 : 1.7F, gives ? 0.8F : 0.5F, p.getRandom().nextLong())); return;
         }
     }
     private void kai(ServerPlayer p, Traveler t) {
