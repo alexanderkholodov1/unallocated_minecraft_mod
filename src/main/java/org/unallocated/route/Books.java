@@ -17,19 +17,22 @@ import net.minecraft.world.item.component.WrittenBookContent;
 /** Everything written on paper. Pages are language keys, so each player reads them in their own language. */
 public final class Books {
     private Books() {}
-    public static ItemStack diary() { return book("Noor", "Noor", "book.unallocated.diary.", 4); }
+    public static ItemStack diary() { return book("Noor", "Noor", "book.unallocated.diary.", 5); }
     public static ItemStack kai() { return book("Kai", "Kai", "book.unallocated.kai.", 3); }
     public static ItemStack home() { return book("Casa", "Noor", "book.unallocated.home.", 1); }
     /** What the program has written under the recording of Kai. */
-    static ItemStack recording() { return book("Kai.rec", "Reclaimer", "book.unallocated.recording.", 1); }
+    static ItemStack recording() { return book("Kai.dat", "?", "book.unallocated.recording.", 1); }
     /** Named on an anvil by her, and they do not wear out. */
     static ItemStack shears() {
         ItemStack stack = new ItemStack(Items.SHEARS); stack.set(DataComponents.CUSTOM_NAME, Component.translatable("item.unallocated.shears")); stack.set(DataComponents.UNBREAKABLE, net.minecraft.util.Unit.INSTANCE); return stack;
     }
-    /** Noor's page, where they died; how the programs work, by Zuri; and the last Noor wrote. */
-    static ItemStack page() { return book("Noor I", "Noor", "book.unallocated.page.", 3); }
-    static ItemStack programs() { return book("Zuri II", "Zuri", "book.unallocated.programs.", 7); }
+    /** Zuri's way out; what Kai knows about it; and the last Noor wrote. */
+    static ItemStack trick() { return book("Zuri II", "Zuri", "book.unallocated.trick.", 7); }
+    static ItemStack room() { return book("Kai II", "Kai", "book.unallocated.room.", 8); }
     static ItemStack last() { return book("Noor II", "Noor", "book.unallocated.last.", 8); }
+    /** What is left in each place where they lived. */
+    public static ItemStack score() { return book("Marcador", "Zuri", "book.unallocated.score.", 3); }
+    public static ItemStack farm() { return book("Zuri I", "Zuri", "book.unallocated.zuri.", 3); }
     public static ItemStack watch() { return book("Torre", "Kai", "book.unallocated.watch.", 2); }
     /** Marks what lies on a table to be picked up; the second tag says which of the things in {@link #onTable} it is. */
     public static final String TABLE_TAG = "unallocated.table", TABLE_ID = "unallocated.table.";

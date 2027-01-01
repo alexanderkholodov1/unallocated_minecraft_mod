@@ -38,7 +38,7 @@ public final class Builder {
             for (BlockPos pit : pits) site.set(pit.getX(), pit.getY(), pit.getZ(), net.minecraft.world.level.block.Blocks.COARSE_DIRT);
             log("pits=" + pits.size() + " first=" + pits.get(0).toShortString(), start);
         }
-        int blocks = new Pocket(site, pocket, new MineShape(places.get("mine.mouth").getY()), places.get("drift.boards").getY()).build(); Lived.leftovers(pocket, places); log("pocket blocks=" + blocks, start);
+        int blocks = new Pocket(site, pocket, new MineShape(places.get("mine.mouth").getY())).build(); Lived.leftovers(pocket, places); log("pocket blocks=" + blocks, start);
         if (System.getProperty("unallocated.map.picture") != null) { picture(level, "town"); picture(pocket, "pocket"); }
         // In the corrupted copy a hollow with no way out falls into the void, which always gives the player back.
         for (int round = 0; round < 6; round++) {
@@ -69,11 +69,11 @@ public final class Builder {
     static Walk town(ServerLevel level, Map<String, BlockPos> places) { return new Walk(level, -145, 128, 695, 905).from(places.get("spawn")); }
     /** The map does not ship unless a player can walk the whole story in it. */
     private static void check(ServerLevel level, ServerLevel pocket, Map<String, BlockPos> places) {
-        var above = new LinkedHashMap<>(places); above.keySet().removeIf(name -> name.startsWith("life.") || name.startsWith("soul.") || name.endsWith(".sign") || name.equals("self") || name.startsWith("table.") || name.startsWith("window.") || name.startsWith("ritual.") || name.startsWith("drift.") && !name.equals("drift.front") || name.startsWith("cabin.") && !name.equals("cabin.front") || name.equals("mine.buried"));
+        var above = new LinkedHashMap<>(places); above.keySet().removeIf(name -> name.startsWith("life.") || name.startsWith("soul.") || name.endsWith(".sign") || name.equals("self") || name.startsWith("table.") || name.startsWith("window.") || name.startsWith("kai.") && !name.equals("kai.hatch") && !name.equals("kai.spot") || name.equals("arena.chest") || name.startsWith("cabin.") && !name.equals("cabin.front"));
         above.put("mine.loop", new BlockPos(MineShape.START_X + 14, MineShape.START_Y, (int) (MineShape.START_Z + MineShape.offset(14))));
         Walk town = town(level, places);
         Walk below = under(pocket);
-        var under = new LinkedHashMap<String, BlockPos>(); for (String name : java.util.List.of("mine.end", "mine.mouth", "self", "self.road", "drift.front", "kai.spot", "zuri.spot", "noor.spot", "cabin.front", "plaza.gate", "spawn", "tower.clock", "tower.watch")) under.put(name, places.get(name));
+        var under = new LinkedHashMap<String, BlockPos>(); for (String name : java.util.List.of("mine.end", "mine.mouth", "self", "self.road", "kai.spot", "zuri.spot", "noor.spot", "plaza.gate", "spawn", "tower.clock", "tower.watch")) under.put(name, places.get(name));
         var missing = new java.util.ArrayList<String>(); town.unreachable(above).forEach(n -> missing.add("above " + n)); below.unreachable(under).forEach(n -> missing.add("below " + n));
         var easy = new LinkedHashMap<String, BlockPos>(); for (String name : java.util.List.of("noor.house", "noor.diary", "noor.bed", "mine.mouth", "mine.inside", "mine.end")) easy.put(name, places.get(name));
         new Walk(level, -145, 128, 695, 905).noJump().from(places.get("spawn")).unreachable(easy).forEach(n -> missing.add("without jumping " + n));

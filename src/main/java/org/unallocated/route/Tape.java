@@ -16,15 +16,15 @@ record Tape(String name, String skin, int length, int speaks, List<Key> keys) {
         // He gets up, goes to the tunnel he was digging, digs, says it, sets the last stone, and steps onto a road that is no longer there.
         "kai", new Tape("Kai", "soul_2", 230, 112, List.of(
             new Key(0, -5, 1, -90, 0, "walk"), new Key(34, 0, 0, 180, 40, "dig"), new Key(104, 0, 0, 180, 5, "stand"), new Key(146, 0, 0, 90, 60, "build"), new Key(176, -1, 0.5, 90, 0, "walk"), new Key(206, -4, 2, 90, 0, "fall"), new Key(224, -4, 2, 90, 0, "stand"))),
-        // She sows a row, straightens up, goes to his door and knocks. Nobody opens.
-        "zuri", new Tape("Zuri", "soul_3", 260, 176, List.of(
-            new Key(0, -3, 2, 90, 60, "sow"), new Key(80, 1, 2, 90, 60, "stand"), new Key(94, 1, 2, 160, 0, "walk"), new Key(134, 3, -2, -90, 0, "knock"), new Key(172, 3, -2, -90, -8, "stand"), new Key(214, 3, -2, 20, 0, "stand"), new Key(236, 3, -2, 60, 0, "walk"), new Key(256, 0, 0, 60, 0, "stand"))),
-        // She writes at a table, makes up her mind, and walks into a wall that was not in her way.
-        "noor", new Tape("Noor", "soul_4", 240, 108, List.of(
-            new Key(0, 0, 0, 90, 55, "write"), new Key(96, 0, 0, 90, 0, "stand"), new Key(136, 0, 0, 0, 0, "walk"), new Key(164, 0, 3, 0, 0, "bump"), new Key(228, 0, 3, 0, 20, "stand"))),
+        // She comes running, crouches into a corner and pushes, and goes down through the floor a little. Then she is back where she began.
+        "zuri", new Tape("Zuri", "soul_3", 240, 96, List.of(
+            new Key(0, -6, 2, -90, 0, "walk"), new Key(44, 2, 0, -135, 0, "stand"), new Key(60, 2, 0, -135, 30, "crouch"), new Key(120, 2, 0, -135, 30, "sink"), new Key(206, 2, 0, -135, 30, "stand"), new Key(214, 2, 0, 90, 0, "walk"))),
+        // She carries a flower to where there used to be ground in front of a door, puts it down, steps back to look at it, and goes for another.
+        "noor", new Tape("Noor", "soul_4", 240, 118, List.of(
+            new Key(0, -4, -2, 0, 0, "walk"), new Key(50, 0, 1, 0, 50, "stand"), new Key(74, 0, 1, 0, 60, "build"), new Key(100, 0, 1, 0, 30, "stand"), new Key(112, 0, 1, 0, 0, "walk"), new Key(128, 0, -0.5, 0, 15, "stand"), new Key(190, 0, -0.5, 0, 0, "walk"))),
         // Somebody from another server, cutting down a tree that stood there and not here.
         "stranger", new Tape("\u2592\u2592\u2592\u2592\u2592", "soul_5", 220, 128, List.of(
-            new Key(0, 0, 0, -90, 0, "chop"), new Key(50, 0, 0, -90, -35, "chop"), new Key(120, 0, 0, -90, -60, "stand"), new Key(156, 0, 0, 180, 0, "walk"), new Key(176, 0, -2, 180, 30, "sit"))));
+            new Key(0, 0, 0, -90, 0, "chop"), new Key(50, 0, 0, -90, -35, "chop"), new Key(120, 0, 0, -90, -60, "stand"), new Key(156, 0, 0, 180, 0, "walk"), new Key(176, 0, -2, 180, 30, "stand"))));
 
     Frame frame(int time) {
         int t = Math.floorMod(time, length), skip = length * 2 / 5; if (t >= skip && t < skip + 9) t = skip; // a few frames are missing: it stays, and then it is further on
@@ -34,9 +34,9 @@ record Tape(String name, String skin, int length, int speaks, List<Key> keys) {
         switch (a.act) {
             case "walk" -> yaw = (float) Math.toDegrees(Math.atan2(-(b.x - a.x), b.z - a.z));
             case "write" -> yaw += (float) Math.sin(since * 0.08) * 3; case "bump" -> z -= 0.12 * Math.abs(Math.sin(since * 0.35));
-            case "fall" -> lift = -0.05 * since * since; default -> { }
+            case "fall" -> lift = -0.05 * since * since; case "sink" -> lift = -Math.min(1.3, since * 0.016); default -> { }
         }
-        return new Frame(x, z, lift, yaw, pitch, org.unallocated.content.ArtifactPose.Act.valueOf(a.act.toUpperCase(java.util.Locale.ROOT)), t >= length - 4);
+        return new Frame(x, z, lift, yaw, pitch, org.unallocated.content.ArtifactPose.Act.valueOf(a.act.equals("sink") ? "CROUCH" : a.act.toUpperCase(java.util.Locale.ROOT)), t >= length - 4);
     }
     boolean speaks(int time) { return Math.floorMod(time, length) == speaks; }
 }

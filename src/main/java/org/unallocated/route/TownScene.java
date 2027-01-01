@@ -1,15 +1,11 @@
 package org.unallocated.route;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -19,7 +15,7 @@ import org.unallocated.map.MineShape;
 import org.unallocated.route.RouteState.Fight;
 import org.unallocated.route.RouteState.Traveler;
 
-/** The living town, on all three of its visits: who watches from the trees, the window, the stones, the steps of nobody. */
+/** The living town, each time somebody is in it: who watches from the trees, the window, the steps of nobody, the far cabin, and the corner that lets people out. */
 final class TownScene extends Scene {
     TownScene(Route route) { super(route); }
 
@@ -28,8 +24,7 @@ final class TownScene extends Scene {
         if (!state.off.contains(Console.FIGURE)) watch(p, t);
         window(p, t);
         if (state.visit == 1 && route.time % 2 == 0) trace(p, t);
-        if (state.visit == 2) rumble(p, t);
-        if (state.visit == 3) cabin(p, t);
+        if (!state.off.contains(Console.DOOR)) putOut(p, t); if (state.visit > 1) corner(p, t);
         glass(p, t);
         if (route.time % 20 == 0) lost(p, t);
         boolean calm = t.away && t.falling == 0 && !route.inStretch(p, MineShape.START_X - 60) && p.getY() > place("mine.mouth").getY() - 4;
@@ -42,30 +37,32 @@ final class TownScene extends Scene {
         if (last != null && last.x() == p.getX() && last.z() == p.getZ() && Math.abs(last.yaw() - p.getYRot()) < 2) return;
         t.trail.add(new RouteState.Trace(p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot(), p.isCrouching())); if (t.trail.size() > 160) t.trail.poll();
     }
-    /** Something comes down in the mine, and again every so often for whoever has gone the other way. */
-    private void rumble(ServerPlayer p, Traveler t) {
-        if (t.camp || ++t.rumble % 2400 != 180) return;
-        route.mine.collapse(); Vec3 to = Vec3.atCenterOf(place("mine.mouth")).subtract(p.position()); BlockPos from = BlockPos.containing(p.position().add(to.normalize().scale(Math.min(20, to.length()))));
-        p.level().playSound(null, from, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 3, 0.5F); route.later(12, () -> p.level().playSound(null, from, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 3, 0.5F)); Say.screen(p, "FOV", 12, 0.4);
-        BlockPos mouth = place("mine.mouth"); p.level().sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, mouth.getX(), mouth.getY() + 2, mouth.getZ() + 0.5, 60, 1.5, 1.5, 1.5, 0.01); Say.bar(p, "route.unallocated.rumble");
+    /** It opens by itself when its owner has not come in for some days: a clock of redstone under his house. */
+    void openRoom() {
+        ServerLevel level = server.overworld(); BlockPos door = place("kai.iron"); var open = net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN;
+        for (BlockPos half : new BlockPos[] {door, door.above()}) { var state = level.getBlockState(half); if (state.hasProperty(open)) level.setBlock(half, state.setValue(open, true), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE); }
+        BlockPos lamp = place("kai.lamp"); var lit = net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT; var state = level.getBlockState(lamp); if (state.hasProperty(lit)) level.setBlock(lamp, state.setValue(lit, true), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
-    /** Nothing holds the door any more: there is a light in it, and smoke over it. */
-    void openCabin() {
-        ServerLevel level = server.overworld(); BlockPos door = place("cabin.door"), lamp = place("cabin.lamp"), chimney = place("cabin.chimney"); if (level.getBlockState(lamp).is(Blocks.LANTERN)) return;
-        level.setBlock(lamp, Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HANGING, true), Block.UPDATE_ALL);
-        var fire = level.getBlockState(chimney); if (fire.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)) level.setBlock(chimney, fire.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, true), Block.UPDATE_ALL);
-        for (BlockPos half : new BlockPos[] {door, door.above()}) { var state = level.getBlockState(half); if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN)) level.setBlock(half, state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN, true), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE); }
+    /** Seen over the trees from the town, now that somebody can be in there. */
+    void lightCabin() {
+        ServerLevel level = server.overworld(); var lit = net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT;
+        for (String name : new String[] {"cabin.lamp", "cabin.chimney", "cabin.beacon"}) { BlockPos at = place(name); var state = level.getBlockState(at); if (state.hasProperty(lit)) level.setBlock(at, state.setValue(lit, true), Block.UPDATE_ALL); }
     }
-    /** With what she left in hand, the floor she never built opens. */
-    private void cabin(ServerPlayer p, Traveler t) {
-        if (t.falling > 0) return;
-        if (++t.rumble == 200) { openCabin(); Say.bar(p, "route.unallocated.light"); }
-        if (route.mine.intoTrap(p)) { route.fall.begin(p, t); return; }
-        if (!t.last || !t.shears || Say.busy(p) || !place("cabin.inside").closerToCenterThan(p.position(), 9)) return;
-        if (++t.trap != 40) return;
-        BlockPos from = place("cabin.trap"), to = place("cabin.trap.far"); ServerLevel level = server.overworld();
-        for (BlockPos at : BlockPos.betweenClosed(from, to)) { var hatch = level.getBlockState(at); if (hatch.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN)) level.setBlock(at, hatch.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN, true), Block.UPDATE_ALL); }
-        level.playSound(null, from, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, 1.2F, 0.6F); Say.bar(p, "route.unallocated.trap");
+    /** One of its processes reads where people are, and whoever is at the far cabin is suddenly not there. */
+    private void putOut(ServerPlayer p, Traveler t) {
+        if (t.falling > 0 || !place("cabin.front").closerToCenterThan(p.position(), 7.5)) { t.near = 0; return; }
+        if (++t.near == 4) { Say.sound(p.level(), p.blockPosition(), UnallocatedContent.GLITCH, 1.4F, 0.9F); Say.screen(p, "FOV", 10, -0.9); }
+        if (t.near < 12) return;
+        t.near = 0; BlockPos back = place("cabin.path"); p.teleportTo(p.level(), back.getX() + 0.5, back.getY(), back.getZ() + 0.5, java.util.Set.of(), p.getYRot(), p.getXRot(), true); Say.sound(p.level(), back, UnallocatedContent.GLITCH, 1.2F, 0.7F);
+        if (!t.rite) { t.rite = true; Say.bar(p, "route.unallocated.cabin.out"); } else Say.bar(p, "route.unallocated.cabin.again");
+    }
+    /** Crouched in that corner, pushing into it. The wall does not give: the floor does. */
+    private void corner(ServerPlayer p, Traveler t) {
+        if (t.falling > 0) { route.fall.tick(p, t); return; }
+        boolean knows = switch (state.visit) { case 2 -> t.trick; case 3 -> t.room; default -> t.last && t.shears; }; if (!knows || Say.busy(p)) return;
+        BlockPos at = place("arena.corner"); if (!p.isCrouching() || Math.abs(p.getX() - at.getX() - 0.5) > 0.75 || Math.abs(p.getZ() - at.getZ() - 0.5) > 0.75 || Math.abs(p.getY() - at.getY()) > 1) { t.corner = 0; return; }
+        if (++t.corner % 8 == 1) { Say.sound(p.level(), at, UnallocatedContent.GLITCH, 0.4F + t.corner * 0.02F, 0.8F); Say.screen(p, "FOV", 7, t.corner % 16 == 1 ? 0.25 : -0.25); }
+        if (t.corner > 32) { t.corner = 0; route.fall.begin(p, t); }
     }
     /** Far from everything, or down some hole that is not the mine: the story quietly brings them back to the road. */
     private void lost(ServerPlayer p, Traveler t) {
@@ -93,18 +90,6 @@ final class TownScene extends Scene {
     private static boolean trees(ServerLevel level, BlockPos at) {
         for (BlockPos near : BlockPos.betweenClosed(at.offset(-4, 1, -4), at.offset(4, 2, 4))) if (level.getBlockState(near).is(BlockTags.LOGS)) return true;
         return false;
-    }
-    /** The fourth candle: all four go out together, and something says a name. */
-    boolean ritual(ServerPlayer p, Traveler t, BlockPos clicked) {
-        BlockPos yours = state.places.get("ritual.3"); if (yours == null || t.rite || !clicked.equals(yours) && !clicked.equals(yours.above()) && !clicked.equals(yours.west())) return false;
-        ServerLevel level = p.level(); var lit = net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT; t.rite = true;
-        level.setBlock(yours.above(), level.getBlockState(yours.above()).setValue(lit, true), Block.UPDATE_ALL); level.playSound(null, yours, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1, 1);
-        route.later(45, () -> {
-            for (int i = 0; i < 4; i++) { BlockPos at = state.place("ritual." + i).above(); var candle = level.getBlockState(at); if (candle.hasProperty(lit)) level.setBlock(at, candle.setValue(lit, false), Block.UPDATE_ALL); level.sendParticles(ParticleTypes.LARGE_SMOKE, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 12, 0.1, 0.3, 0.1, 0.01); }
-            level.playSound(null, yours, SoundEvents.CANDLE_EXTINGUISH, SoundSource.BLOCKS, 1.5F, 0.7F); Say.sound(level, p.blockPosition().offset(-3, 0, 3), UnallocatedContent.RECLAIMER_WHISPER, 1.6F, 0.6F); p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 80, 0, true, false));
-            Say.tell(p, Component.literal(p.getGameProfile().name()).withColor(Say.LEAK), null);
-        });
-        return true;
     }
     /** Inside one of the four's houses, once for each: a face at the window, for as long as it takes to turn. */
     private void window(ServerPlayer p, Traveler t) {

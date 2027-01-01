@@ -9,7 +9,7 @@ import net.minecraft.util.FormattedCharSequence;
  */
 public final class Leak {
     /** The same as Say.LEAK on the server. */
-    public static final int COLOR = 0xD64545;
+    public static final int COLOR = 0x8F938F;
     private static final long SETTLES = 900;
     private Leak() {}
 

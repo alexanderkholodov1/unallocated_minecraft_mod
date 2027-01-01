@@ -29,6 +29,6 @@ abstract class RouteUseMixin {
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(player.level(), at));
             var entity = player.level().getBlockEntity(at); if (entity != null && entity.getUpdatePacket() != null) player.connection.send(entity.getUpdatePacket());
         }
-        player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("route.unallocated.protected")); ci.setReturnValue(false);
+        Route.putBack(player); ci.setReturnValue(false);
     }
 }

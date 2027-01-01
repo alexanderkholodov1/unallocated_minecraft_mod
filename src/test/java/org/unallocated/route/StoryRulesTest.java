@@ -31,6 +31,21 @@ class StoryRulesTest {
                 int n = Files.readString(file).split("Say\\.move\\(", -1).length - 1; if (n > 0) moves.put(file.getFileName().toString(), n);
             }
         }
-        assertEquals(Map.of("Route.java", 4, "Showdown.java", 1, "TownScene.java", 1), moves);
+        assertEquals(Map.of("Route.java", 3, "Showdown.java", 1, "TownScene.java", 1), moves);
+    }
+    /** Its name is found out in its own files. Nothing that can be read before that says it. */
+    @Test void nobodySaysItsNameBeforeItsFiles() throws IOException {
+        var texts = com.google.gson.JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/unallocated/lang/es_ec.json"))).getAsJsonObject(); List<String> wrong = new ArrayList<>();
+        for (var each : texts.entrySet()) if (each.getKey().matches("(map|item|intro|contract|spy|tape|death|tab)\\..*|book\\.unallocated\\.(diary|kai|zuri|score|watch|home|recording|trick|room)\\..*|route\\.unallocated\\.(road|diary|mine|end|out|who|arena|corner|files|again|room|welcome|try|broke|cabin|landed).*") && each.getValue().getAsString().toLowerCase(java.util.Locale.ROOT).contains("reclaim")) wrong.add(each.getKey());
+        assertTrue(wrong.isEmpty(), wrong::toString);
+    }
+    /** Every language has the same texts, and every text a line of code asks for is there. */
+    @Test void noTextIsMissing() throws IOException {
+        var keys = new java.util.TreeMap<String, java.util.Set<String>>(); try (var files = Files.list(Path.of("src/main/resources/assets/unallocated/lang"))) { for (Path f : files.toList()) keys.put(f.getFileName().toString(), com.google.gson.JsonParser.parseString(Files.readString(f)).getAsJsonObject().keySet()); }
+        var es = keys.get("es_ec.json"); for (var each : keys.entrySet()) assertEquals(new java.util.TreeSet<>(es), new java.util.TreeSet<>(each.getValue()), each.getKey());
+        List<String> wrong = new ArrayList<>(); var key = java.util.regex.Pattern.compile("\"((?:route|shell|fight|talk|scene|map|book|item|death|tape|spy|intro|contract|ending|tab)\\.unallocated\\.[a-zA-Z0-9_.]*)\"");
+        for (String root : new String[] {"src/main/java", "src/client/java"}) try (var files = Files.walk(Path.of(root))) { for (Path f : files.filter(x -> x.toString().endsWith(".java")).toList()) { var m = key.matcher(Files.readString(f)); while (m.find()) { String k = m.group(1); if (!es.contains(k) && es.stream().noneMatch(x -> x.startsWith(k))) wrong.add(f.getFileName() + " " + k); } } }
+        for (Step step : Step.values()) if (step != Step.NONE) for (String end : new String[] {"", ".help1", ".help2"}) if (!es.contains(step.key() + end)) wrong.add(step.key() + end);
+        assertTrue(wrong.isEmpty(), wrong::toString);
     }
 }

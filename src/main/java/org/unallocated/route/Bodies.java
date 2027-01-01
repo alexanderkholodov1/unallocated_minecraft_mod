@@ -38,7 +38,7 @@ import org.unallocated.content.UnallocatedContent;
 public final class Bodies {
     public static final String TAG = "unallocated.body";
     private ArtifactEntity self; private ReclaimerEntity giant;
-    private final Map<String, ArtifactEntity> tapes = new HashMap<>(); private final Map<Integer, ArtifactEntity> kais = new HashMap<>(); private final Map<Integer, Entity> carts = new HashMap<>();
+    private final Map<String, ArtifactEntity> tapes = new HashMap<>(); private final Map<Integer, ArtifactEntity> kais = new HashMap<>();
     /** Artifacts that were touched, and the tick at which each starts again. */
     private final Map<String, Integer> broken = new HashMap<>();
 
@@ -66,7 +66,7 @@ public final class Bodies {
     static ArtifactEntity kept(ServerLevel level, String id, double x, double y, double z) {
         Tape tape = Tape.ALL.get(id); return artifact(level, tape.skin(), Component.literal(tape.name()), id, carries(id), x, y, z);
     }
-    static net.minecraft.world.item.Item carries(String id) { return switch (id) { case "kai" -> Items.IRON_PICKAXE; case "zuri" -> Items.WHEAT_SEEDS; case "noor" -> Items.FEATHER; case "stranger" -> Items.IRON_AXE; default -> Items.AIR; }; }
+    static net.minecraft.world.item.Item carries(String id) { return switch (id) { case "kai" -> Items.IRON_PICKAXE; case "zuri" -> Items.BOW; case "noor" -> Items.POPPY; case "stranger" -> Items.IRON_AXE; default -> Items.AIR; }; }
     /** @param skin one of ours, or that of a player */
     static ArtifactEntity artifact(ServerLevel level, String skin, @Nullable Component name, String id, @Nullable net.minecraft.world.item.Item holds, double x, double y, double z) {
         ArtifactEntity body = UnallocatedContent.ARTIFACT.create(level, EntitySpawnReason.TRIGGERED); body.skin(skin); prepare(body); if (name != null) { body.setCustomName(name); body.setCustomNameVisible(true); } if (!id.isEmpty()) body.addTag("unallocated.tape." + id);
@@ -91,26 +91,17 @@ public final class Bodies {
     void giveBack() { taken.clear(); }
 
     // ------------------------------------------------------------------ the mine
-    /** The same overturned cart in every copy of the stretch. */
-    void carts(ServerLevel level, boolean show) {
-        for (int copy = 0; copy < org.unallocated.map.MineShape.COPIES; copy++) {
-            Entity cart = carts.get(copy); if (!show) { if (cart != null) cart.discard(); carts.remove(copy); continue; }
-            BlockPos at = org.unallocated.map.MineShape.cart(org.unallocated.map.MineShape.START_X).offset(copy * org.unallocated.map.MineShape.PERIOD, 0, 0);
-            if (cart != null && !cart.isRemoved() || !level.isPositionEntityTicking(at)) continue;
-            cart = EntityTypes.MINECART.create(level, EntitySpawnReason.TRIGGERED); prepare(cart); cart.snapTo(at.getX() + 0.5, at.getY() + 0.35, at.getZ() + 0.5, 35, 112); level.addFreshEntity(cart); carts.put(copy, cart);
-        }
-    }
     /** Kai, digging the same three strokes in every copy: whichever one is in sight, it is the same moment. */
     void kais(ServerLevel level, boolean show, int beat, ServerPlayer near) {
         for (int copy = 0; copy < org.unallocated.map.MineShape.COPIES; copy++) {
-            ArtifactEntity body = kais.get(copy); if (!show) { if (body != null) body.discard(); kais.remove(copy); continue; }
+            ArtifactEntity body = kais.get(copy); if (!show || Math.abs(org.unallocated.map.MineShape.kai(copy).getX() - near.getX()) > 34) { if (body != null) body.discard(); kais.remove(copy); continue; }
             BlockPos at = org.unallocated.map.MineShape.kai(copy);
             if (body == null || body.isRemoved()) {
                 if (!level.isPositionEntityTicking(at) || near.tickCount > 100 && sees(level, near, at)) continue; // never in front of somebody, except of whoever has just joined
                 body = artifact(level, "soul_2", Component.literal("Kai"), "mine", Items.IRON_PICKAXE, at.getX() + 0.5, at.getY(), at.getZ() + 0.5); kais.put(copy, body);
             }
             boolean cut = beat < 4 || beat >= 96 && beat < 99; float yaw = beat < 48 ? 180 : beat < 96 ? 150 : 180; // he straightens up to say it, and is back at the first stroke
-            body.seen(!cut); body.act(beat < 46 ? ArtifactPose.Act.DIG : ArtifactPose.Act.STAND); place(body, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw, 0);
+            body.seen(!cut); body.act(beat < 48 ? ArtifactPose.Act.DIG : ArtifactPose.Act.STAND); place(body, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw, 0);
         }
     }
     /** Whether he is there to be heard in that copy. */
@@ -198,40 +189,28 @@ public final class Bodies {
     void turnGiant(float yaw, float pitch) { if (giant != null) place(giant, giant.getX(), giant.getY(), giant.getZ(), yaw, pitch); }
     ReclaimerEntity giant() { return giant; }
     void clearGiant() { if (giant != null) giant.discard(); giant = null; }
-    void clear() { for (String id : Tape.ALL.keySet()) drop(id); kais.values().forEach(Entity::discard); kais.clear(); carts.values().forEach(Entity::discard); carts.clear(); clearSelf(); clearGiant(); clearPeek(); }
+    void clear() { for (String id : Tape.ALL.keySet()) drop(id); kais.values().forEach(Entity::discard); kais.clear(); clearSelf(); clearGiant(); clearPeek(); }
 
-    // ------------------------------------------------------------------ threads
-    /** One of its programs at work: where, what its thread looks like there, and which program, or 0 for what it recorded. */
-    private record Watch(String place, int shape, int program) {}
-    /** Each marks something the player has lived through: steps, somebody among the trees, a door that would not open, whoever repeats. */
-    private static List<Watch> watches(Map<String, BlockPos> places) {
-        List<Watch> all = new ArrayList<>(List.of(new Watch("mine.mouth", ThreadEntity.SNARE, Console.RETURN), new Watch("cabin.door", ThreadEntity.DOOR, Console.DOOR)));
-        for (String name : places.keySet()) if (name.startsWith("heard.")) all.add(new Watch(name, ThreadEntity.STEPS, Console.STEPS)); else if (name.startsWith("stood.")) all.add(new Watch(name, ThreadEntity.FIGURE, Console.FIGURE));
-        // Whoever heard and saw nothing still finds one of each.
-        if (!places.containsKey("heard.0")) all.add(new Watch("noor.back", ThreadEntity.STEPS, Console.STEPS)); if (!places.containsKey("stood.0")) all.add(new Watch("plaza.gate", ThreadEntity.FIGURE, Console.FIGURE));
-        return all;
-    }
-    static void threads(ServerLevel level, ServerPlayer player, Map<String, BlockPos> places, java.util.Set<Integer> off) {
-        var near = level.getEntities(UnallocatedContent.THREAD_ENTITY, AABB.ofSize(player.position(), 140, 200, 140), e -> true);
-        for (Watch watch : watches(places)) {
-            BlockPos at = places.get(watch.place); if (at == null || off.contains(watch.program) || !at.closerToCenterThan(player.position(), 60)) continue;
-            String tag = "unallocated.thread." + watch.place; if (player.entityTags().contains("cut." + watch.place) || near.stream().anyMatch(t -> t.entityTags().contains(tag))) continue;
-            double y = ground(level, at.getX() + 0.5, at.getZ() + 0.5, at.getY()); Vec3 sky = sky(at.getX() + 0.5, y, at.getZ() + 0.5); var thread = thread(level, watch.shape, at.getX() + 0.5, y, at.getZ() + 0.5, sky); if (thread == null) return;
-            thread.addTag(tag); thread.addTag("unallocated.program." + watch.program);
+    // ------------------------------------------------------------------ the threads it feels with
+    /** Steps from one to the next, and how far they are hung round somebody. */
+    private static final int EVERY = 10, AROUND = 46;
+    /** The whole copy is hung with them: always the same ones, in the same places, near whoever can see them. */
+    static void threads(ServerLevel level, ServerPlayer player) {
+        var near = new HashMap<String, ThreadEntity>();
+        for (var t : level.getEntities(UnallocatedContent.THREAD_ENTITY, AABB.ofSize(player.position(), 200, 300, 200), e -> e.shape() == ThreadEntity.SENSOR)) {
+            if (Math.hypot(t.getX() - player.getX(), t.getZ() - player.getZ()) > AROUND + 20) { t.discard(); continue; } for (String tag : t.entityTags()) if (tag.startsWith("unallocated.thread.")) near.put(tag, t);
+        }
+        int x0 = Math.floorDiv(player.getBlockX(), EVERY), z0 = Math.floorDiv(player.getBlockZ(), EVERY), far = AROUND / EVERY + 1;
+        for (int i = x0 - far; i <= x0 + far; i++) for (int j = z0 - far; j <= z0 + far; j++) {
+            int h = org.unallocated.content.ArtifactPose.mix(i * 7919 + j); double x = i * EVERY + 1.5 + Math.floorMod(h, 7), z = j * EVERY + 1.5 + Math.floorMod(h >> 8, 7); String id = i + "." + j, tag = "unallocated.thread." + id;
+            if (Math.hypot(x - player.getX(), z - player.getZ()) > AROUND || near.containsKey(tag) || player.entityTags().contains("cut." + id)) continue;
+            int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z)); if (top < 50) continue; // nothing there to feel
+            var thread = thread(level, ThreadEntity.SENSOR, x, top, z, sky(x, top, z)); if (thread == null) return; thread.addTag(tag);
         }
     }
     static @Nullable ThreadEntity thread(ServerLevel level, int shape, double x, double y, double z, Vec3 sky) {
         ThreadEntity thread = UnallocatedContent.THREAD_ENTITY.create(level, EntitySpawnReason.TRIGGERED); if (thread == null) return null;
         thread.addTag(TAG); thread.shape(shape); thread.sky(sky.x - x, sky.y - y, sky.z - z); thread.snapTo(x, y, z, 0, 0); level.addFreshEntity(thread); return thread;
-    }
-    /** What she cut lies on the floor of her cabin, for whoever comes to see. */
-    static void scraps(ServerLevel level, BlockPos at) {
-        if (!level.isPositionEntityTicking(at) || !level.getEntities(UnallocatedContent.THREAD_ENTITY, AABB.ofSize(Vec3.atCenterOf(at), 12, 8, 12), e -> true).isEmpty()) return;
-        for (int i = 0; i < 2; i++) thread(level, ThreadEntity.SCRAPS, at.getX() + (i == 0 ? -0.6 : 1.7), at.getY(), at.getZ() + (i == 0 ? 0.3 : 0.9), Vec3.atCenterOf(at));
-    }
-    /** A program was switched off: its threads come down out of the sky. */
-    static void fall(ServerLevel level, int program) {
-        for (var thread : new ArrayList<>(level.getEntities(UnallocatedContent.THREAD_ENTITY, e -> e.entityTags().contains("unallocated.program." + program) && !e.loose()))) { level.playSound(null, thread.blockPosition(), UnallocatedContent.THREAD_SNAP, net.minecraft.sounds.SoundSource.HOSTILE, 3, 0.6F); thread.drop(); }
     }
     static void dropThreads(ServerLevel level) { for (var t : new ArrayList<>(level.getEntities(UnallocatedContent.THREAD_ENTITY, e -> !e.loose()))) t.drop(); }
     static void clearThreads(ServerLevel level) { for (var t : new ArrayList<>(level.getEntities(UnallocatedContent.THREAD_ENTITY, e -> true))) t.discard(); }

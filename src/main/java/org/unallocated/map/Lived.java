@@ -21,12 +21,12 @@ import org.unallocated.content.UnallocatedContent;
 
 /**
  * What four people leave around themselves in two years of playing: where they sat together, what each was in the middle of, the animals they kept. Whatever a
- * note or a sign speaks of stands here: Zuri's carrots and her unfinished roof, Noor's sheep, Kai's dog. Only things with an owner and a use are placed.
+ * note or a sign speaks of stands here: Zuri's jumps, Noor's garden, Kai's dog. Only things with an owner and a use are placed.
  */
 public final class Lived {
     /** Tag of the dog that waits for Kai. */
     public static final String DOG = "unallocated.dog";
-    private static final int PIGS_X = -22, HENS_X = -8, PENS_Z = 836, SHEEP_X = -12, SHEEP_Z = 827;
+    private static final int PIGS_X = -22, HENS_X = -8, PENS_Z = 836, SHEEP_X = 6, SHEEP_Z = 838;
     private final Site site; private final Town town;
     Lived(Site site, Town town) { this.site = site; this.town = town; }
 
@@ -57,10 +57,10 @@ public final class Lived {
         // The board faces whoever comes from the spawn.
         int bx = -40, by = town.feet(bx, 808).getY();
         for (int z = 806; z <= 810; z++) {
-            for (int k = 0; k <= 2; k++) site.set(bx, by + k, z, k == 0 ? z == 806 || z == 810 ? Blocks.OAK_FENCE : Blocks.AIR : Blocks.SPRUCE_PLANKS);
+            for (int k = 0; k <= 2; k++) site.set(bx, by + k, z, z == 806 || z == 810 ? Blocks.SPRUCE_LOG : Blocks.SPRUCE_PLANKS);
             site.set(bx, by + 3, z, Blocks.OAK_SLAB);
         }
-        String[] who = {"tools", "roof", "cup", "days"}; int[][] where = {{809, 2}, {807, 2}, {808, 1}, {806, 1}};
+        String[] who = {"sunday", "final", "days"}; int[][] where = {{809, 2}, {808, 1}, {807, 2}};
         for (int i = 0; i < who.length; i++) { String key = "map.unallocated.board." + who[i] + "."; site.wallSign(bx - 1, by + where[i][1], where[i][0], Direction.WEST, key + 0, key + 1, key + 2, key + 3); }
         // What grew too much is given away.
         int sx = -61, sz = 810, sy = town.feet(sx + 1, sz).getY();
@@ -86,7 +86,7 @@ public final class Lived {
 
     // ------------------------------------------------------------------ each house
     void house(Town.House h) {
-        switch (h.owner) { case "Kai" -> kai(h); case "Zuri" -> zuri(h); case "Noor" -> noor(h); case "cabin" -> cabin(h); default -> yours(h); }
+        switch (h.owner) { case "Kai" -> kai(h); case "Zuri" -> zuri(h); case "Noor" -> noor(h); case "cabin" -> { } default -> yours(h); } if (!h.owner.equals("Noor") && !h.owner.equals("cabin")) h.path();
     }
     /** Even ground in front of or beside a house, for something to stand on; false where a road runs. */
     private boolean flat(Town.House h, int u, int v, Block top) {
@@ -94,31 +94,24 @@ public final class Lived {
     }
     private void put(Town.House h, int u, int v, Block... pile) { if (flat(h, u, v, Blocks.COARSE_DIRT)) for (int k = 0; k < pile.length; k++) h.put(u, 1 + k, v, pile[k]); }
 
-    /** He digs, smelts and leaves things where he drops them. His dog has a house before he has a kitchen. */
+    /** He digs, smelts, and mends machines. His dog has a house before he has a kitchen. */
     private void kai(Town.House h) {
-        put(h, -2, -1, Blocks.COBBLESTONE, Blocks.COBBLESTONE); put(h, -3, -1, Blocks.COBBLESTONE); put(h, -2, -2, Blocks.COBBLESTONE); put(h, -3, 0, Blocks.ANDESITE); put(h, -2, 0, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE); put(h, -2, 1, Blocks.STONE);
+        put(h, -2, -1, Blocks.COBBLESTONE, Blocks.COBBLESTONE); put(h, -3, -1, Blocks.COBBLESTONE); put(h, -2, 0, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE); put(h, -3, 0, Blocks.CHEST);
         int w = h.w; BlockState roof = Blocks.SPRUCE_SLAB.defaultBlockState();
         if (flat(h, w + 1, 0, Blocks.COARSE_DIRT)) {
             for (int u = w; u <= w + 2; u++) for (int v = 0; v <= 1; v++) { flat(h, u, v, Blocks.COARSE_DIRT); if (u != w + 1 || v == 1) h.put(u, 1, v, Blocks.OAK_PLANKS); h.put(u, 2, v, roof); }
             h.put(w + 1, 1, 0, Blocks.CARPET.pick(DyeColor.RED)); flat(h, w + 2, -1, Blocks.GRASS_BLOCK);
-            site.wallSign(h.x(w + 2, -1), h.base + 1, h.z(w + 2, -1), h.front, "map.unallocated.dog.0", "map.unallocated.dog.1", "map.unallocated.dog.2", "");
+            site.wallSign(h.x(w + 2, -1), h.base + 1, h.z(w + 2, -1), h.front, "map.unallocated.dog.0", "map.unallocated.dog.1", "", "");
         }
-        // Upstairs is a smithy he never tidied.
-        h.put(w - 2, 5, 3, lit(Blocks.BLAST_FURNACE, h.front)); h.put(w - 2, 5, 4, Blocks.ANVIL.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, h.back));
-        h.put(w - 2, 5, h.d - 2, Blocks.COAL_BLOCK); h.put(w - 3, 5, h.d - 2, Blocks.RAW_IRON_BLOCK); h.put(w - 2, 6, h.d - 2, Blocks.COBBLESTONE); h.put(w - 4, 5, h.d - 2, Blocks.COBBLESTONE); h.put(3, 6, 2, Blocks.LANTERN);
+        if (h.floors < 2) return; // upstairs, the smithy: he makes what the others ask him for
+        h.put(w - 2, 5, 3, lit(Blocks.BLAST_FURNACE, h.front)); h.put(w - 2, 5, 4, Blocks.ANVIL.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, h.back)); h.put(w - 2, 5, h.d - 2, Blocks.COAL_BLOCK); h.put(w - 3, 5, h.d - 2, Blocks.RAW_IRON_BLOCK); h.put(3, 6, 2, Blocks.LANTERN);
     }
-    /** Everything in rows, except the roof, which waits for wood. */
+    /** She cannot stand at a door: a target, a slime pad, and a way up to her roof with a record to beat. */
     private void zuri(Town.House h) {
-        BlockState soil = Blocks.FARMLAND.defaultBlockState().setValue(BlockStateProperties.MOISTURE, 7); int door = h.w / 2;
-        for (int u = door - 7; u <= door - 3; u++) for (int v = -3; v <= -1; v++) if (flat(h, u, v, Blocks.FARMLAND)) { h.put(u, 0, v, soil); h.put(u, 1, v, Blocks.CARROTS.defaultBlockState().setValue(BlockStateProperties.AGE_7, u % 2 == 0 ? 7 : 5)); }
-        if (flat(h, -1, 1, Blocks.GRASS_BLOCK)) { h.put(-1, 1, 1, Blocks.BEEHIVE.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, h.front)); town.places.put("life.hive", new BlockPos(h.x(-1, 1), h.base + 1, h.z(-1, 1))); }
-        for (int v = 2; v <= 4; v++) if (flat(h, -1, v, Blocks.GRASS_BLOCK)) h.put(-1, 1, v, Site.pick(h.x0, v, h.z0, Blocks.OXEYE_DAISY, Blocks.CORNFLOWER, Blocks.POPPY, Blocks.ALLIUM));
-        // The hole over the bed corner, what she stood on, and what was left of the wood.
-        int top = 4 * h.floors; for (int u = h.w - 3; u <= h.w - 2; u++) for (int i = 1; i <= 2; i++) if (u != h.w - 3 || i != 2) h.put(u, top + 1 + i, i - 1, Blocks.AIR);
-        if (flat(h, h.w, -1, Blocks.COARSE_DIRT)) for (int k = 1; k <= top; k++) h.put(h.w, k, -1, Blocks.SCAFFOLDING.defaultBlockState().setValue(BlockStateProperties.STABILITY_DISTANCE, 0));
-        put(h, h.w + 1, 0, h.p.roof()); put(h, h.w + 1, 1, Blocks.DARK_OAK_PLANKS, h.p.roofSlab());
-        h.put(1, 1, 2, Blocks.SMOKER.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, h.along)); h.put(1, 1, 3, Blocks.WATER_CAULDRON.defaultBlockState().setValue(BlockStateProperties.LEVEL_CAULDRON, 3)); h.put(1, 1, h.d - 2, Blocks.BOOKSHELF); h.put(1, 2, h.d - 2, Blocks.POTTED_FERN);
-        for (int u = door - 1; u <= door + 1; u++) for (int v = 2; v < h.d - 3; v++) h.put(u, 1, v, Blocks.CARPET.pick(DyeColor.YELLOW));
+        int door = h.w / 2; put(h, door - 5, -3, Blocks.HAY_BLOCK, Blocks.TARGET);
+        for (int u = -4; u <= -3; u++) for (int v = 1; v <= 2; v++) if (flat(h, u, v, Blocks.SLIME_BLOCK)) h.put(u, 0, v, Blocks.SLIME_BLOCK);
+        int[][] jumps = {{1, 0, 1}, {3, 2, 2}, {1, 4, 3}}; for (int[] j : jumps) if (flat(h, h.w + j[0], j[1], Blocks.GRASS_BLOCK)) for (int k = 1; k <= j[2]; k++) h.put(h.w + j[0], k, j[1], k == j[2] ? Blocks.CONCRETE.pick(DyeColor.ORANGE) : Blocks.DARK_OAK_LOG);
+        if (flat(h, h.w + 1, -1, Blocks.GRASS_BLOCK)) site.post(h.x(h.w + 1, -1), h.base + 1, h.z(h.w + 1, -1), h.front, "map.unallocated.jumps.0", "map.unallocated.jumps.1", "map.unallocated.jumps.2", "map.unallocated.jumps.3");
     }
     /** Nobody lives here, and it is not abandoned: the grass has grown, and somebody has brought flowers and a cake. */
     private void yours(Town.House h) {
@@ -127,12 +120,12 @@ public final class Lived {
         for (int side = -1; side <= 1; side += 2) put(h, door + side, -1, side < 0 ? Blocks.POTTED_CORNFLOWER : Blocks.POTTED_WHITE_TULIP);
         h.put(door + 1, 1, h.d - 2, Blocks.BARREL); h.put(door + 1, 2, h.d - 2, Blocks.CANDLE_CAKE); h.put(door - 1, 1, h.d - 2, Blocks.POTTED_OXEYE_DAISY);
     }
+    /** Flowers on both sides of her door, a hive, and rows of carrots for whoever passes. */
     private void noor(Town.House h) {
         int m = h.w / 2; for (int side = -1; side <= 1; side += 2) { BlockPos at = town.feet(h.x(m + 3 * side, -1), h.z(m + 3 * side, -1)); if (site.get(at.getX(), at.getY(), at.getZ()).isAir()) site.set(at.getX(), at.getY(), at.getZ(), side < 0 ? Blocks.POTTED_ALLIUM : Blocks.POTTED_AZURE_BLUET); }
-    }
-    /** Her sheep are beside it and a sign says so: nobody takes it for her house. */
-    private void cabin(Town.House h) {
-        int m = h.w / 2, x = h.x(m - 2, -2), z = h.z(m - 2, -2); site.post(x, town.feet(x, z).getY(), z, h.front, "map.unallocated.shed.0", "map.unallocated.shed.1", "", "");
+        BlockState soil = Blocks.FARMLAND.defaultBlockState().setValue(BlockStateProperties.MOISTURE, 7);
+        for (int v = 1; v <= 3; v++) for (int u = -6; u <= -3; u++) if (flat(h, u, v, Blocks.FARMLAND)) { h.put(u, 0, v, soil); h.put(u, 1, v, Blocks.CARROTS.defaultBlockState().setValue(BlockStateProperties.AGE_7, v % 2 == 0 ? 7 : 5)); }
+        for (int v = 5; v <= 7; v++) if (flat(h, -3, v, Blocks.GRASS_BLOCK)) { if (v == 6) { h.put(-3, 1, v, Blocks.BEEHIVE.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, h.front)); town.places.put("life.hive", new BlockPos(h.x(-3, v), h.base + 1, h.z(-3, v))); } else h.put(-3, 1, v, v == 5 ? Blocks.POPPY : Blocks.CORNFLOWER); }
     }
     private static BlockState lit(Block furnace, Direction facing) { return furnace.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing).setValue(BlockStateProperties.LIT, true); }
 
@@ -142,24 +135,21 @@ public final class Lived {
      * of wall Noor walks against. Copied on their own and put down in the wrong place, as everything else.
      */
     static void leftovers(ServerLevel pocket, Map<String, BlockPos> places) {
-        // The copied cabin: its door hangs open, a cold light burns in it, and nobody has cut a way down in its floor.
-        BlockPos way = places.get("cabin.door"), trap = places.get("cabin.trap"), to = places.get("cabin.trap.far"), lamp = places.get("cabin.lamp");
-        for (BlockPos half : new BlockPos[] {way, way.above()}) pocket.setBlock(half, Blocks.AIR.defaultBlockState(), Site.FLAGS);
-        for (BlockPos at : BlockPos.betweenClosed(trap, to)) { pocket.setBlock(at, Blocks.SPRUCE_PLANKS.defaultBlockState(), Site.FLAGS); pocket.setBlock(at.below(), Blocks.STONE.defaultBlockState(), Site.FLAGS); }
-        pocket.setBlock(lamp, Blocks.SOUL_LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true), Site.FLAGS);
         // The seats round the fire did not come over: people have to run here.
         for (BlockPos at : BlockPos.betweenClosed(Town.PLAZA_X - 3, 80, 811, Town.PLAZA_X + 3, 98, 817)) if (pocket.getBlockState(at).is(Blocks.SPRUCE_STAIRS) || pocket.getBlockState(at).is(Blocks.BARREL)) pocket.setBlock(at, Blocks.AIR.defaultBlockState(), Site.FLAGS);
         BlockPos kai = places.get("kai.spot"), zuri = places.get("zuri.spot"), noor = places.get("noor.spot");
         on(pocket, kai.north(), Blocks.COBBLESTONE.defaultBlockState()); on(pocket, kai.offset(1, 0, -1), Blocks.COBBLESTONE.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState());
-        BlockPos sill = zuri.offset(4, 0, -2); int y = top(pocket, sill); BlockState door = Blocks.OAK_DOOR.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST);
-        for (int dz = -1; dz <= 1; dz++) for (int k = 0; k < 3; k++) {
-            BlockPos at = new BlockPos(sill.getX(), y + k, sill.getZ() + dz);
-            pocket.setBlock(at, dz != 0 ? Blocks.STONE_BRICKS.defaultBlockState() : k == 2 ? Blocks.OAK_LOG.defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.Z)
-                : door.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, k == 0 ? net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER : net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), Site.FLAGS);
-        }
-        for (int dz = -1; dz <= 1; dz++) for (int down = y - 1; down > y - 4; down--) { BlockPos at = new BlockPos(sill.getX(), down, sill.getZ() + dz); if (pocket.isEmptyBlock(at)) pocket.setBlock(at, Blocks.STONE_BRICKS.defaultBlockState(), Site.FLAGS); }
-        BlockState wall = Blocks.DYED_TERRACOTTA.pick(DyeColor.WHITE).defaultBlockState();
-        for (int dx = -2; dx <= 2; dx++) { int high = dx == -2 ? 1 : dx == 2 ? 2 : 3; BlockPos at = noor.offset(dx, 0, 4); int from = top(pocket, at); for (int k = 0; k < high; k++) pocket.setBlock(new BlockPos(at.getX(), from + k, at.getZ()), wall, Site.FLAGS); }
+        // Two walls of a corner that is not there, and a doorstep with nobody's house behind it.
+        BlockState brick = Blocks.STONE_BRICKS.defaultBlockState();
+        for (int k = -2; k <= 1; k++) for (BlockPos at : new BlockPos[] {zuri.offset(3, 0, k), zuri.offset(3 - k - 1, 0, -2)}) { int y = top(pocket, at), high = k == -2 || k == -1 ? 3 : 2; for (int up = 0; up < high; up++) pocket.setBlock(new BlockPos(at.getX(), y + up, at.getZ()), brick, Site.FLAGS); }
+        BlockState post = Blocks.OAK_LOG.defaultBlockState(); BlockPos sill = noor.offset(0, 0, 3); int y = top(pocket, sill);
+        for (int dx = -1; dx <= 1; dx++) for (int k = 0; k < 3; k++) if (dx != 0 || k == 2) pocket.setBlock(new BlockPos(sill.getX() + dx, y + k, sill.getZ()), post, Site.FLAGS);
+        for (int dx = -2; dx <= 2; dx++) if (dx != 0) { BlockPos at = noor.offset(dx, 0, 2); int f = top(pocket, at); if (pocket.getBlockState(new BlockPos(at.getX(), f - 1, at.getZ())).is(Blocks.GRASS_BLOCK)) pocket.setBlock(new BlockPos(at.getX(), f, at.getZ()), Blocks.POPPY.defaultBlockState(), Site.FLAGS); }
+    }
+    /** Named on an anvil and enchanted, as a prize is. */
+    public static ItemStack trophy(ServerLevel level) {
+        ItemStack bow = new ItemStack(Items.BOW); bow.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.translatable("item.unallocated.arena.bow")); bow.setDamageValue(21);
+        bow.enchant(level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PUNCH), 1); return bow;
     }
     private static void on(ServerLevel level, BlockPos near, BlockState... pile) { int y = top(level, near); for (int k = 0; k < pile.length; k++) level.setBlock(new BlockPos(near.getX(), y + k, near.getZ()), pile[k], Site.FLAGS); }
     /** The first free block over the ground near that height. */

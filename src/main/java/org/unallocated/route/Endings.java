@@ -48,9 +48,11 @@ final class Endings {
         Beat next = beats.get(s.count++); s.setDirty(); hold = next.hold; next.what.run();
     }
     private void then(int hold, Runnable what) { beats.add(new Beat(hold, what)); }
-    private void says(int hold, String key, Object... args) { then(hold, () -> { for (ServerPlayer p : players) Say.tell(p, Component.literal("<Reclaimer> ").append(Component.translatable(key, args)).withColor(Say.LEAK), null); }); }
+    private void says(int hold, String key, Object... args) { then(hold, () -> { for (ServerPlayer p : players) Say.tell(p, Component.literal("<Reclaimer> ").append(Component.translatable(key, args)).withColor(Say.ITS), null); }); }
     private void voice(int hold, String who, String key) { then(hold, () -> { for (ServerPlayer p : players) Say.voice(p, who, key, WHITE); }); }
     private void leaves(int hold, String who) { then(hold, () -> { for (ServerPlayer p : players) { FakeRoster.remove(p, who); Say.tell(p, Component.translatable("multiplayer.player.left", who).withColor(Say.YELLOW), null); } }); }
+    /** The name was in use, and it is free: whoever it belongs to can come in. */
+    private void joins(int hold, String who) { then(hold, () -> { for (ServerPlayer p : players) { FakeRoster.add(p, who, 60); Say.tell(p, Component.translatable("multiplayer.player.joined", who).withColor(Say.YELLOW), null); } }); }
     private void quiet() { for (ServerPlayer p : players) AudioSounds.stop(p); }
     private void sound(net.minecraft.sounds.SoundEvent what, float volume, float pitch) { Say.sound(world(), BlockPos.containing(s.x, s.y + 4, s.z), what, volume, pitch); }
 
@@ -66,7 +68,7 @@ final class Endings {
             if (fades && ++gone > 0) giant.fade(gone / 100F); if (shakes && s.ticks % 17 == 0) sound(random.nextBoolean() ? UnallocatedContent.RECLAIMER_CLICK : UnallocatedContent.RECLAIMER_WHISPER, 1.6F, 0.5F + random.nextFloat());
         } else route.bodies.clearGiant();
         if (s.fight == Fight.COMPLETE) let(); else if (s.fight == Fight.KILLED || s.fight == Fight.CONSUMED) again(p);
-        for (ServerPlayer each : players) if (each.getY() < s.place("plaza").getY() - 28 && !route.fall.on(each)) { BlockPos plaza = s.place("plaza"); route.fall.back(each, route.traveler(each), new Vec3(plaza.getX() + 0.5, plaza.getY() + 1, plaza.getZ() - 8.5), 11, q -> { }); }
+        for (ServerPlayer each : players) if (each.getY() < s.place("arena").getY() - 28 && !route.fall.on(each)) { BlockPos plaza = s.place("arena"); route.fall.back(each, route.traveler(each), new Vec3(plaza.getX() + 0.5, plaza.getY() + 1, plaza.getZ() - 8.5), 11, q -> { }); }
     }
     /** One more of them gets up from where it fell. */
     private void rise(int which) {
@@ -83,13 +85,13 @@ final class Endings {
     /** Nobody erased them: they get up, walk back to where they were, and go on from the beginning. */
     private void again(ServerPlayer p) {
         for (var q : route.fight.fallen.values()) if (q.phase == Showdown.Puppet.UP) {
-            q.since++; if (q.since < 64) continue; BlockPos spot = s.places.getOrDefault(q.id + ".spot", s.place("plaza.gate")); Tape tape = Tape.ALL.get(q.id);
+            q.since++; if (q.since < 64) continue; BlockPos spot = s.places.getOrDefault(q.id + ".spot", s.place("arena")); Tape tape = Tape.ALL.get(q.id);
             if (tape != null && q.arrived) {
                 int time = q.since; var f = tape.frame(time); double x = spot.getX() + 0.5 + f.x(), z = spot.getZ() + 0.5 + f.z(); q.body.seen(!f.cut()); q.body.act(f.act()); Bodies.place(q.body, x, Bodies.ground(world(), x, z, spot.getY()) + f.lift(), z, f.yaw(), f.pitch());
                 if (q.id.equals("kai") && f.act() == ArtifactPose.Act.DIG && time % 14 == 0) Say.sound(world(), q.body.blockPosition(), SoundEvents.STONE_HIT, 1.6F, 0.62F); continue;
             }
-            // Theirs walks round the square, as they did, and does not stop.
-            BlockPos plaza = s.place("plaza"); double angle = Math.atan2(q.z - plaza.getZ() - 0.5, q.x - plaza.getX() - 0.5) + 0.25, tx = spot.getX() + 0.5, tz = spot.getZ() + 0.5; if (tape != null) { var f = tape.frame(0); tx += f.x(); tz += f.z(); } else { tx = plaza.getX() + 0.5 + Math.cos(angle) * 11; tz = plaza.getZ() + 0.5 + Math.sin(angle) * 11; }
+            // Theirs walks round the arena, as they did, and does not stop.
+            BlockPos plaza = s.place("arena"); double angle = Math.atan2(q.z - plaza.getZ() - 0.5, q.x - plaza.getX() - 0.5) + 0.25, tx = spot.getX() + 0.5, tz = spot.getZ() + 0.5; if (tape != null) { var f = tape.frame(0); tx += f.x(); tz += f.z(); } else { tx = plaza.getX() + 0.5 + Math.cos(angle) * 9; tz = plaza.getZ() + 0.5 + Math.sin(angle) * 9; }
             double dx = tx - q.x, dz = tz - q.z, far = Math.hypot(dx, dz); if (tape != null && far < 0.4) { q.arrived = true; q.since = 64 / tape.length() * tape.length() + tape.length(); continue; }
             double step = Math.min(0.13, far); q.x += dx / Math.max(0.01, far) * step; q.z += dz / Math.max(0.01, far) * step; q.y = Bodies.ground(world(), q.x, q.z, q.y); q.body.act(ArtifactPose.Act.WALK); Bodies.place(q.body, q.x, q.y, q.z, (float) Math.toDegrees(Math.atan2(-dx, dz)), 0);
         }
@@ -101,19 +103,21 @@ final class Endings {
         says(20, "scene.unallocated.complete.0", s.limit); says(30, "scene.unallocated.complete.1"); says(40, "scene.unallocated.complete.2"); says(20, "scene.unallocated.complete.3");
         for (int i = 1; i <= Showdown.STRINGS; i++) { int which = i; then(i < Showdown.STRINGS ? 30 : 120, () -> rise(which)); }
         says(30, "scene.unallocated.complete.4");
-        voice(20, "Kai", "scene.unallocated.leaves.0"); leaves(30, "Kai"); voice(20, "Zuri", "scene.unallocated.leaves.1"); leaves(30, "Zuri"); voice(20, "Noor", "scene.unallocated.leaves.2"); leaves(50, "Noor");
+        leaves(14, "Kai"); leaves(14, "Zuri"); leaves(50, "Noor");
         says(40, "scene.unallocated.after.0"); says(40, "scene.unallocated.after.1");
         then(110, () -> { comes = false; mode = ReclaimerPose.Mode.SLUMP; fades = true; sound(UnallocatedContent.THREAD_SNAP, 3, 0.5F); });
         // What it copied badly comes right, from where it lay outwards; the day comes with it.
         then(WIDE * 2 + 10, () -> { spread = 0; heals = true; for (ServerPlayer p : players) route.music(p, "complete"); }); then(60, () -> { route.command("time set 23200"); for (ServerPlayer p : players) Say.cover(p, WHITE, 40, 400, 1); });
         then(300, () -> { heals = false; home = true; route.bodies.clear(); route.fight.clearPuppets(); Bodies.clearThreads(world()); for (ServerPlayer p : players) { route.wake(p); route.fall.home(p); } });
-        then(200, () -> { });
+        then(80, () -> { });
+        // It is the three of them, in their own server, for the first time in days.
+        joins(20, "Zuri"); voice(20, "Zuri", "scene.unallocated.back.0"); joins(20, "Kai"); voice(20, "Kai", "scene.unallocated.back.1"); joins(20, "Noor"); voice(24, "Noor", "scene.unallocated.back.2"); voice(30, "Zuri", "scene.unallocated.back.3"); voice(160, "Kai", "scene.unallocated.back.4");
     }
     /** Nothing is said until it is there to say it, or until it has had time enough. */
     private void arrives() { for (int i = 0; i < 12; i++) then(0, () -> { ServerPlayer p = players.getFirst(); if (Math.hypot(p.getX() - s.x, p.getZ() - s.z) > NEAR + 1) hold = 20; }); }
-    /** Every block round the square becomes what it is in the town. */
+    /** Every block round the arena becomes what it is in the town. */
     private void heal(ServerPlayer p) {
-        ServerLevel town = world().getServer().overworld(); BlockPos middle = BlockPos.containing(s.x, s.place("plaza").getY(), s.z); double from = (spread - 1) * 0.5, to = spread * 0.5; int wide = Math.min(WIDE, (int) to + 1), shown = 0;
+        ServerLevel town = world().getServer().overworld(); BlockPos middle = BlockPos.containing(s.x, s.place("arena").getY(), s.z); double from = (spread - 1) * 0.5, to = spread * 0.5; int wide = Math.min(WIDE, (int) to + 1), shown = 0;
         for (int dx = -wide; dx <= wide; dx++) for (int dz = -wide; dz <= wide; dz++) {
             double far = Math.hypot(dx, dz) + Endings.rough(dx, dz) * 2; if (far < from || far >= to || far > WIDE) continue; boolean changed = false;
             for (int y = -5; y < 34; y++) {
@@ -132,8 +136,8 @@ final class Endings {
     private void killed() {
         then(30, () -> { mode = ReclaimerPose.Mode.WALK; sound(UnallocatedContent.RECLAIMER_BREATH, 3, 0.5F); }); says(4, "scene.unallocated.killed.0");
         then(110, () -> { mode = ReclaimerPose.Mode.SLUMP; quiet(); Bodies.dropThreads(world()); sound(UnallocatedContent.THREAD_SNAP, 4, 0.4F); });
-        voice(20, "Noor", "scene.unallocated.killed.1"); leaves(16, "Kai"); leaves(16, "Zuri"); leaves(70, "Noor");
-        // Nobody is connected any more.
+        joins(16, "Kai"); joins(16, "Zuri"); joins(30, "Noor"); voice(20, "Noor", "scene.unallocated.killed.1"); voice(30, "Zuri", "scene.unallocated.killed.2");
+        // Each of them is in the list twice.
         for (int i = 1; i <= Showdown.STRINGS; i++) { int which = i; then(i < Showdown.STRINGS ? 34 : 420, () -> rise(which)); }
     }
     // ------------------------------------------------------------------ it measures itself
@@ -156,7 +160,7 @@ final class Endings {
     }
     // ------------------------------------------------------------------ nobody decided
     private void consumed() {
-        then(30, () -> { for (ServerPlayer p : players) Say.tell(p, "shell.unallocated.watchman.wakes", Say.LEAK); });
+        then(30, () -> { for (ServerPlayer p : players) Say.tell(p, "scene.unallocated.wakes", Say.LEAK); });
         then(40, () -> { mode = ReclaimerPose.Mode.WALK; comes = true; sound(UnallocatedContent.RECLAIMER_ROAR, 4, 0.4F); for (ServerPlayer p : players) route.tremble(p); }); arrives();
         // From up there they see what stays down there: four others, and one with their own face.
         then(20, () -> { mode = ReclaimerPose.Mode.GRAB; comes = false; route.fight.keep(players.getFirst()); for (ServerPlayer p : players) route.fall.haul(p, List.of(p.position().add(0, 3, 0), route.fight.face(p)), 0.6, q -> q.setNoGravity(true)); });

@@ -29,8 +29,10 @@ import org.unallocated.core.network.CorePayloads.EffectPayload;
  */
 final class Say {
     static final int GREY = 0x9A9A9A, WHITE = 0xE8E8E8, RED = 0xD03030, GREEN = 0x55FF55, CYAN = 0x55FFFF, YELLOW = 0xFFFF55;
-    /** What leaks out of the program, wherever it shows. Nothing else has this colour, and the client makes it stutter. */
-    static final int LEAK = 0xD64545;
+    /** What leaks out of the program, wherever it shows: a line of its own log, grey, with nobody's name before it. Nothing else has this colour, and the client makes it stutter. */
+    static final int LEAK = 0x8F938F;
+    /** When it speaks to somebody, which it only does at the end. */
+    static final int ITS = 0xD64545;
     private Say() {}
     static MutableComponent text(String key, int color, Object... args) { return Component.translatable(key, args).withColor(color); }
     static void line(ServerPlayer p, String key, int color, Object... args) { p.sendSystemMessage(text(key, color, args)); }

@@ -23,12 +23,12 @@ final class Pocket {
     static final int MIN_X = -150, MAX_X = 120, MIN_Z = 700, MAX_Z = 910;
     /** A square of the copy that goes wrong as one piece. */
     private static final int CELL = 8;
-    private final Site source; private final ServerLevel target; private final MineShape shape; private final int drift; private int written;
+    private final Site source; private final ServerLevel target; private final MineShape shape; private int written;
     private final Map<Block, Block[]> rot = new HashMap<>();
     private final Map<Block, Double> ratios = new HashMap<>();
 
-    Pocket(Site source, ServerLevel target, MineShape shape, int drift) {
-        this.source = source; this.target = target; this.shape = shape; this.drift = drift;
+    Pocket(Site source, ServerLevel target, MineShape shape) {
+        this.source = source; this.target = target; this.shape = shape;
         // Now and then a block is simply another one.
         put(0.04, Blocks.GRASS_BLOCK, Blocks.SMOOTH_STONE, Blocks.OAK_PLANKS, Blocks.DIRT);
         for (Block b : List.of(Blocks.OAK_LEAVES, Blocks.BIRCH_LEAVES, Blocks.SPRUCE_LEAVES, Blocks.DARK_OAK_LEAVES)) put(0.3, b, Blocks.AIR);
@@ -43,13 +43,13 @@ final class Pocket {
     static double decay(double x, double z) {
         double d = Math.hypot(x - Town.PLAZA_X, z - Town.PLAZA_Z) - 62;
         for (double[] p : ROAD) d = Math.min(d, Math.hypot(x - p[0], z - p[1]) - 20);
-        return d / 46;
+        return Math.min(d, Math.hypot(x - Town.ARENA_X, z - Town.ARENA_Z) - 30) / 46;
     }
 
     /** Nothing that has to be walked lies near this square: it may go missing or move. */
     private static boolean spare(int cellX, int cellZ) {
         double x = cellX * CELL + CELL / 2.0, z = cellZ * CELL + CELL / 2.0;
-        if (Math.hypot(x - Town.PLAZA_X, z - Town.PLAZA_Z) < Town.PLAZA_R + 12 || Math.hypot(x - 28, z - 800) < 26 || Math.hypot(x - Town.CABIN_X - 3, z - Town.CABIN_Z - 3) < 15) return false;
+        if (Math.hypot(x - Town.PLAZA_X, z - Town.PLAZA_Z) < Town.PLAZA_R + 12 || Math.hypot(x - 28, z - 800) < 26 || Math.hypot(x - Town.ARENA_X, z - Town.ARENA_Z) < 34) return false;
         for (double[] p : ROAD) if (Math.hypot(x - p[0], z - p[1]) < 15) return false;
         return x < 52 || z < 790 || z > 890; // the gallery hangs under the rest
     }
@@ -75,9 +75,6 @@ final class Pocket {
             double side = Math.hypot(x + 0.5 - s.x(), z + 0.5 - s.z()), up = y - s.y();
             if (side < s.r() + 4 && up > -5 && up < 8 && target.isEmptyBlock(new BlockPos(x, y, z))) copy(x, y, z, 0, false, true);
         }
-        // The boarded drift too, with the camp behind its boards. Where the shaft goes on in the living mine, here it is filled: this is what one lands on.
-        for (int x = 74; x <= Cave.SHAFT_X + 4; x++) for (int z = Cave.DRIFT_Z - 6; z <= Cave.DRIFT_Z + 6; z++) for (int y = drift - 3; y <= drift + 7; y++) if (target.isEmptyBlock(new BlockPos(x, y, z))) copy(x, y, z, 0, false, true);
-        for (int x = Cave.SHAFT_X; x <= Cave.SHAFT_X + 1; x++) for (int z = Cave.DRIFT_Z - 1; z <= Cave.DRIFT_Z; z++) for (int y = drift - 3; y < drift; y++) target.setBlock(new BlockPos(x, y, z), Site.pick(x, y, z, Blocks.COBBLESTONE, Blocks.STONE, Blocks.ANDESITE).defaultBlockState(), Site.FLAGS);
         return written;
     }
 

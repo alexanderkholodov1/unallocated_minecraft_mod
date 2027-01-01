@@ -28,19 +28,19 @@ final class CopyScene extends Scene {
         if (p.getY() < 44 && state.fight == Fight.NONE && !route.fall.on(p)) {
             // A second fall right after the first means the last firm ground was an island: further back, then.
             boolean again = route.time - t.fallen < 1200; t.fallen = route.time;
-            BlockPos back = t.safe != null && !again ? t.safe : t.firm != null ? t.firm : t.out ? state.place("self.road") : state.place("mine.end");
-            route.fall.back(p, t, Vec3.atBottomCenterOf(back), 2.5, q -> Say.bar(q, "route.unallocated.void"));
+            BlockPos back = t.safe != null && !again ? t.safe : t.firm != null ? t.firm : t.dead ? state.place("arena") : state.place("self.road");
+            route.fall.again(p, t, Vec3.atBottomCenterOf(back)); return;
         }
         route.fall.remember(p, t);
         if (route.time % 10 == 0 && p.onGround() && firm(p)) { if (t.safe != null && !t.safe.closerThan(p.blockPosition(), 14)) t.firm = t.safe; t.safe = p.blockPosition(); }
         if (state.fight == Fight.NONE && !state.off.contains(Console.PID)) Tape.ALL.forEach((id, tape) -> echo(p, t, id, tape));
-        if (t.dead) { if (route.time % 30 == 0 && state.fight == RouteState.Fight.NONE) Bodies.threads(pocket(), p, state.places, state.off); return; }
+        if (t.dead) { if (route.time % 30 == 0 && state.fight == RouteState.Fight.NONE) Bodies.threads(pocket(), p); return; }
         if (t.fell && t.out && t.taken < 0) yourself(p, t);
     }
     /** Out of a mine that was the same as theirs, into a town that is not: nothing at all for a moment, and then all of it. */
     private void arrival(ServerPlayer p, Traveler t) {
         t.out = true; state.setDirty(); route.music(p, ""); AudioSounds.stop(p);
-        route.later(22, () -> { Say.sound(p.level(), p.blockPosition(), UnallocatedContent.ARRIVAL, 2, 1); Say.screen(p, "FOV", 40, 1); route.tremble(p); Say.bar(p, "route.unallocated.same"); });
+        route.later(22, () -> { Say.sound(p.level(), p.blockPosition(), UnallocatedContent.ARRIVAL, 2, 1); Say.screen(p, "FOV", 40, 1); Say.bar(p, "route.unallocated.same"); });
     }
     /** It stands in the road and does what you did there, looking where you looked. Coming close, it stops, it turns, and it comes. */
     private void yourself(ServerPlayer p, Traveler t) {

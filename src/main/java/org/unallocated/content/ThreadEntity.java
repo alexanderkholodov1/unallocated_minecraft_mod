@@ -19,24 +19,22 @@ import org.joml.Vector3fc;
 import org.unallocated.route.Route;
 
 /**
- * Something Reclaimer does with its threads: where, which of its programs, and how long ago. It has the shape of what it does, and it hangs from
- * the sky, or from Reclaimer once that has come down. The living do not see the ones that watch; whoever is held or struck by one sees it.
+ * A thread of Reclaimer's. Most are what it feels the world with: it has no eyes in there, so one hangs from the sky every few steps and tells it what touches
+ * it. Another goes round somebody and carries them, and others are shot. Only who is joined to its console sees the ones that feel.
  */
 public final class ThreadEntity extends Mob {
     private static final EntityDataAccessor<Vector3fc> SKY = SynchedEntityData.defineId(ThreadEntity.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Integer> SHAPE = SynchedEntityData.defineId(ThreadEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> LOOSE = SynchedEntityData.defineId(ThreadEntity.class, EntityDataSerializers.BOOLEAN);
-    /** Loops held open for whoever falls; a seam of footprints; somebody woven, with nobody in it; a door sewn shut; a thread round a body, that carries it; one that strikes; cut ones, on the floor. */
-    public static final int SNARE = 0, STEPS = 1, FIGURE = 2, DOOR = 3, TETHER = 4, LASH = 5, SCRAPS = 6;
-    /** Ticks a blow shows where it will fall before it does, and how long it is seen after. */
-    public static final int WARNING = 50, AFTER = 14;
-    /** Set by the screen of a dead player: the only one that sees the threads that watch. */
+    /** One that feels; one round a body, that carries it; one that is shot. */
+    public static final int SENSOR = 0, TETHER = 1, BOLT = 2;
+    /** Set by the screen of somebody who is joined to the console: the only one that sees the threads that feel. */
     public static volatile boolean clientPuppet;
     private int cool, life; private int fell = -1;
 
     public ThreadEntity(EntityType<? extends ThreadEntity> type, Level level) { super(type, level); setNoAi(true); setNoGravity(true); setSilent(true); }
     public static AttributeSupplier.Builder createAttributes() { return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 1.0).add(Attributes.KNOCKBACK_RESISTANCE, 1.0); }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(SKY, new Vector3f(0, 90, 0)); builder.define(SHAPE, SNARE); builder.define(LOOSE, false); }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(SKY, new Vector3f(0, 90, 0)); builder.define(SHAPE, SENSOR); builder.define(LOOSE, false); }
 
     /** Where it ends, from here. */
     public Vector3fc sky() { return entityData.get(SKY); }
@@ -48,18 +46,18 @@ public final class ThreadEntity extends Mob {
     public boolean loose() { return entityData.get(LOOSE); }
     /** Ticks since it began to fall. */
     public int falling() { return fell < 0 ? 0 : tickCount - fell; }
-    public boolean watches() { return shape() < TETHER; }
+    public boolean watches() { return shape() == SENSOR; }
 
     @Override public void tick() {
         super.tick(); setYRot(0F); setYBodyRot(0F); setYHeadRot(0F); setXRot(0F); setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
         if (level().isClientSide()) { if (loose() && fell < 0) fell = tickCount; return; }
-        if (life > 0 && --life == 0 || shape() == LASH && tickCount > WARNING + AFTER) { discard(); return; }
+        if (life > 0 && --life == 0 || shape() == BOLT && tickCount > 120) { discard(); return; }
         if (watches() && !loose() && tickCount % 4 == 0 && --cool <= 0) sense((ServerLevel) level());
     }
     /** Somebody brushes against it, and it is felt a long way up. */
     private void sense(ServerLevel server) {
         for (ServerPlayer player : server.players()) {
-            if (!Route.dead(player) || player.isShiftKeyDown() || Math.abs(player.getY() - getY()) > 2 || Math.hypot(player.getX() - getX(), player.getZ() - getZ()) > 0.8) continue;
+            if (!Route.dead(player) || player.isShiftKeyDown() || Math.abs(player.getY() - getY()) > 2 || Math.hypot(player.getX() - getX(), player.getZ() - getZ()) > 0.9) continue;
             cool = 15; Route.touched(player); server.playSound(null, blockPosition(), UnallocatedContent.THREAD_VIBRATE, SoundSource.HOSTILE, 1.6F, 0.6F); server.playSound(null, player.blockPosition().above(12), UnallocatedContent.THREAD_VIBRATE, SoundSource.HOSTILE, 1.2F, 1.5F); return;
         }
     }

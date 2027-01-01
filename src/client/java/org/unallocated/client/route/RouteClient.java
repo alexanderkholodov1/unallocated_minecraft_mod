@@ -15,7 +15,6 @@ import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.unallocated.client.core.ClientSession;
-import org.unallocated.client.creature.ReviveScreen;
 import org.unallocated.client.ending.EndingClient;
 import org.unallocated.client.interfacefx.InterfaceEffects;
 import org.unallocated.client.interfacefx.InterfaceTexts;
@@ -28,17 +27,13 @@ import org.unallocated.route.ReadingTime;
 public final class RouteClient {
     private static CompoundTag objective = new CompoundTag();
     private static long shownAt, coverAt; private static int coverColor, coverIn, coverHold, coverOut;
-    private static boolean dead, reviveAsked, consent;
+    private static boolean dead, consent;
     private RouteClient() {}
 
     public static boolean dead() { return dead; }
     private static String crossing = "";
     /** What a change of world is drawn as: the colour that was covering the screen. */
     public static int dark() { return 0xFF000000 | (coverAt == 0 ? 0 : coverColor); }
-    private static boolean agreed;
-    /** Whether the button too many has been pressed in this world. */
-    public static boolean agreed() { return agreed; }
-    public static void agree() { agreed = true; }
     /** Whether this death has the button too many. */
     public static boolean consent() { return consent; }
     /** True inside a running story: changes of world are drawn as plain darkness. */
@@ -54,7 +49,7 @@ public final class RouteClient {
     private static int textBottom, panelBottom;
     public static int panelBottom() { return panelBottom; }
     /** Whether the chat is being read as a console, or as somebody who answers: it gets the room. */
-    private static boolean console() { return dead && (!fighting() || goal().endsWith(".talk") || goal().endsWith(".silence")); }
+    private static boolean console() { return dead && (!fighting() || goal().endsWith(".ask") || goal().endsWith(".stun")); }
     private static boolean fighting() { return objective.getBooleanOr("fighting", false); }
     /** The chat gets what the panel, a title, a remark or the buttons of the death screen leave free, as they were in the last frame. */
     public static int chatHeight(int wanted) {
@@ -71,20 +66,16 @@ public final class RouteClient {
 
     public static void initialize() {
         ClientSession.onEffect(RouteClient::effect);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { objective = new CompoundTag(); coverAt = 0; agreed = false; setDead(false); });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { objective = new CompoundTag(); coverAt = 0; org.unallocated.content.Clip.clear(); setDead(false); });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             // The fall waits for this: the other world is here and nothing covers it.
             if (!crossing.isEmpty() && client.level != null && client.player != null && client.gui.screen() == null && client.level.dimension().identifier().toString().equals(crossing)) { crossing = ""; client.getConnection().sendCommand("unallocated arrived"); }
-            boolean asked = reviveAsked; reviveAsked = false;
-            if (asked && dead && client.player != null && client.gui.screen() == null && !objective.getBooleanOr("locked", false)) client.gui.setScreen(new ReviveScreen());
         });
     }
-    public static void key(int key) { if (key == InputConstants.KEY_R && Minecraft.getInstance().gui.screen() == null) reviveAsked = true; }
     private static void setDead(boolean on) {
         Minecraft client = Minecraft.getInstance();
         if (on && !dead) client.gui.hud.getChat().clearMessages(false); // the console starts clean: lines stay longer in it, and old ones would come back
         dead = on; ThreadEntity.clientPuppet = on;
-        if (!on && client.gui.screen() instanceof ReviveScreen) client.gui.setScreen(null);
     }
     private static void effect(EffectPayload payload) {
         Minecraft client = Minecraft.getInstance(); CompoundTag data = payload.args();
@@ -95,6 +86,7 @@ public final class RouteClient {
                 objective = data;
             }
             case "route.dead" -> setDead(data.getBooleanOr("on", false));
+            case "route.clip" -> { if (client.player != null) org.unallocated.content.Clip.set(client.player, data.getBooleanOr("on", false)); }
             case "route.consent" -> consent = data.getBooleanOr("on", false);
             case "route.cover" -> cover(data.getIntOr("color", 0), data.getIntOr("in", 1), data.getIntOr("hold", 5), data.getIntOr("out", 10));
             case "route.crossing" -> crossing = data.getStringOr("to", "");
@@ -118,7 +110,7 @@ public final class RouteClient {
         if (inSession() && client.player != null) {
             boolean died = client.gui.screen() instanceof net.minecraft.client.gui.screens.DeathScreen; Panel panel = died ? null : panel(g, client);
             panelBottom = panel == null ? 0 : panel.bottom();
-            textBottom = Math.max(under, Math.max(panelBottom, died || client.gui.screen() instanceof ReviveScreen ? g.guiHeight() / 4 + 120 : 0));
+            textBottom = Math.max(under, Math.max(panelBottom, died ? g.guiHeight() / 4 + 120 : 0));
             if (panel != null && !(client.gui.screen() instanceof ChatScreen)) draw(g, client, panel, 0x90000000);
         }
         if (coverAt == 0) return;
@@ -144,7 +136,7 @@ public final class RouteClient {
     /** Top left, and the chat ends under it. The text comes from the language file, the way from here. A console needs the height, so there the panel is wide and low. */
     private static Panel panel(GuiGraphicsExtractor g, Minecraft client) {
         String goal = goal(); if (goal.isEmpty()) return null;
-        int help = objective.getIntOr("help", 0); if (help == 0 && (!dead || objective.getBooleanOr("locked", false))) return null; // nothing to read while the player is getting somewhere
+        int help = objective.getIntOr("help", 0); if (help == 0) return null; // nothing to read while the player is getting somewhere
         Font font = client.font; int narrow = Math.min(210, g.guiWidth() / 3 + 20), width = dead ? Math.max(narrow, Math.min(320, g.guiWidth() - 200)) : narrow;
         List<Row> rows = new ArrayList<>();
         java.util.function.BiConsumer<Component, Integer> add = (text, color) -> { for (var line : font.split((FormattedText) text, width - 12)) rows.add(new Row(line, color)); };
@@ -162,7 +154,6 @@ public final class RouteClient {
         }
         for (int i = 1; i < help; i++) add.accept(Component.translatable(goal + ".help" + i, Component.keybind("key.chat"), Component.keybind("key.use"), Component.keybind("key.sneak")), 0xFFC8C4BB);
         if (!command().isEmpty()) add.accept(Component.translatable("route.unallocated.type", Component.keybind("key.chat"), Component.literal(command()).withColor(0xFFFF55)), 0xFFC8C4BB);
-        if (dead && !objective.getBooleanOr("locked", false)) add.accept(Component.translatable("puppet.unallocated.revive_hint"), 0xFFE07070);
         int longest = rows.stream().mapToInt(row -> font.width(row.text)).max().orElse(0);
         return new Panel(rows, fighting() ? 24 : 4, dead ? Math.min(width, longest + 13) : width);
     }

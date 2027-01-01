@@ -12,10 +12,8 @@ public final class UnallocatedCommand {
     private UnallocatedCommand() {}
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> dispatcher.register(Commands.literal("unallocated")
-            .then(Commands.literal("puppet").executes(c -> { Route.stay(c.getSource().getPlayerOrException()); return 1; }))
             .then(Commands.literal("stuck").executes(c -> { Route.stuck(c.getSource().getPlayerOrException()); return 1; }))
             .then(Commands.literal("arrived").executes(c -> { Route.arrived(c.getSource().getPlayerOrException()); return 1; }))
-            .then(Commands.literal("revive").executes(c -> Route.revive(c.getSource().getPlayerOrException()) ? 1 : 0))
             .then(Commands.literal("author").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(c -> {
                 try { Route.author(c.getSource().getServer()); return 1; }
                 catch (RuntimeException e) { UnallocatedMod.LOGGER.error("UNALLOCATED map authoring failed", e); c.getSource().sendFailure(Component.literal(String.valueOf(e))); return 0; }

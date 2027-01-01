@@ -63,7 +63,7 @@ public final class ArtifactEntity extends Mob {
         Vec3 now = position(), moved = last == null ? Vec3.ZERO : now.subtract(last); if (moved.lengthSqr() > 9) moved = Vec3.ZERO; last = now;
         if (act != entityData.get(ACT)) { act = entityData.get(ACT); changed = tickCount; } if (how != tied()) { how = tied(); tied = tickCount; }
         float yaw = yBodyRot * Mth.DEG_TO_RAD, forward = (float) (-Mth.sin(yaw) * moved.x + Mth.cos(yaw) * moved.z), across = (float) (Mth.cos(yaw) * moved.x + Mth.sin(yaw) * moved.z);
-        ahead += (forward - ahead) * 0.3F; side += (across - side) * 0.3F; up += ((float) moved.y - up) * 0.3F; pace += ((float) moved.horizontalDistance() - pace) * 0.4F; strideBefore = stride; stride += (float) moved.horizontalDistance() / 0.72F;
+        ahead += (forward - ahead) * 0.3F; side += (across - side) * 0.3F; up += ((float) moved.y - up) * 0.3F; pace += ((float) moved.horizontalDistance() - pace) * 0.4F; strideBefore = stride; stride += (float) moved.horizontalDistance() / 1.18F;
         solidBefore = solid; solid = Mth.clamp(solid + (seen() ? 0.14F : -0.2F), 0, 1);
         pose.tick(act(), tickCount - changed, stride, pace, ahead, side, up, getId(), tickCount);
     }

@@ -55,13 +55,10 @@ public final class MineShape {
     public static double offset(double u) { return 7 * Math.sin(2 * Math.PI * u / PERIOD); }
     /** The middle of the repeating stretch, so many blocks from its start. */
     public static BlockPos along(double u) { return BlockPos.containing(START_X + u, START_Y, START_Z + offset(u)); }
-    /** How far into each copy lies the overturned cart, the one thing to recognise, and where Kai digs, behind the next bend. */
+    /** How far into each copy stands the furnace he left, the one thing to recognise, and where Kai digs, behind the next bend. */
     public static final double CART = 21.5, KAI = 33.5;
-    /** The cart in the copy where it is nearest. */
-    public static BlockPos cart(double x) {
-        int copy = Math.clamp(Math.round((x - START_X - CART) / PERIOD), 0, COPIES - 1);
-        return new BlockPos(START_X + copy * PERIOD + (int) CART, START_Y, (int) Math.floor(START_Z + offset(CART)) + 2);
-    }
+    /** The furnace in a copy, with its table and its chest: against the rock, out of the way. */
+    public static BlockPos bench(int copy) { return new BlockPos(START_X + copy * PERIOD + (int) CART, START_Y, (int) Math.floor(START_Z + offset(CART)) + 2); }
     /** Where Kai stands in a copy: against the rock on the inner side of the bend. */
     public static BlockPos kai(int copy) { return new BlockPos(START_X + copy * PERIOD + (int) KAI, START_Y, (int) Math.floor(START_Z + offset(KAI)) - 1); }
     private static double spline(double a, double b, double c, double d, double t) {
