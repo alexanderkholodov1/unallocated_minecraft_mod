@@ -1,8 +1,4 @@
 {
-  "fall.wind": {
-    "subtitle": "audio.unallocated.subtitle.wind",
-    "sounds": [{"name": "minecraft:item/elytra/elytra_loop", "stream": true}]
-  },
   "audio.ambient_drone": {
     "sounds": [
       {
@@ -279,6 +275,138 @@
     "sounds": [
       {
         "name": "unallocated:music/found"
+      }
+    ]
+  },
+  "fx.slip": {
+    "subtitle": "audio.unallocated.subtitle.slip",
+    "sounds": [
+      {
+        "name": "unallocated:fx/slip"
+      }
+    ]
+  },
+  "fx.through": {
+    "subtitle": "audio.unallocated.subtitle.through",
+    "sounds": [
+      {
+        "name": "unallocated:fx/through"
+      }
+    ]
+  },
+  "fx.land": {
+    "subtitle": "audio.unallocated.subtitle.land",
+    "sounds": [
+      {
+        "name": "unallocated:fx/land"
+      }
+    ]
+  },
+  "fx.vanish": {
+    "subtitle": "audio.unallocated.subtitle.vanish",
+    "sounds": [
+      {
+        "name": "unallocated:fx/vanish"
+      }
+    ]
+  },
+  "reclaimer.draw": {
+    "subtitle": "audio.unallocated.subtitle.draw",
+    "sounds": [
+      {
+        "name": "unallocated:reclaimer/draw"
+      }
+    ]
+  },
+  "reclaimer.shot": {
+    "subtitle": "audio.unallocated.subtitle.shot",
+    "sounds": [
+      {
+        "name": "unallocated:reclaimer/shot_1"
+      },
+      {
+        "name": "unallocated:reclaimer/shot_2"
+      },
+      {
+        "name": "unallocated:reclaimer/shot_3"
+      }
+    ]
+  },
+  "reclaimer.hit": {
+    "subtitle": "audio.unallocated.subtitle.hit",
+    "sounds": [
+      {
+        "name": "unallocated:reclaimer/hit"
+      }
+    ]
+  },
+  "reclaimer.open": {
+    "subtitle": "audio.unallocated.subtitle.open",
+    "sounds": [
+      {
+        "name": "unallocated:reclaimer/open"
+      }
+    ]
+  },
+  "reclaimer.shut": {
+    "subtitle": "audio.unallocated.subtitle.shut",
+    "sounds": [
+      {
+        "name": "unallocated:reclaimer/shut"
+      }
+    ]
+  },
+  "reclaimer.stun": {
+    "subtitle": "audio.unallocated.subtitle.stun",
+    "sounds": [
+      {
+        "name": "unallocated:reclaimer/stun"
+      }
+    ]
+  },
+  "reclaimer.off": {
+    "subtitle": "audio.unallocated.subtitle.off",
+    "sounds": [
+      {
+        "name": "unallocated:reclaimer/off"
+      }
+    ]
+  },
+  "reclaimer.on": {
+    "subtitle": "audio.unallocated.subtitle.on",
+    "sounds": [
+      {
+        "name": "unallocated:reclaimer/on"
+      }
+    ]
+  },
+  "reclaimer.speaks": {
+    "subtitle": "audio.unallocated.subtitle.speaks",
+    "sounds": [
+      {
+        "name": "unallocated:reclaimer/speaks_1"
+      },
+      {
+        "name": "unallocated:reclaimer/speaks_2"
+      },
+      {
+        "name": "unallocated:reclaimer/speaks_3"
+      }
+    ]
+  },
+  "music.stun": {
+    "sounds": [
+      {
+        "name": "unallocated:music/stun",
+        "stream": true
+      }
+    ]
+  },
+  "music.fall": {
+    "sounds": [
+      {
+        "name": "unallocated:music/fall",
+        "stream": true
       }
     ]
   }

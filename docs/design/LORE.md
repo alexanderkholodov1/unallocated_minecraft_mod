@@ -28,9 +28,9 @@ before others. Players do clip through corners.
 
 ## The friends
 
-They only know each other from this server, which they called "Una Piedra Más".
+They only know each other from this server, which they called "Kai no duerme": Kai says every night that it is the last stone, and stays another hour.
 
-- **Kai** digs, and runs the server on an old computer. Redstone, labelled chests, a dog called Bloque. Short sentences that end in full stops; numbers his points. "La última piedra y a dormir", and one more hour.
+- **Kai** digs, and runs the server on an old computer. Redstone, labelled chests, a dog called Gerente, which watches him dig and does nothing. Short sentences that end in full stops; numbers his points. "La última piedra y a dormir", and one more hour.
 - **Zuri** plays to win. The arena and its rules, records, traps, bugs. Writes in bursts, in lower case, without accents.
 - **Noor** builds and looks after things: lights the roads, draws the map, leaves flowers in an empty house. Writes long and carefully.
 - **You** stopped coming. They kept your house, your seat and your score.
@@ -39,7 +39,7 @@ The arena is where the four of them lived together, and its last final was never
 
 ## Questions with an answer
 
-- **Where are they?** At home. They closed the game. Their names are still connected because their artifacts use them, and a name can only be in a server once, so the game does not let them in. They met nowhere else, so they cannot warn you.
+- **Where are they?** At home. They closed the game. Their names are still connected because their artifacts use them, and a name can only be in a server once, so the game does not let them in. The game is the only way they have to talk, and what you write to them arrives where their name is connected: at the artifact.
 - **Why do they write in notebooks?** What is written in the chat inside reaches nobody: the program keeps it.
 - **Why do you come back after dying?** It sends you back to try something else. Each time it records more of you.
 - **Why are there no threads and no console the first time?** You fell in by accident. The button that breaks up on the death screen is what joins your chat to its console.

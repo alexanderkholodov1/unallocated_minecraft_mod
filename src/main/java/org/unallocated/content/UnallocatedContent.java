@@ -21,7 +21,11 @@ public final class UnallocatedContent {
 
     public static final SoundEvent THREAD_VIBRATE = sound("thread.vibrate");
     public static final SoundEvent THREAD_SNAP = sound("thread.snap");
-    public static final SoundEvent WIND = sound("fall.wind");
+    /** Out of the textures: what gives way, the floor going by, the ground of the other side, and somebody moved from one place to another. */
+    public static final SoundEvent SLIP = sound("fx.slip"), THROUGH = sound("fx.through"), LAND = sound("fx.land"), VANISH = sound("fx.vanish");
+    /** What Reclaimer does in the arena, its process ending and starting, and the sound it makes when it answers. */
+    public static final SoundEvent DRAW = sound("reclaimer.draw"), SHOT = sound("reclaimer.shot"), HIT = sound("reclaimer.hit"), OPEN = sound("reclaimer.open"), SHUT = sound("reclaimer.shut"),
+        STUN = sound("reclaimer.stun"), OFF = sound("reclaimer.off"), ON = sound("reclaimer.on"), SPEAKS = sound("reclaimer.speaks");
     public static final SoundEvent RECLAIMER_CLICK = sound("reclaimer.click");
     public static final SoundEvent RECLAIMER_STEP = sound("reclaimer.step");
     public static final SoundEvent RECLAIMER_BREATH = sound("reclaimer.breath");
@@ -50,7 +54,7 @@ public final class UnallocatedContent {
     private UnallocatedContent() {}
 
     public static void initialize() {
-        for (SoundEvent event : new SoundEvent[] {THREAD_VIBRATE, THREAD_SNAP, WIND, RECLAIMER_CLICK, RECLAIMER_STEP, RECLAIMER_BREATH,
+        for (SoundEvent event : new SoundEvent[] {THREAD_VIBRATE, THREAD_SNAP, SLIP, THROUGH, LAND, VANISH, DRAW, SHOT, HIT, OPEN, SHUT, STUN, OFF, ON, SPEAKS, RECLAIMER_CLICK, RECLAIMER_STEP, RECLAIMER_BREATH,
                 RECLAIMER_ROAR, RECLAIMER_WHISPER, GLITCH, HEARTBEAT, TERMINAL, SHRIEK, ARRIVAL, FOUND})
             Registry.register(BuiltInRegistries.SOUND_EVENT, event.location(), event);
         THREAD = block("thread", ThreadBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).noCollision().instabreak()

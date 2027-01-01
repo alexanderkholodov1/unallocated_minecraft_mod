@@ -213,8 +213,8 @@ public final class Route {
     /** What plays where. Underground there is nothing: whoever digs has to be heard. */
     private void score(ServerPlayer p, Traveler t) {
         if (ending() || t.taken >= 0 || t.falling > 0) return;
-        boolean off = state.off.contains(Console.PID) || state.fight == Fight.STUN || state.fight == Fight.ASK;
-        music(p, p.level() == pocket() ? !t.out || off && state.fight != Fight.ASK ? "" : switch (state.fight) { case NONE -> "copy"; case SHOTS -> "fight1"; case PUPPETS -> "fight2"; case MOUTH -> "fight3"; default -> state.fight == Fight.ASK ? "talk" : ""; }
+        boolean off = state.off.contains(Console.PID) && state.fight == Fight.NONE;
+        music(p, p.level() == pocket() ? !t.out || off ? "" : switch (state.fight) { case NONE -> "copy"; case SHOTS -> "fight1"; case PUPPETS -> "fight2"; case MOUTH -> "fight3"; case STUN -> state.ticks < 60 ? "" : "stun"; case ASK -> "talk"; default -> ""; }
             : p.getY() < state.place("mine.mouth").getY() - 3 && p.getX() > 60 ? "" : state.visit == 4 && state.place("cabin.inside").closerToCenterThan(p.position(), 14) ? "cabin" : "town");
     }
     /** Hands the player to the scene they are in. */
@@ -240,7 +240,7 @@ public final class Route {
         name(state.places.get("you.sign"), Component.translatable("map.unallocated.claim"), p);
         if (state.visit > 2) town.openRoom(); if (state.visit > 3) town.lightCabin();
         // Coming back to an unfinished visit: the program knows who this is.
-        if (here.add(p.getUUID()) && (t.diary || t.deaths > 0) && state.fight == Fight.NONE && state.visit == state.told) Say.tell(p, "route.unallocated.again", Say.LEAK);
+        if (here.add(p.getUUID()) && (t.diary || t.deaths > 0) && state.fight == Fight.NONE && state.visit == state.told) Say.tell(p, "route.unallocated.known", Say.LEAK);
         if (!t.away && t.deaths == 0 && !t.fell && !t.diary) { Welcome.first(p); t.welcome = time + 160; }
         if (t.diary && t.deaths == 0) command("time set " + NIGHT);
         if (t.dead) { if (state.fight != Fight.NONE && p.getY() < state.place("arena").getY() - 6) fight.toSquare(p); }

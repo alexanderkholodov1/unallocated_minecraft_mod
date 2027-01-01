@@ -101,7 +101,7 @@ public final class Lived {
         if (flat(h, w + 1, 0, Blocks.COARSE_DIRT)) {
             for (int u = w; u <= w + 2; u++) for (int v = 0; v <= 1; v++) { flat(h, u, v, Blocks.COARSE_DIRT); if (u != w + 1 || v == 1) h.put(u, 1, v, Blocks.OAK_PLANKS); h.put(u, 2, v, roof); }
             h.put(w + 1, 1, 0, Blocks.CARPET.pick(DyeColor.RED)); flat(h, w + 2, -1, Blocks.GRASS_BLOCK);
-            site.wallSign(h.x(w + 2, -1), h.base + 1, h.z(w + 2, -1), h.front, "map.unallocated.dog.0", "map.unallocated.dog.1", "", "");
+            site.wallSign(h.x(w + 2, -1), h.base + 1, h.z(w + 2, -1), h.front, "map.unallocated.dog.0", "map.unallocated.dog.1", "map.unallocated.dog.2", "");
         }
         if (h.floors < 2) return; // upstairs, the smithy: he makes what the others ask him for
         h.put(w - 2, 5, 3, lit(Blocks.BLAST_FURNACE, h.front)); h.put(w - 2, 5, 4, Blocks.ANVIL.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, h.back)); h.put(w - 2, 5, h.d - 2, Blocks.COAL_BLOCK); h.put(w - 3, 5, h.d - 2, Blocks.RAW_IRON_BLOCK); h.put(3, 6, 2, Blocks.LANTERN);

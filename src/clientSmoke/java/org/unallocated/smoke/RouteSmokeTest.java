@@ -162,7 +162,7 @@ final class RouteSmokeTest {
             stand(context, MineShape.PERIOD + MineShape.KAI - 1, kai); context.waitTicks(10); shot(context, "note"); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT); context.waitTicks(15); shot(context, "note-read"); context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         } else { cmd(context, "tp @p 182 70 860"); context.waitTicks(10); onServer(context, server -> { person(server, "kai", 2); person(server, "note", true); return null; }); }
         // Nothing happens to whoever stands there. It is walking on that goes through.
-        context.waitTicks(60); if (!onServer(context, server -> server.getPlayerList().getPlayers().getFirst().level() == server.overworld())) throw new AssertionError("It fell standing still"); cmd(context, "execute as @p at @s run tp @s ~ ~ ~ -90 10");
+        context.waitTicks(60); if (!onServer(context, server -> server.getPlayerList().getPlayers().getFirst().level() == server.overworld())) throw new AssertionError("It fell standing still"); cmd(context, "tp @p " + (MineShape.START_X + MineShape.PERIOD + 0.5) + " " + MineShape.START_Y + " " + (MineShape.START_Z + 0.5) + " -42 10"); context.waitTicks(5);
         context.getInput().holdKeyFor(options -> options.keyUp, 70); for (int i = 0; i < 8; i++) { context.waitTicks(6); shot(context, "out-of-the-textures"); } fallen(context); goal(context, "out"); if (!loop) return; context.waitTicks(80); shot(context, "landed");
         for (String look : new String[] {"90 0", "-90 0", "0 -80"}) { cmd(context, "execute as @p at @s run tp @s ~ ~ ~ " + look); context.waitTicks(8); shot(context, "landed-look"); }
     }

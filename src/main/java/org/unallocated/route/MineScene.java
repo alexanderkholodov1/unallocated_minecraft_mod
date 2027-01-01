@@ -38,7 +38,7 @@ final class MineScene extends Scene {
         }
         repeat(p, t); kai(p, t); if (t.crack < 0) return;
         // For half a second the ground is there and is not, and then they are through it.
-        if (t.crack % 6 == 0) { Say.sound(p.level(), p.blockPosition(), UnallocatedContent.GLITCH, 0.6F + t.crack * 0.03F, 0.7F); Say.screen(p, "FOV", 6, t.crack % 12 == 0 ? 0.3 : -0.3); }
+        if (t.crack % 6 == 0) { Say.sound(p.level(), p.blockPosition(), UnallocatedContent.SLIP, 0.7F + t.crack * 0.04F, 0.8F + t.crack * 0.015F); Say.screen(p, "FOV", 6, t.crack % 12 == 0 ? 0.3 : -0.3); }
         if (++t.crack > 20) { t.crack = -1; AudioSounds.play(p, "muffle", p.position()); route.fall.begin(p, t); }
     }
 

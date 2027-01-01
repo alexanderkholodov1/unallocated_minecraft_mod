@@ -23,6 +23,7 @@ final class ProgramsScene extends Scene {
         if (t.pending <= 0) t.pending = AFTER; if (Say.busy(p)) return;
         if (--t.pending == 80) { Say.line(p, "shell.unallocated.watchman.sees", Say.LEAK); Say.sound(p.level(), p.blockPosition().above(12), UnallocatedContent.TERMINAL, 2, 0.5F); }
         if (t.pending == 30) { Say.line(p, "shell.unallocated.watchman.starts", Say.LEAK); Say.sound(p.level(), p.blockPosition().above(12), UnallocatedContent.TERMINAL, 2, 0.8F); }
+        if (t.pending == 20) Say.sound(p.level(), p.blockPosition().above(6), UnallocatedContent.ON, 3, 1);
         if (t.pending > 1) return;
         t.pending = 0; state.off.remove(Console.PID); state.setDirty(); route.caught(p);
     }
@@ -38,12 +39,12 @@ final class ProgramsScene extends Scene {
         // Services that hang on others are stopped in order: first the one that is using it.
         if (number == Console.PID && !state.off.contains(Console.DOOR)) { Say.line(p, "shell.unallocated.kill.first", Say.GREY, Console.DOOR); return; }
         route.traveler(p).stepTicks = 0;
-        if (number == Console.PID && state.visit > 3) { Say.line(p, "shell.unallocated.off", Say.WHITE, Console.name(number)); Say.tell(p, "shell.unallocated.watchman.again", Say.LEAK); return; }
+        if (number == Console.PID && state.visit > 3) { Say.line(p, "shell.unallocated.off", Say.WHITE, Console.name(number)); Say.sound(p.level(), p.blockPosition().above(6), UnallocatedContent.OFF, 2, 1.6F); Say.tell(p, Say.text("shell.unallocated.watchman.again", Say.LEAK), () -> Say.sound(p.level(), p.blockPosition().above(6), UnallocatedContent.ON, 2.5F, 1.2F)); return; }
         state.off.add(number); state.setDirty(); Say.line(p, "shell.unallocated.off", Say.WHITE, Console.name(number)); Say.sound(p.level(), p.blockPosition().above(10), UnallocatedContent.TERMINAL, 1.5F, 0.6F);
         if (number == Console.WATCHMAN) { route.later(50, () -> route.fight.begin(p)); return; }
         // The others stop what they are doing and look, longer each time.
         if (number != Console.PID) { route.stare = route.time + 40 + 50 * state.off.size(); if (number == Console.DOOR) Say.tell(p, "shell.unallocated.off.door", Say.GREY); return; }
-        AudioSounds.stop(p); route.music(p, ""); p.removeEffect(MobEffects.DARKNESS); Say.screen(p, "GAMMA", 60, -0.4); Say.tell(p, "shell.unallocated.off.it", Say.WHITE);
+        AudioSounds.stop(p); route.music(p, ""); Say.sound(p.level(), p.blockPosition().above(6), UnallocatedContent.OFF, 3, 1); p.removeEffect(MobEffects.DARKNESS); Say.screen(p, "GAMMA", 60, -0.4); Say.tell(p, "shell.unallocated.off.it", Say.WHITE);
     }
     /** All the words of a text, as they will be read. */
     static String plain(String key) { return Component.translatable(key).getString(); }

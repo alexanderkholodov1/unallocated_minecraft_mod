@@ -48,4 +48,9 @@ class StoryRulesTest {
         for (Step step : Step.values()) if (step != Step.NONE) for (String end : new String[] {"", ".help1", ".help2"}) if (!es.contains(step.key() + end)) wrong.add(step.key() + end);
         assertTrue(wrong.isEmpty(), wrong::toString);
     }
+    /** A goal and something that is said never share a text: one of them would be shown in the place of the other. */
+    @Test void noGoalIsAlsoALine() throws IOException {
+        List<String> wrong = new ArrayList<>(); try (var files = Files.walk(Path.of("src/main/java"))) { for (Path f : files.filter(x -> x.toString().endsWith(".java")).toList()) { String s = Files.readString(f); for (Step step : Step.values()) if (s.contains("\"" + step.key() + "\"")) wrong.add(f.getFileName() + " " + step); } }
+        assertTrue(wrong.isEmpty(), wrong::toString);
+    }
 }

@@ -15,6 +15,8 @@ public enum AudioCue {
     FIGHT1("fight1", false, 0, List.of(new Layer("music.fight1", 0.6f, 1.0f, 0))),
     FIGHT2("fight2", false, 0, List.of(new Layer("music.fight2", 0.6f, 1.0f, 0))),
     FIGHT3("fight3", false, 0, List.of(new Layer("music.fight3", 0.6f, 1.0f, 0))),
+    STUN("stun", false, 0, List.of(new Layer("music.stun", 0.6f, 1.0f, 0))),
+    FALL("fall", false, 0, List.of(new Layer("music.fall", 0.8f, 1.0f, 0))),
     COMPLETE("complete", false, 0, List.of(new Layer("music.complete", 0.7f, 1.0f, 0))),
     /** No bed at all: whichever is playing fades. */
     QUIET("quiet", false, 0, List.of()),

@@ -51,9 +51,9 @@ final class TownScene extends Scene {
     /** One of its processes reads where people are, and whoever is at the far cabin is suddenly not there. */
     private void putOut(ServerPlayer p, Traveler t) {
         if (t.falling > 0 || !place("cabin.front").closerToCenterThan(p.position(), 7.5)) { t.near = 0; return; }
-        if (++t.near == 4) { Say.sound(p.level(), p.blockPosition(), UnallocatedContent.GLITCH, 1.4F, 0.9F); Say.screen(p, "FOV", 10, -0.9); }
+        if (++t.near == 4) { Say.sound(p.level(), p.blockPosition(), UnallocatedContent.VANISH, 1.4F, 1); Say.screen(p, "FOV", 10, -0.9); }
         if (t.near < 12) return;
-        t.near = 0; BlockPos back = place("cabin.path"); p.teleportTo(p.level(), back.getX() + 0.5, back.getY(), back.getZ() + 0.5, java.util.Set.of(), p.getYRot(), p.getXRot(), true); Say.sound(p.level(), back, UnallocatedContent.GLITCH, 1.2F, 0.7F);
+        t.near = 0; BlockPos back = place("cabin.path"); p.teleportTo(p.level(), back.getX() + 0.5, back.getY(), back.getZ() + 0.5, java.util.Set.of(), p.getYRot(), p.getXRot(), true); Say.sound(p.level(), back, UnallocatedContent.VANISH, 1, 0.8F);
         if (!t.rite) { t.rite = true; Say.bar(p, "route.unallocated.cabin.out"); } else Say.bar(p, "route.unallocated.cabin.again");
     }
     /** Crouched in that corner, pushing into it. The wall does not give: the floor does. */
@@ -61,7 +61,7 @@ final class TownScene extends Scene {
         if (t.falling > 0) return; // the mine, which is asked after the town, carries everybody who falls
         boolean knows = switch (state.visit) { case 2 -> t.trick; case 3 -> t.room; default -> t.last && t.shears; }; if (!knows || Say.busy(p)) return;
         BlockPos at = place("arena.corner"); if (!p.isCrouching() || Math.abs(p.getX() - at.getX() - 0.5) > 0.75 || Math.abs(p.getZ() - at.getZ() - 0.5) > 0.75 || Math.abs(p.getY() - at.getY()) > 1) { t.corner = 0; return; }
-        if (++t.corner % 8 == 1) { Say.sound(p.level(), at, UnallocatedContent.GLITCH, 0.4F + t.corner * 0.02F, 0.8F); Say.screen(p, "FOV", 7, t.corner % 16 == 1 ? 0.25 : -0.25); }
+        if (++t.corner % 8 == 1) { Say.sound(p.level(), at, UnallocatedContent.SLIP, 0.5F + t.corner * 0.03F, 0.8F + t.corner * 0.01F); Say.screen(p, "FOV", 7, t.corner % 16 == 1 ? 0.25 : -0.25); }
         if (t.corner > 32) { t.corner = 0; route.fall.begin(p, t); }
     }
     /** Far from everything, or down some hole that is not the mine: the story quietly brings them back to the road. */

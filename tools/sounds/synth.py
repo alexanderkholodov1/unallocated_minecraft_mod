@@ -709,13 +709,13 @@ def m_cabin(r):
 
 @sound("music/talk", "music")
 def m_talk(r):
-    # The first three notes, very low and very slow, and something breathing under them.
-    length = 40.0
-    x = tune(length, 24, [(0, 12, 3), (4, 15, 3), (8, 19, 5)], "pad", 0.5, -24)
+    # Questions, once the order is in: the whole melody for the first time since the town, an octave down, slowly, with something breathing under it.
+    length = 72 * 60 / 72
+    x = tune(length, 72, [(b * 2, s, h * 2) for b, s, h in THEME] + [(36 + (b - 16) * 2, s, h * 2) for b, s, h in ANSWER], "piano", 0.6, -12)
+    x += tune(length, 72, [(0, -24, 17), (18, -28, 17), (36, -22, 17), (54, -24, 17)], "pad", 0.4)
     n = len(x); t = np.arange(n) / SR
-    x += slow_noise(r, n, 320) * 0.6 * (0.35 + 0.65 * np.sin(np.pi * t / 5) ** 2)
-    x += 0.35 * np.sin(2 * np.pi * 41.2 * t) * (0.6 + 0.4 * np.sin(2 * np.pi * t / 10))
-    return wide(x, r, 2.0, 0.4, 900)
+    x += slow_noise(r, n, 320) * 0.4 * (0.35 + 0.65 * np.sin(np.pi * t / 5) ** 2)
+    return wide(x, r, 2.0, 0.45, 1500)
 
 
 def drum(r, f=62, tau=0.16, amt=0.4):
@@ -735,13 +735,17 @@ def beats(length, tempo, pattern, make):
 
 @sound("music/fight1", "music")
 def m_fight1(r):
-    # It measures: a pulse that never leaves its beat.
-    length = 64 * 60 / 112
-    x = beats(length, 112, [1, 0, 0.5, 0, 0.9, 0, 0.5, 0.35], lambda k: drum(r, 58)) * 0.9
-    x += beats(length, 112, [0, 0.3, 0, 0.3, 0, 0.3, 0.2, 0.3], lambda k: hp(noise(r, int(0.05 * SR)), 5000) * expdec(tvec(0.05), 0.012)) * 0.6
-    x += tune(length, 112, [(b, -24 + (0 if b % 32 < 16 else 1), 3) for b in range(0, 64, 4)], "pad", 0.6)
-    x += tune(length, 28, [(b, s, h) for b, s, h in THEME], "pad", 0.3, -12)
-    return wide(sat(x * 0.5, 1.6), r, 0.7, 0.25, 2400)
+    # It shoots: a gallop, a string drawn tighter over every two bars and let go, and the first notes of the melody shouted very low.
+    length = 64 * 60 / 138
+    x = beats(length, 138, [1, 0, 0.55, 0.7, 0, 0.55, 0.9, 0], lambda k: drum(r, 60, 0.13)) * 0.95
+    x += beats(length, 138, [0, 0, 0.5, 0, 0, 0, 0.5, 0.25], lambda k: bp(noise(r, int(0.09 * SR)), 2300, 1.5) * expdec(tvec(0.09), 0.02)) * 0.5
+    x += beats(length, 138, [0.8, 0.45, 0.5, 0.45, 0.7, 0.45, 0.5, 0.45], lambda k: _vibrate(r, hz(-24 + [0, 0, 3, 0, 1, 0, 3, 6][k % 8]), [2.76], 0.003, 0.3, 0.7)) * 0.4
+    n = len(x); two = 16 * 60 / 138
+    for k in range(4):
+        t = tvec(two * 0.94); up = phase_from_freq(hz(-12) * 2 ** ((t / t[-1]) ** 2 * (7 + k) / 12)); y = lp(((up / (2 * np.pi)) % 1) * 2 - 1, 1900) * (t / t[-1]) ** 2 * 0.32
+        idx = (int(k * two * SR) + np.arange(len(y))) % n; np.add.at(x, idx, fade(y, 20, 15))
+    x += tune(length, 69, [(b, s, h) for b, s, h in THEME[:4]] + [(16 + b, s + 1, h) for b, s, h in THEME[:4]], "pad", 0.5, -24)
+    return wide(sat(x * 0.55, 1.9), r, 0.6, 0.22, 2800)
 
 
 @sound("music/fight2", "music")
@@ -757,13 +761,36 @@ def m_fight2(r):
 
 @sound("music/fight3", "music")
 def m_fight3(r):
-    # It listens: hardly anything, so that one's own steps are loud.
-    length = 40.0; n = int(length * SR); t = np.arange(n) / SR
-    x = beats(length, 48, [1, 0.6, 0, 0, 0, 0, 0, 0], lambda k: drum(r, 46, 0.3, 0.15)) * 1.1
-    x += 0.4 * np.sin(2 * np.pi * 36.7 * np.round(36.7 * length) / (36.7 * length) * t) * (0.6 + 0.4 * np.sin(2 * np.pi * t / 8))
-    for at in (6.0, 17.5, 24.0, 33.0):
-        y = _vibrate(r, hz(-19), [2.41, 4.7], 0.002, 3.0, 1.0) * 0.3; idx = (int(at * SR) + np.arange(len(y))) % n; np.add.at(x, idx, y)
-    return wide(x + slow_noise(r, n, 240) * 0.35, r, 2.2, 0.45, 1300)
+    # Nothing left to throw: the gallop is broken, a choir of itself opens and shuts like the mask, and the melody is in it, torn.
+    length = 96 * 60 / 144; n = int(length * SR); t = np.arange(n) / SR
+    x = beats(length, 144, [1, 0, 0, 0.8, 0, 0, 0.9, 0.5, 1, 0, 0.7, 0], lambda k: drum(r, 52, 0.2)) * 1.05
+    x += beats(length, 144, [0, 0.4, 0.4, 0], lambda k: hp(noise(r, int(0.06 * SR)), 4200) * expdec(tvec(0.06), 0.014)) * 0.5
+    choir = sum(np.sign(np.sin(2 * np.pi * np.round(hz(semi) * length) / length * t)) * g for semi, g in ((-24, 0.5), (-18, 0.4), (-12, 0.4), (-11, 0.35)))
+    gate = 0.12 + 0.88 * np.clip(np.sin(2 * np.pi * np.round(length / 6.67) / length * t) * 3, 0, 1)
+    x += lp(bp(choir, 620, 0.8), 2200) * gate * 0.5
+    x += tune(length, 72, [(b, s, h) for b, s, h in THEME] + [(24 + b, s + 1, h) for b, s, h in THEME], "piano", 0.55, -12, 0.015, r)
+    return wide(sat(x * 0.5, 2.0), r, 0.9, 0.3, 2600)
+
+
+@sound("music/stun", "music")
+def m_stun(r):
+    # It is down, and a clock runs: a heart that is not one's own, slower and slower to come back, and a tick.
+    length = 48.0; n = int(length * SR)
+    x = beats(length, 60, [1, 0.6, 0, 0], lambda k: drum(r, 44, 0.24, 0.1)) * 1.0
+    x += beats(length, 60, [0.5, 0], lambda k: np.sin(2 * np.pi * 1900 * tvec(0.05)) * expdec(tvec(0.05), 0.006)) * 0.5
+    x += tune(length, 60, [(0, -24, 22), (24, -23, 22)], "pad", 0.5) + tune(length, 60, [(8, 12, 3), (32, 12, 3), (36, 15, 2)], "box", 0.3)
+    return wide(x + slow_noise(r, n, 260) * 0.25, r, 1.8, 0.4, 1600)
+
+
+@sound("music/fall", "music")
+def m_fall(r):
+    # Out of the textures. The air of a place where nothing was ever put: a wind with no top, the melody far above and backwards, and a hum that bends.
+    length = 24.0; n = int(length * SR); t = np.arange(n) / SR
+    air = loop_crossfade(sweep_bp(noise(r, n + SR), 420 + 260 * np.sin(2 * np.pi * np.arange(n + SR) / SR / 8) + 90 * np.sin(2 * np.pi * np.arange(n + SR) / SR / 3), 1.1), SR)
+    x = air * 1.5 + slow_noise(r, n, 130) * 1.1
+    x += 0.5 * np.sin(2 * np.pi * 55 * t + 2.5 * np.sin(2 * np.pi * t / 6)) + 0.22 * np.sin(2 * np.pi * 82.5 * t + 3 * np.sin(2 * np.pi * t / 4))
+    back = tune(length, 40, [(b, s, h) for b, s, h in THEME], "piano", 0.9, 0)[::-1]
+    return wide(lp(x, 2600) + back * 0.55, r, 3.0, 0.6, 2400)
 
 
 @sound("music/complete", "music")
@@ -833,6 +860,138 @@ def m_found(r):
     y *= (0.2 + 0.8 * np.clip(t / 2.6, 0, 1) ** 1.6) * (0.75 + 0.25 * np.sign(np.sin(2 * np.pi * 11 * t)))
     y += 0.9 * beats(3.2, 190, [1, 0.8], lambda k: drum(r, 54))[:n] * 2
     return fade(sat(y * 0.35, 2.0), 5, 120)
+
+
+# ----------------------------------------------------- out of the textures, and the arena
+
+
+@sound("fx/slip")
+def slip(r):
+    # A wall one leans on stops being there for an instant: a creak cut into pieces.
+    t = tvec(0.55); n = len(t)
+    y = sweep_bp(noise(r, n), 900 - 600 * t / t[-1], 5.0) * 1.2 + 0.6 * np.sin(phase_from_freq(180 - 90 * t / t[-1]))
+    y = decimate_hold(bitcrush(np.clip(y * 0.6, -1, 1), 5), 7)
+    gate = np.repeat(r.integers(0, 2, 22), n // 22 + 1)[:n]
+    return fade(y * gate * expdec(t, 0.3), 2, 30)
+
+
+@sound("fx/through", "peak")
+def through(r):
+    # The floor goes past the ears: a blow with no weight, everything sucked upwards, and then muffled.
+    t = tvec(2.6); n = len(t)
+    y = np.sin(phase_from_freq(150 * np.exp(-t / 0.5) + 28)) * expdec(t, 0.9) * 1.2
+    y += sweep_bp(noise(r, n), 5200 * np.exp(-t / 0.35) + 160, 1.6) * np.exp(-((t - 0.25) / 0.45) ** 2) * 2.4
+    tear = decimate_hold(bitcrush(np.clip(sweep_bp(noise(r, n), 2600 - 800 * t, 3.0), -1, 1), 4), 11) * expdec(t, 0.16)
+    return fade(reverb(sat((y + tear) * 0.7, 2.0), r, 3.0, 1.1, 0.45, 900)[:n], 2, 500)
+
+
+@sound("fx/land", "peak")
+def land(r):
+    # Back into a world: the air is cut off, and there is a ground.
+    t = tvec(1.1); n = len(t)
+    y = np.sin(phase_from_freq(44 + 90 * np.exp(-t / 0.03))) * expdec(t, 0.16) * 1.5 + lp(noise(r, n), 1400) * expdec(t, 0.05) + bp(noise(r, n), 3000, 1.0) * expdec(t, 0.14) * 0.25
+    s = int(0.09 * SR); w = int(0.022 * SR); y[s:s + 5 * w] = 0.7 * np.tile(y[s:s + w], 5)
+    return fade(y, 1, 200)
+
+
+@sound("fx/vanish", "peak")
+def vanish(r):
+    # Somebody is taken from one line of a list and written on another.
+    t = tvec(0.9); n = len(t)
+    y = np.sign(np.sin(phase_from_freq(300 * 2 ** (np.floor(t * 26) % 9 / 3)))) * 0.35 * (t < 0.36) + sweep_bp(noise(r, n), 400 + 7000 * np.clip(t / 0.36, 0, 1) ** 2, 2.5) * (t < 0.37) * 1.3
+    y += np.sin(phase_from_freq(60 + 200 * np.exp(-np.clip(t - 0.37, 0, 1) / 0.03))) * np.where(t > 0.37, np.exp(-(t - 0.37) / 0.12), 0) * 1.1
+    return fade(decimate_hold(y, 3), 2, 120)
+
+
+@sound("reclaimer/draw")
+def r_draw(r):
+    # A cord as thick as an arm, pulled back for as long as it aims: 24 ticks.
+    t = tvec(1.25); n = len(t); u = t / t[-1]
+    ph = phase_from_freq(58 * 2 ** (u ** 1.5 * 1.3)); y = lp(((ph / (2 * np.pi)) % 1) * 2 - 1, 1500) * u * 0.8
+    creaks = np.zeros(n); at = 0.0
+    while at < 1.15:
+        add_at(creaks, click(r, r.uniform(700, 2400), 14, 4, 0.5) * (0.3 + at), int(at * SR)); at += 0.085 * (1.25 - at) + 0.012
+    return fade(y + creaks * 1.1 + bp(noise(r, n), 900, 2.0) * u * 0.35, 20, 12)
+
+
+def _shot(r, f):
+    t = tvec(1.0); n = len(t)
+    y = modal(t, f, [1, 2.76, 5.4, 8.9], [0.28, 0.16, 0.09, 0.05], [1, 0.6, 0.35, 0.2]) * 1.1 + np.sin(phase_from_freq(50 + 130 * np.exp(-t / 0.02))) * expdec(t, 0.09) * 1.3
+    return fade(sat(y + sweep_bp(noise(r, n), 3800 * np.exp(-t / 0.4) + 500, 3.0) * np.exp(-((t - 0.12) / 0.16) ** 2) * 1.6, 1.8), 1, 200)
+
+
+for _i, _f in enumerate((92, 84, 101), 1):
+    sound(f"reclaimer/shot_{_i}", "peak")(lambda r, f=_f: _shot(r, f))
+
+
+@sound("reclaimer/hit", "peak")
+def r_hit(r):
+    # A needle as long as a forearm goes into the sand, and hums.
+    t = tvec(0.8); n = len(t)
+    y = lp(noise(r, n), 2200) * expdec(t, 0.035) * 1.4 + np.sin(phase_from_freq(70 + 120 * np.exp(-t / 0.015))) * expdec(t, 0.07)
+    return fade(y + modal(t, 210, [1, 2.4, 4.1], [0.3, 0.2, 0.1], [0.5, 0.3, 0.2]) * (1 + 0.5 * np.sin(2 * np.pi * 31 * t)) * 0.6, 1, 150)
+
+
+@sound("reclaimer/open")
+def r_open(r):
+    # The plates of the mask slide off each other, and something behind them draws breath.
+    t = tvec(1.5); n = len(t); y = np.zeros(n)
+    for at in (0.0, 0.11, 0.19, 0.3, 0.46):
+        add_at(y, click(r, r.uniform(500, 1300), 60, 16, 0.5) * 1.3, int(at * SR))
+    y += sweep_bp(noise(r, n), 300 + 1100 * np.clip(t / 0.6, 0, 1), 4.0) * np.clip(t / 0.5, 0, 1) * np.exp(-np.clip(t - 0.6, 0, 9) / 0.4) * 1.2
+    return fade(reverb(y, r, 1.2, 0.4, 0.3, 2500)[:n], 2, 250)
+
+
+@sound("reclaimer/shut", "peak")
+def r_shut(r):
+    t = tvec(0.7); n = len(t); y = np.zeros(n)
+    for at, g in ((0.0, 0.5), (0.05, 0.7), (0.1, 1.4)):
+        add_at(y, click(r, r.uniform(380, 800), 110, 24, 0.6) * g, int(at * SR))
+    return fade(y + np.where(t > 0.1, np.exp(-(t - 0.1) / 0.08), 0) * np.sin(2 * np.pi * 66 * t), 1, 120)
+
+
+@sound("reclaimer/stun", "peak")
+def r_stun(r):
+    # What an arrow does in there: a scream that runs down like a machine whose plug is pulled, and the weight of it on the sand.
+    t = tvec(3.4); n = len(t)
+    down = np.exp(-t / 1.0); ph = phase_from_freq(620 * down * (1 + 0.05 * np.sin(2 * np.pi * 9 * t)) + 26); y = bp(((ph / (2 * np.pi)) % 1) * 2 - 1, 900, 0.6) * np.clip(1.8 - t, 0, 1) ** 0.5 * 1.6
+    y = y + 0.5 * decimate_hold(bitcrush(np.clip(y, -1, 1), 4), 14)
+    for at, g in ((1.55, 1.0), (1.8, 0.5)):
+        add_at(y, drum(r, 40, 0.3, 0.9) * 1.9 * g, int(at * SR))
+    return fade(reverb(sat(y * 0.8, 2.4), r, 2.5, 0.9, 0.3, 1800)[:n], 2, 500)
+
+
+@sound("reclaimer/off", "peak")
+def r_off(r):
+    # Its process ends: fans, discs and the hum of the whole place run down to nothing.
+    t = tvec(3.0); n = len(t); d = np.exp(-t / 0.9)
+    y = sum(a * np.sin(phase_from_freq(f * d)) for f, a in ((230, 0.5), (344, 0.35), (100, 0.9), (1210, 0.12))) * np.clip(1 - t / 2.7, 0, 1) + sweep_bp(noise(r, n), 2600 * d + 80, 1.5) * np.clip(1 - t / 2.4, 0, 1) * 0.8
+    add_at(y, click(r, 900, 40, 9, 0.5) * 1.6, 0)
+    return fade(y, 1, 400)
+
+
+@sound("reclaimer/on", "peak")
+def r_on(r):
+    # And somebody presses the button: a click, and it all comes up again, faster than it went down.
+    t = tvec(2.2); n = len(t); u = 1 - np.exp(-t / 0.5)
+    y = sum(a * np.sin(phase_from_freq(f * u)) for f, a in ((230, 0.5), (344, 0.35), (100, 0.9), (1210, 0.15))) * u + sweep_bp(noise(r, n), 2600 * u + 80, 1.5) * u * 0.8
+    for at in (0.0, 0.55, 0.62, 0.74, 0.8, 0.97):
+        add_at(y, click(r, r.uniform(1500, 4200), 12, 3, 0.4) * 1.2, int(at * SR))
+    return fade(sat(y * 0.7, 1.6), 1, 60)
+
+
+def _speaks(r, semis):
+    # It has no mouth for this: cords hummed through the vowels it has heard. Never words.
+    parts = []
+    for semi in semis:
+        t = tvec(r.uniform(0.2, 0.34)); ph = phase_from_freq(hz(semi - 24) * (1 + 0.02 * np.sin(2 * np.pi * 5.5 * t)) * 2 ** (-0.6 * t)); saw = ((ph / (2 * np.pi)) % 1) * 2 - 1
+        f = r.choice([420, 560, 700, 820]); y = bp(saw, f, 3.0) * 1.6 + bp(saw, f * 2.3, 5.0) * 0.8 + bp(noise(r, len(t)), 1800, 1.0) * 0.12
+        parts.append(fade(y, 25, 60))
+    y = np.concatenate(parts); return fade(reverb(y, r, 1.6, 0.5, 0.35, 1600, 0.8), 5, 300)
+
+
+for _i, _n in enumerate(((12, 15, 12), (19, 17, 15, 10), (15, 12)), 1):
+    sound(f"reclaimer/speaks_{_i}")(lambda r, n=_n: _speaks(r, n))
 
 
 # -------------------------------------------------------------------- main

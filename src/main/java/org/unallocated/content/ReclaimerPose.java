@@ -8,8 +8,8 @@ import org.joml.Vector3f;
  * where they are. All lengths are eighths of a block, x to its left, y downwards from its feet, z behind it: the space its model is drawn in.
  */
 public final class ReclaimerPose {
-    /** Head down from its threads, still; the same, with its face open; the same, working its puppets; on its feet; holding somebody up to its face; switched off; with its hands on its own face. */
-    public enum Mode { HANG, LUNGE, WORK, WALK, GRAB, SLUMP, SELF }
+    /** Head down from its threads, still; the same, with its face open; the same, working its puppets; on its feet; holding somebody up to its face; switched off; with its hands on its own face; on its feet, a thread drawn between its hands like the string of a bow. */
+    public enum Mode { HANG, LUNGE, WORK, WALK, GRAB, SLUMP, SELF, AIM }
     public static final int LEGS = 6, LIMBS = 8, HEIGHT = 0, LEAN = 1, ROLL = 2, NECK = 3, OPEN = 4, TILT = 5, SWAY = 6, LIMP = 7, VALUES = 8;
     /** Somebody lifted to its face hangs here. */
     public static final float FACE_Y = -101, FACE_Z = -47;
@@ -23,7 +23,7 @@ public final class ReclaimerPose {
     public interface Ground { float at(float x, float z); }
 
     /** How high its trunk is in each of them, where the threads of the others come out of it. */
-    public static float trunk(Mode mode) { return switch (mode) { case WALK -> -58; case GRAB -> -46; case SLUMP -> -18; case SELF -> -36; default -> -96; }; }
+    public static float trunk(Mode mode) { return switch (mode) { case WALK -> -58; case GRAB -> -46; case SLUMP -> -18; case SELF -> -36; case AIM -> -64; default -> -96; }; }
     /** Where the hand that works a puppet is. The server ties the threads there and the screen draws the hand there. */
     public static Vector3f hand(int i, float time) { float s = i == 0 ? -1 : 1; return new Vector3f(s * (50 + 7 * Mth.sin(time * 0.07F + i * 2)), -46 + 9 * Mth.sin(time * 0.11F + i * 1.3F), -20 + 7 * Mth.cos(time * 0.05F + i)); }
     private static Vector3f home(int i, float ahead) {
@@ -34,11 +34,12 @@ public final class ReclaimerPose {
      * One tick. @param moved how far the body has gone since the last one, and @param turned how much it has turned, seen from it @param down angle down to whoever it looks at
      */
     public void tick(Mode mode, int time, float movedX, float movedZ, float turned, float down, Ground ground) {
-        System.arraycopy(now, 0, before, 0, VALUES); landed = 0; float t = time, pace = Mth.sqrt(movedX * movedX + movedZ * movedZ); boolean stands = mode == Mode.WALK || mode == Mode.GRAB, hangs = mode.ordinal() <= Mode.WORK.ordinal();
+        System.arraycopy(now, 0, before, 0, VALUES); landed = 0; float t = time, pace = Mth.sqrt(movedX * movedX + movedZ * movedZ); boolean stands = mode == Mode.WALK || mode == Mode.GRAB || mode == Mode.AIM, hangs = mode.ordinal() <= Mode.WORK.ordinal();
         float lean, height, neck, open; switch (mode) {
             case WALK -> { height = -50; lean = 0.42F + Math.min(0.3F, pace * 0.12F); neck = Mth.clamp(down, 0.1F, 1.25F) - lean; open = Mth.sin(t * 0.021F) > 0.86F || pace > 1.7F ? 1 : 0; }
             case GRAB -> { height = -36; lean = 0.34F; neck = 0.12F - lean; open = 1; }
             case SLUMP -> { height = -15; lean = 1.38F; neck = 0.35F; open = 0.35F; }
+            case AIM -> { height = -58; lean = 0.16F; neck = Mth.clamp(down, 0.1F, 1.25F) - lean; open = 1; }
             case SELF -> { height = -30; lean = 0.95F; neck = 0.4F; open = 0; }
             default -> { height = -104; lean = 0; neck = Mth.clamp(-down, -1.3F, 0.9F); open = mode == Mode.LUNGE || mode == Mode.WORK && Mth.sin(t * 0.03F) > 0.8F ? 1 : 0; }
         }
@@ -50,7 +51,7 @@ public final class ReclaimerPose {
             if (hangs) {
                 float a = (i / 2) * 1.05F + 0.55F; want.set(s * Mth.sin(a) * 54, -158 + 9 * Mth.sin(t * 0.04F + i), -Mth.cos(a) * 54); if (arm) want.set(mode == Mode.WORK ? hand(i - LEGS, t) : new Vector3f(s * (25 + 3 * Mth.sin(t * 0.05F + i)), -14 + 4 * Mth.sin(t * 0.043F + i * 2), -26 + 4 * Mth.cos(t * 0.037F + i)));
             } else if (mode == Mode.SLUMP) { if (arm) want.set(s * 34, -3, -62); else { float a = (i / 2 == 0 ? 50 : i / 2 == 1 ? 90 : 130) * Mth.DEG_TO_RAD; want.set(s * Mth.sin(a) * 30, -4, -Mth.cos(a) * 34); } }
-            else if (arm && mode == Mode.GRAB) want.set(s * 17, FACE_Y + 13, FACE_Z + 6); else if (arm && mode == Mode.SELF) want.set(s * 8 + 1.5F * Mth.sin(t * 1.7F + i), -58 + 1.5F * Mth.cos(t * 1.3F), -56);
+            else if (arm && mode == Mode.GRAB) want.set(s * 17, FACE_Y + 13, FACE_Z + 6); else if (arm && mode == Mode.AIM) want.set(i == LEGS ? new Vector3f(-9, -62, -74) : new Vector3f(20 + Mth.sin(t * 1.9F) * 0.8F, -78 + Mth.cos(t * 2.3F) * 0.8F, -6)); else if (arm && mode == Mode.SELF) want.set(s * 8 + 1.5F * Mth.sin(t * 1.7F + i), -58 + 1.5F * Mth.cos(t * 1.3F), -56);
             boolean planted = (stands || mode == Mode.SELF) && !(arm && mode != Mode.WALK);
             if (fresh) { tip[i].set(want); if (planted) tip[i].y = ground.at(want.x, want.z) - (arm ? 4 : 0); tipBefore[i].set(tip[i]); step[i] = 0; continue; }
             if (!planted) { step[i] = 0; tip[i].lerp(want, mode == Mode.WORK && arm && was == Mode.WORK ? 0.45F : 0.14F); continue; }

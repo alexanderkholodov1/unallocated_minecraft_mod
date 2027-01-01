@@ -84,7 +84,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--gradle', default=os.environ.get('GRADLE', shutil.which('gradle') or 'gradle'))
     parser.add_argument('--skip-build', action='store_true', help='reuse the JAR already authored in build/libs')
-    parser.add_argument('--ending', choices=ENDINGS + ('LATER', 'TALK'), action='append', help='only this ending (repeatable); LATER walks COMPLETE from the second visit on, TALK from the talk on')
+    parser.add_argument('--ending', choices=ENDINGS + ('LATER', 'FIGHT'), action='append', help='only this ending (repeatable); LATER walks COMPLETE from the second visit on, FIGHT from the last console on')
     parser.add_argument('--hidden', action='store_true', help='never show the game windows')
     parser.add_argument('--lang', help='the language the game is played in, such as es_ec')
     parser.add_argument('--screen', help='window and interface scale, such as 1707x960@2')
