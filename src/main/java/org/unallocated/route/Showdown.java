@@ -198,7 +198,7 @@ final class Showdown {
     }
     /** The champion's bow lies where it always did, and there is always an arrow for it. */
     private void stock(ServerPlayer p) {
-        boolean bow = false, arrows = false; for (int i = 0; i < p.getInventory().getContainerSize(); i++) { var item = p.getInventory().getItem(i); bow |= item.is(net.minecraft.world.item.Items.BOW); arrows |= item.is(net.minecraft.world.item.Items.ARROW); }
+        var carried = p.containerMenu.getCarried(); boolean bow = carried.is(net.minecraft.world.item.Items.BOW), arrows = carried.is(net.minecraft.world.item.Items.ARROW); for (int i = 0; i < p.getInventory().getContainerSize(); i++) { var item = p.getInventory().getItem(i); bow |= item.is(net.minecraft.world.item.Items.BOW); arrows |= item.is(net.minecraft.world.item.Items.ARROW); }
         if (bow && arrows || !(world().getBlockEntity(s.place("arena.chest")) instanceof net.minecraft.world.Container chest)) return;
         for (int i = 0; i < chest.getContainerSize(); i++) { var item = chest.getItem(i); bow |= item.is(net.minecraft.world.item.Items.BOW); arrows |= item.is(net.minecraft.world.item.Items.ARROW); }
         if (!bow) chest.setItem(13, org.unallocated.map.Lived.trophy(world())); if (!arrows) chest.setItem(8, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW, 16));

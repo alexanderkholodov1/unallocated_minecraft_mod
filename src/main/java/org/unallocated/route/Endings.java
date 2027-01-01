@@ -107,11 +107,11 @@ final class Endings {
         says(40, "scene.unallocated.after.0"); says(40, "scene.unallocated.after.1");
         then(110, () -> { comes = false; mode = ReclaimerPose.Mode.SLUMP; fades = true; sound(UnallocatedContent.THREAD_SNAP, 3, 0.5F); });
         // What it copied badly comes right, from where it lay outwards; the day comes with it.
-        then(WIDE * 2 + 10, () -> { spread = 0; heals = true; for (ServerPlayer p : players) route.music(p, "complete"); }); then(60, () -> { route.command("time set 23200"); for (ServerPlayer p : players) Say.cover(p, WHITE, 40, 400, 1); });
+        then(WIDE * 2 + 10, () -> { spread = 0; heals = true; for (ServerPlayer p : players) route.music(p, "complete"); }); then(60, () -> { route.command("time set 300"); for (ServerPlayer p : players) Say.cover(p, WHITE, 40, 400, 1); });
         then(300, () -> { heals = false; home = true; route.bodies.clear(); route.fight.clearPuppets(); Bodies.clearThreads(world()); for (ServerPlayer p : players) { route.wake(p); route.fall.home(p); } });
         then(80, () -> { });
         // It is the three of them, in their own server, for the first time in days.
-        joins(0, "Zuri"); then(50, () -> comes("zuri", -32, false)); voice(20, "Zuri", "scene.unallocated.back.0"); joins(20, "Kai"); voice(20, "Kai", "scene.unallocated.back.1"); joins(0, "Noor"); then(60, () -> comes("noor", 28, false)); voice(24, "Noor", "scene.unallocated.back.2"); voice(30, "Zuri", "scene.unallocated.back.3"); voice(70, "Kai", "scene.unallocated.back.4"); then(170, () -> comes("kai", 2, true));
+        joins(0, "Zuri"); then(50, () -> comes("zuri", -32, false)); voice(20, "Zuri", "scene.unallocated.back.0"); joins(20, "Kai"); voice(20, "Kai", "scene.unallocated.back.1"); joins(0, "Noor"); then(60, () -> comes("noor", 28, false)); voice(24, "Noor", "scene.unallocated.back.2"); voice(30, "Zuri", "scene.unallocated.back.3"); voice(70, "Kai", "scene.unallocated.back.4"); then(280, () -> comes("kai", 2, true));
     }
     // ------------------------------------------------------------------ whoever comes back
     /** One of the three, and not what was kept of them. @param angle where beside the player they end, seen from them, once and for all */
