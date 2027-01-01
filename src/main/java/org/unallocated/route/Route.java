@@ -454,11 +454,13 @@ public final class Route {
     /** Right click on a block. Returns true when the game must do nothing more with it. */
     public static boolean used(ServerPlayer p, BlockPos pos) {
         Route r = of(p.level().getServer()); if (r == null) return false; Traveler t = r.traveler(p);
-        // What lies on a table is a thin target: reaching for the table, or past the thing into what is behind it, takes it too.
+        // What lies on a table is a thin target: reaching for the table, or past the thing into what is behind it, takes it too; and of two, the one they look at.
+        var block = p.level().getBlockState(pos); boolean other = p.level().getBlockEntity(pos) instanceof net.minecraft.world.Container, door = block.is(net.minecraft.tags.BlockTags.DOORS) || block.is(net.minecraft.tags.BlockTags.TRAPDOORS); ItemFrame best = null; double straight = door ? 0.985 : 0.96;
         for (var frame : p.level().getEntitiesOfClass(ItemFrame.class, p.getBoundingBox().inflate(4), f -> f.entityTags().contains(Books.TABLE_TAG))) {
-            Vec3 to = frame.position().add(0, 0.1, 0).subtract(p.getEyePosition());
-            if (frame.blockPosition().equals(pos.above()) || to.length() < 4.5 && !(p.level().getBlockEntity(pos) instanceof net.minecraft.world.Container) && to.normalize().dot(p.getLookAngle()) > 0.985) { pickUp(p, frame); return true; }
+            Vec3 to = frame.position().add(0, 0.1, 0).subtract(p.getEyePosition()); double look = to.normalize().dot(p.getLookAngle());
+            if (frame.blockPosition().equals(pos.above())) { best = frame; break; } if (!other && to.length() < 4.5 && look > straight) { best = frame; straight = look; }
         }
+        if (best != null) { pickUp(p, best); return true; }
         return false;
     }
     /** A block that was broken is there again. The first time, whoever broke it wonders about it; after that they know. */
